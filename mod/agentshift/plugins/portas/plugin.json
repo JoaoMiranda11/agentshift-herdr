@@ -1,0 +1,30 @@
+{
+  "id": "portas",
+  "nome": "Portas",
+  "descricao": "A janela Portas no painel da direita: portas que escutam, CPU e memória por espaço.",
+  "forma": "embutido",
+  "provedores": [],
+  "programas": [],
+  "delegate": false,
+  "layout": {
+    "janelas": [
+      {
+        "id": "portas",
+        "type": "block",
+        "content": {
+          "mod": "agentshift",
+          "props": {
+            "view": "portas"
+          }
+        }
+      }
+    ]
+  },
+  "teclas": {
+    "ctrl-alt-6": "agentshift.topo.janela:portas"
+  },
+  "substitui": [
+    "mods/agentshift/vistas/portas.js",
+    "mods/agentshift/lib/portas.js"
+  ]
+}

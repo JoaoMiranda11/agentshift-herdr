@@ -1,0 +1,29 @@
+{
+ "success": true,
+ "data": {
+  "planName": "KIRO STUDENT",
+  "billingCycleReset": "2026-12-01",
+  "overagesEnabled": false,
+  "usageBreakdowns": [
+   {
+    "resourceType": "CREDIT",
+    "displayName": "Credits",
+    "used": 532.91,
+    "limit": 1000,
+    "percentage": 53,
+    "overageRate": 0.04,
+    "currency": "USD",
+    "hasLimit": true
+   }
+  ],
+  "bonusCredits": [
+   {
+    "displayName": "Bônus",
+    "used": 25,
+    "limit": 100,
+    "expiresAt": "2026-12-15T00:00:00Z"
+   }
+  ],
+  "addOnCredits": []
+ }
+}

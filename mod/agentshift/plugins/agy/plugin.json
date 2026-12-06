@@ -1,0 +1,9 @@
+{
+  "id": "agy",
+  "nome": "Antigravity",
+  "descricao": "Uso do Antigravity (agy) na vista Contas e o agy na equipe do gestor.",
+  "forma": "embutido",
+  "provedores": ["agy"],
+  "programas": ["agy"],
+  "delegate": true
+}

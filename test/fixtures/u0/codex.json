@@ -1,0 +1,31 @@
+{
+  "programa": "codex",
+  "modelo": "gpt-5.6-luna",
+  "titulos": [
+    {
+      "estado": "working",
+      "agente": "projeto",
+      "painel": "projeto"
+    },
+    {
+      "estado": "done",
+      "agente": "projeto",
+      "painel": "projeto"
+    },
+    {
+      "estado": "done",
+      "agente": "[U0-42] Responda só com a palavra ok. | projeto",
+      "painel": "[U0-42] Responda só com a palavra ok. | projeto"
+    },
+    {
+      "estado": "working",
+      "agente": "[U0-42] Responda só com a palavra ok. | projeto",
+      "painel": "[U0-42] Responda só com a palavra ok. | projeto"
+    },
+    {
+      "estado": "done",
+      "agente": "[U0-42] Responda só com a palavra ok. | projeto",
+      "painel": "[U0-42] Responda só com a palavra ok. | projeto"
+    }
+  ]
+}

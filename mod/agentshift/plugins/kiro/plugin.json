@@ -1,0 +1,9 @@
+{
+  "id": "kiro",
+  "nome": "Kiro",
+  "descricao": "Créditos do Kiro na vista Contas e o Kiro na equipe do gestor.",
+  "forma": "embutido",
+  "provedores": ["kiro"],
+  "programas": ["kiro"],
+  "delegate": true
+}

@@ -1,0 +1,9 @@
+{
+  "id": "pets",
+  "nome": "Pets",
+  "descricao": "Cada agente choca um pet no primeiro trabalho. Abra a carta na barra e reveja os encontros na coleção.",
+  "forma": "embutido",
+  "provedores": [],
+  "programas": [],
+  "delegate": false
+}

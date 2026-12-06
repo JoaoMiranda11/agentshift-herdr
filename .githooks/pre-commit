@@ -1,0 +1,6 @@
+#!/bin/sh
+# Barreira rápida (menos de 1 s): tipos e a varredura de regras do mod. A bancada fica no `make check`.
+# Ligado por `make hooks`. Pular numa emergência: git commit --no-verify.
+set -e
+npm run -s typecheck
+npm run -s varredura

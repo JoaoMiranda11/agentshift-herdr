@@ -1,0 +1,26 @@
+{
+  "is_available": false,
+  "balance_infos": [
+    {
+      "currency": "USD",
+      "total_balance": "0.00",
+      "granted_balance": "0.00",
+      "topped_up_balance": "0.00"
+    },
+    {
+      "currency": "CNY",
+      "total_balance": "0.37",
+      "granted_balance": "0.37",
+      "topped_up_balance": "0.00"
+    },
+    {
+      "currency": "",
+      "total_balance": "9.99"
+    },
+    {
+      "currency": "CNY",
+      "total_balance": "muito"
+    }
+  ],
+  "campo_novo": {"ignorado": true}
+}

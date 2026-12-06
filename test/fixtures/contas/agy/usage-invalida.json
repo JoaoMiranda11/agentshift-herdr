@@ -1,0 +1,10 @@
+{
+ "conversation_id": "",
+ "status": "ERROR",
+ "command": {
+  "name": "usage",
+  "data": {
+   "groups": []
+  }
+ }
+}

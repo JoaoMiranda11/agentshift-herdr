@@ -1,0 +1,9 @@
+{
+  "id": "deepseek",
+  "nome": "DeepSeek",
+  "descricao": "Saldo da API da DeepSeek na vista Contas (chave num arquivo só dela, curl).",
+  "forma": "embutido",
+  "provedores": ["deepseek"],
+  "programas": [],
+  "delegate": false
+}

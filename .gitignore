@@ -1,0 +1,12 @@
+node_modules/
+*.log
+.env
+.env.*
+!.env.example
+refs/
+.private-*/
+.vitest/
+.claude/settings.local.json
+# Escritos pelo herdr-app (gpui-shell) na pasta do mod, para o editor; não são do projeto.
+mod/**/gpui-kit.d.ts
+mod/**/jsconfig.json

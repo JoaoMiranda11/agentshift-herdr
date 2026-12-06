@@ -1,0 +1,157 @@
+# AgentShift
+
+Um mod do [herdr-app](https://herdr.dev) para trabalhar com vários agentes de código: pastas de espaços como escopo,
+uma fila do que precisa de você, janelas de arquivos e git, e um gestor que divide um épico em tickets para
+trabalhadores sobre o `hc`. Sem daemon e sem processo residente: parado, o mod não roda nada.
+
+As regras para quem trabalha aqui (pessoa ou agente) estão em [AGENTS.md](AGENTS.md).
+
+## O que faz
+
+- **Pastas e escopo.** A barra lateral junta os espaços do herdr-app em pastas (com regras, inclusive por
+  repositório) e escolhe o escopo do resto da janela. O topo mostra as abas com o nome da sessão e o estado de cada
+  agente.
+- **Notificações.** Uma fila do que precisa de você (pedido de permissão, confiar na pasta, turno que terminou), com
+  aviso pelo sistema, e uma visão geral dos agentes em raias por estado.
+- **Painel da direita.** Git, Branches, Worktrees, Arquivos e Contas; Portas como plugin.
+- **Contas.** Uso e limites do Claude (pelo `/usage`) e, por plugin, de Codex, Antigravity (agy), Kiro, Grok, Cursor
+  e Fireworks; o saldo da DeepSeek, com a chave num arquivo só dela. Tokens e % do limite, nunca dinheiro estimado.
+- **Orquestração.** Épicos e tickets por pasta; um gestor por épico que delega a trabalhadores em worktrees pelo
+  `hc`; um planejador que lê as instruções e o código e propõe tickets para você aprovar.
+- **Plugins.** Um gerenciador nas configurações instala, atualiza e remove, mostrando antes o que muda: os provedores,
+  Portas, o editor de arquivos, o escritório isométrico, os pets e, de terceiros, o painel do skillshare.
+
+Sem daemon e sem processo residente: o que está escondido não lê nem anima nada.
+
+## Usar
+
+Precisa de Node 24 ou mais novo e do herdr-app 0.1.20. As versões da plataforma com que tudo foi provado estão em
+[`versoes.env`](versoes.env).
+
+```sh
+npm install
+make check                          # testes, tipos e a varredura do orçamento de desempenho
+make captura ARQ=/tmp/janela.png    # abre o mod numa janela isolada e grava a imagem
+make instalar CASA=<pasta>          # instala numa casa do herdr-app (pergunta antes)
+```
+
+Os testes de janela sobem um herdr-core e um herdr-app isolados, num display virtual (`xvfb-run`), e não tocam a
+sua instalação; sem `xvfb-run` ou sem o herdr-app, eles são pulados.
+
+O instalador registra o sha256 de cada arquivo que pôs na casa. Ao reinstalar, atualiza só o que continua igual ao
+que ele instalou: arquivo que você editou fica como está (`--forcar` sobrescreve e guarda a sua versão ao lado), e
+arquivo que não é dele nunca é apagado. `node instalar.ts --casa <pasta> --desinstalar` tira só o que ele pôs.
+
+### Plugins
+
+O jeito do dia a dia é a seção **Plugins** das configurações (botão no topo, à esquerda da engrenagem): ela mostra a
+origem (esta cópia e o commit), os instalados e os disponíveis, e cada instalar, atualizar ou remover passa por uma
+tela com os arquivos e o que muda no layout, no índice e no `keys.json`. Nada é gravado antes dessa tela; se a cópia
+mudar entre a tela e o clique, o gerenciador refaz a lista e pede de novo.
+
+Três formas:
+
+- **Embutido** (`mod/agentshift/plugins/<id>/`: um `plugin.json` que diz o que ele traz, inclusive o bloco do layout e
+  a tecla de um plugin com tela, e um `plugin.js` com o contrato de `mod/agentshift/lib/plugins.js`). Instalar ou
+  remover recarrega o mod (uns 90 ms). Antes de gravar o índice com um embutido novo, o instalador roda o
+  `herdr-app check` do mod com ele numa casa descartável; se falhar, não instala.
+- **Mod à parte nosso** (`mod/<nome>/plugin.json` com `"forma": "mod"`): o editor e o escritório. Os arquivos vão
+  para `<casa>/mods/<nome>/` e o índice só lista o nome (`MODS`): é por ali que o núcleo sabe que ele está instalado.
+- **De terceiros**: só da lista permitida que mora no `instalar.ts` (`LISTA_PERMITIDA`: hoje, só o painel do
+  skillshare), com repositório público, commit, o hash de cada arquivo e o da subpasta fixos. O único que usa `git` e
+  rede; fora da lista, commit que não existe ou arquivo diferente do fixado: recusa com o motivo, sem gravar nada. Antes
+  de gravar, o mod de fora passa pelo `herdr-app check` numa casa descartável.
+
+Pela linha de comando, o mesmo:
+
+```sh
+node instalar.ts --casa <pasta> --listar-plugins                      # catálogo, instalados e o estado de cada um
+node instalar.ts --casa <pasta> --planejar --plugins portas --json    # o plano (só leitura)
+node instalar.ts --casa <pasta> --plugins codex,deepseek              # instala ou atualiza
+node instalar.ts --casa <pasta> --remover-plugins codex               # remove (arquivo editado fica)
+```
+
+Plugins: `codex`, `agy`, `kiro`, `grok`, `deepseek`, `cursor`, `fireworks`, `esperas` (as esperas do
+`~/.claude/orchestration/delegate.sh`), `portas` (a janela Portas), `editor` e `escritorio`. O registro dos plugins, com dono e hash
+por arquivo, fica em `<casa>/data/agentshift-mod/plugins.json`; o índice de imports
+(`mods/agentshift/plugins/indice.js`) e o layout `agentshift-mod` são gerados a partir dele. A tecla de um plugin com
+tela entra na seção `layout:agentshift-mod` do `keys.json` só se você já a tem (`make instalar ... TECLAS=1`), e sai com
+ele. Reinstalar o mod preserva os plugins e os atualiza desta cópia; para atualizar, `git pull` aqui e Atualizar… no
+gerenciador (ou reinstale). A configuração de um provedor cujo plugin você tirou fica guardada e volta com ele.
+
+### Painel do skillshare
+
+**Ligar:** Configurações › Plugins › **Painel do skillshare** › Instalar… A tela mostra o repositório
+(`https://github.com/runkids/skillshare` ✓ permitido), o commit, o hash e os 26 arquivos; Confirmar busca no commit
+fixado (precisa de `git` e rede), confere cada arquivo e grava `<casa>/mods/skillshare/`, o botão e a coluna no layout.
+O painel começa escondido: o botão com o ícone do skillshare nas ferramentas da barra de cima, ao lado de Plugins, o
+abre e fecha (o `×` dele também fecha; a ação é `agentshift.topo.lado:skillshare-panel`, que também serve para tecla).
+Pela linha de comando: `node instalar.ts --casa <pasta> --plugins skillshare`.
+
+**Desligar:** Configurações › Plugins › Painel do skillshare › Remover… (ou `--remover-plugins skillshare`). Saem os
+arquivos dele, o botão e a coluna; o layout volta byte a byte ao que era. As skills e a configuração do skillshare
+(`~/.config/skillshare` e os alvos) não são tocadas: são do CLI, não do plugin.
+
+**Precisa do CLI `skillshare`** (no PATH ou em `~/.local/bin`, `~/go/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, onde
+o painel procura). Com o CLI e sem configuração (o `skillshare init` nunca rodou), o painel diz "config not found" e o
+cartão manda rodar `skillshare init` num terminal. Sem ele, o cartão do gerenciador avisa, e o painel abre mas só mostra "skillshare could not be read"
+com as linhas "skillshare: not found". Escondido, o painel não lança nada; à mostra, relê a cada 20 s (uns 40
+processos por leitura, quase todos `git` e o CLI) e consulta o GitHub pela release mais nova a cada hora.
+
+**Atualizar:** quando a lista permitida do AgentShift passar a outro commit, `git pull` nesta cópia e Atualizar… no
+gerenciador. O botão "Update panel" do próprio painel troca os arquivos por fora do gerenciador: o cartão passa a dizer
+"alterado", e um Atualizar… recusa até você confirmar com `--forcar` (de terceiros, só vale o fixado). Não use o
+`skillshare plugin add … --place` nesta casa: ele edita o layout `agentshift-mod`, que o instalador então trata como
+editado à mão. Se o painel já estiver na casa por outro meio (a pasta `mods/skillshare/` fora do registro, ou o
+marcador `.skillshare-skillshare.json` do gerenciador do skillshare), o Instalar… recusa dizendo "já instalado por outro
+meio"; e, com o layout editado à mão ainda citando o painel, o Remover… recusa sem apagar nada.
+
+### Escritório
+
+**Ligar:** Configurações › Plugins › **Escritório** › Instalar… A tela mostra os arquivos (`mods/agentshift-escritorio/`),
+o bloco no centro do layout, o índice e a tecla; Confirmar grava. Pela linha de comando: `node instalar.ts --casa
+<pasta> --plugins escritorio`. Não precisa de nada de fora.
+
+**Usar:** o botão de pessoa e mesa no topo, ao lado da visão geral, ou `ctrl-alt-o` (quando a casa tem a seção de
+teclas do AgentShift no keys.json) abrem e fecham a sala no centro. A sala é a do escritório antigo, em tons claro e
+escuro (segue o tema), com a letra Nunito: seis ilhas de quatro mesas, o balcão e o descanso. Mostra os agentes dos
+espaços do escopo da barra (escolher uma pasta lá filtra aqui). Cada agente ganha uma mesa, que guarda enquanto vive, na
+ilha de quem é do mesmo espaço (a placa da ilha diz o espaço); o estado diz onde ele está: trabalhando, sentado à mesa
+com o monitor aceso; esperando você (ou com erro), acenando no balcão com a fala "Espera você" (ou "Erro") e um halo no
+chão; pedindo para confiar na pasta, no balcão com "Confiar?"; terminou, em pé no descanso com "Terminou"; parado, de
+café na mão no sofá. Quando o estado muda, a pessoa anda até o lugar novo e para. Com mais gente do que mesas e vagas,
+o resto aparece no selo "+N no corredor".
+Um clique numa pessoa a enquadra (um foco de luz nela) e mostra o cartão (nome, espaço, programa, estado e há quanto
+tempo); o segundo clique, ou "Abrir terminal", foca o terminal dela e devolve o centro ao terminal. "Dispensar" tira do
+"Terminou" só no escritório (a fila do núcleo não muda), com "Desfazer" por 6 s. Os chips "Espera N" e "Terminou N" vão
+ao próximo daquele estado. Com o escritório focado (clique na sala): ←/→ escolhe, Enter abre, Espaço vai a quem espera,
+Shift+Espaço a quem terminou, ⌫ dispensa, letras filtram, Esc limpa a busca, sai do enquadramento e volta, `?` mostra as
+teclas; Ctrl+roda aproxima e afasta em volta do ponteiro, a roda anda pela sala e o duplo clique no chão volta à sala
+inteira. ⇱ solta a sala numa janela flutuante (arraste pela faixa de cima; P/M/G muda o tamanho, ⇲ prende de volta,
+× fecha); a janela some quando outro layout é mostrado e volta com o `agentshift-mod`. Abrir a sala no centro com a
+janela aberta prende a sala de volta.
+
+**Desligar:** Configurações › Plugins › Escritório › Remover… (ou `--remover-plugins escritorio`). Saem os arquivos, o
+bloco do centro, a tecla e o botão do topo; o layout volta byte a byte ao que era. O estado próprio no `shared`
+(`agentshift-escritorio.*`: lugares lembrados, dispensados, modo e tamanho da janela) fica, inerte, para uma reinstalação.
+O plugin tem 393 arquivos (2,3 MB: a arte nos dois tons e as quatro Nunito); a tela do plano lista todos, numa caixa
+com rolagem.
+
+O escritório lê do núcleo só o que já existe no `shared` (`agentshift.pastas`, `agentshift.escopo`, `agentshift.fila`;
+e, na janela flutuante, o aviso do gerenciador de que vai removê-lo, para fechar antes) e não grava nada dele. O botão
+do topo só aparece com o bloco no centro do layout, e as dicas mostram a tecla que o seu keys.json tem para ele. A regra de pasta por repositório não vale no escritório (ela pede o cache `agentshift.repos`):
+um espaço que só cai numa pasta por essa regra aparece em "Todas", mas não ao filtrar a pasta. A arte, a letra e a
+colocação vêm do herdr-cozy-office (MIT; a Nunito, OFL): ver `THIRD_PARTY.md`.
+
+## Como está organizado
+
+| Pasta | O que tem |
+|---|---|
+| `mod/agentshift/` | O mod: `main.js` (roteador), `vistas/` (uma por arquivo), `lib/` (módulos sem dependência da plataforma, mais as pontes para a API) e `plugins/` (os plugins embutidos, instalados à parte, e o índice gerado) |
+| `mod/agentshift-editor/`, `mod/agentshift-escritorio/` | Os plugins nossos que são mod à parte (o editor e o escritório), cada um com o `plugin.json` |
+| `layouts/` | O layout base `agentshift-mod` (nome próprio para conviver com a instalação antiga, cujo layout é `agentshift`); o instalado é este mais os blocos dos plugins |
+| `test/` | Vitest. `calco/` troca os módulos do herdr-app por falsos com relógio virtual; `bancada/` sobe o core e a janela isolados |
+| `scripts/` | `core.sh` (baixa o herdr-core da versão fixa) e `varredura.ts` (regras do orçamento lidas no código) |
+| `tipos/` | Cópia dos tipos da API do herdr-app, para consulta |
+
+Código de terceiros e licenças: [THIRD_PARTY.md](THIRD_PARTY.md). O resto é MIT.

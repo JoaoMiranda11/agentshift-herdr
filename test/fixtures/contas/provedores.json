@@ -1,0 +1,72 @@
+{
+  "itens": {
+    "cursor": {
+      "visivel": false
+    },
+    "grok": {
+      "visivel": false,
+      "nome": "Grok (xAI)"
+    },
+    "fireworks": {
+      "visivel": false,
+      "quotas": [
+        {
+          "id": "saldo",
+          "nome": "Saldo",
+          "usado": 3.5,
+          "limite": 20,
+          "unidade": "USD",
+          "renovaEm": 1798761600000
+        }
+      ]
+    },
+    "codex": {
+      "modo": "quota",
+      "quotas": [
+        {
+          "nome": "Tokens",
+          "usado": 120000,
+          "limite": 1000000,
+          "unidade": "tokens"
+        }
+      ]
+    },
+    "deepseek": {
+      "saldoApi": {
+        "usado": 1.27,
+        "limite": 10,
+        "unidade": "USD"
+      },
+      "quotas": [
+        {
+          "id": "saldo",
+          "nome": "Saldo",
+          "usado": 1,
+          "limite": 10,
+          "unidade": "USD"
+        }
+      ]
+    },
+    "claude": {
+      "fonte": "auto",
+      "campoVelho": true
+    },
+    "nao-existe": {
+      "visivel": false
+    }
+  },
+  "personalizados": [
+    {
+      "id": "openrouter",
+      "nome": "OpenRouter"
+    }
+  ],
+  "ordem": [
+    "claude",
+    "codex",
+    "deepseek",
+    "openrouter",
+    "agy"
+  ],
+  "versao": 3
+}

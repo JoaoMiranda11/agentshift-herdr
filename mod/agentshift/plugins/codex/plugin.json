@@ -1,0 +1,9 @@
+{
+  "id": "codex",
+  "nome": "Codex",
+  "descricao": "Uso do Codex (5 h e semana) na vista Contas, o Codex na equipe do gestor e o diálogo de confiança da pasta.",
+  "forma": "embutido",
+  "provedores": ["codex"],
+  "programas": ["codex"],
+  "delegate": true
+}

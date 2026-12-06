@@ -1,0 +1,9 @@
+{
+  "id": "esperas",
+  "nome": "Esperas do delegate.sh",
+  "descricao": "Mostra na vista Contas quando um agente está em espera no ~/.claude/orchestration/delegate.sh.",
+  "forma": "embutido",
+  "provedores": [],
+  "programas": [],
+  "delegate": false
+}

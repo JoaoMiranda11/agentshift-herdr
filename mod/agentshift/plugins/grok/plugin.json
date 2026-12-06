@@ -1,0 +1,9 @@
+{
+  "id": "grok",
+  "nome": "Grok",
+  "descricao": "Créditos do Grok na vista Contas (pelo log local do Grok).",
+  "forma": "embutido",
+  "provedores": ["grok"],
+  "programas": [],
+  "delegate": true
+}

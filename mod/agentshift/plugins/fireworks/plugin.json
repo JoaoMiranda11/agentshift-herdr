@@ -1,0 +1,9 @@
+{
+  "id": "fireworks",
+  "nome": "Fireworks",
+  "descricao": "O Fireworks na vista Contas, com quotas manuais.",
+  "forma": "embutido",
+  "provedores": ["fireworks"],
+  "programas": [],
+  "delegate": false
+}

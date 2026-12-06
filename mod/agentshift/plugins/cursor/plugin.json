@@ -1,0 +1,9 @@
+{
+  "id": "cursor",
+  "nome": "Cursor",
+  "descricao": "O Cursor na vista Contas (quotas manuais) e na equipe do gestor (cursor-agent, também para o Grok).",
+  "forma": "embutido",
+  "provedores": ["cursor"],
+  "programas": ["cursor"],
+  "delegate": true
+}

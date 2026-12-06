@@ -1,0 +1,36 @@
+{
+  "programa": "claude",
+  "modelo": "haiku",
+  "titulos": [
+    {
+      "estado": "blocked",
+      "agente": "t2",
+      "painel": "t2"
+    },
+    {
+      "estado": "blocked",
+      "agente": "Claude Code",
+      "painel": "Claude Code"
+    },
+    {
+      "estado": "done",
+      "agente": "Claude Code",
+      "painel": "Claude Code"
+    },
+    {
+      "estado": "working",
+      "agente": "Claude Code",
+      "painel": "Claude Code"
+    },
+    {
+      "estado": "working",
+      "agente": "Resposta de confirmação simples",
+      "painel": "Resposta de confirmação simples"
+    },
+    {
+      "estado": "done",
+      "agente": "Resposta de confirmação simples",
+      "painel": "Resposta de confirmação simples"
+    }
+  ]
+}

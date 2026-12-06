@@ -1,7 +1,7 @@
 // O ajudante único de "gravar criando a pasta" (gestor-do-mod.js e a Entrada usam o mesmo), com o calço do herdr.
 import { beforeEach, describe, expect, it } from "vitest";
 import { fx, zerar } from "../calco/herdr.js";
-import { gravarCriandoPasta } from "../../mod/agentshift/lib/gravar-do-mod.js";
+import { gravarCriandoPasta } from "../../mod/jsmd-herdr/lib/gravar-do-mod.js";
 
 beforeEach(() => zerar());
 
@@ -30,7 +30,7 @@ describe("gravarCriandoPasta", () => {
   it("é o único lugar do mod que cria pasta para gravar", async () => {
     const { readFileSync, readdirSync } = await import("node:fs");
     const { join } = await import("node:path");
-    const mod = join(import.meta.dirname, "../../mod/agentshift");
+    const mod = join(import.meta.dirname, "../../mod/jsmd-herdr");
     const com = readdirSync(mod, { recursive: true, withFileTypes: true })
       .filter((d) => d.isFile() && d.name.endsWith(".js"))
       .map((d) => join(d.parentPath, d.name))

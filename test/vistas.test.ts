@@ -2,10 +2,10 @@
 // orçamento da seção 4.1 do plano: parada, à mostra ou escondida, nenhuma vista chama processo, lê arquivo, vigia
 // pasta ou publica em `shared`, e nenhum timer é mais rápido que 1 s. Vista nova entra em VISTAS e já é cobrada.
 import { beforeEach, describe, expect, it } from "vitest";
-import AgentShift, { VISTAS, vistasInstaladas } from "../mod/agentshift/main.js";
-import { criarPeriodico } from "../mod/agentshift/lib/periodico.js";
-import { criarPresenca } from "../mod/agentshift/lib/presenca.js";
-import { vigias } from "../mod/agentshift/lib/vigias-do-mod.js";
+import JsmdHerdr, { VISTAS, vistasInstaladas } from "../mod/jsmd-herdr/main.js";
+import { criarPeriodico } from "../mod/jsmd-herdr/lib/periodico.js";
+import { criarPresenca } from "../mod/jsmd-herdr/lib/presenca.js";
+import { vigias } from "../mod/jsmd-herdr/lib/vigias-do-mod.js";
 import { achar, clicar, texto } from "./calco/gpui-kit.js";
 import { CORES_DO_TEMA, comandar, contagem, definirChecando, definirJanela, exec, fx, vigiasPendentes, zerar } from "./calco/herdr.js";
 import { montar } from "./calco/montar.ts";
@@ -30,7 +30,7 @@ beforeEach(() => {
 // As do núcleo e as dos plugins (o test/setup.ts liga todos): a vista de um plugin com tela é cobrada igual.
 describe.each(Object.keys(vistasInstaladas()))("vista %s", (nome) => {
   it("monta e desenha com o tema, sem cor fixa", () => {
-    const m = montar(AgentShift, { props: { view: nome } });
+    const m = montar(JsmdHerdr, { props: { view: nome } });
     const cores = new Set<string>();
     const andar = (el: any) => {
       for (const [, ...args] of el.estilos ?? []) for (const a of args) if (typeof a === "string" && /^#|^rgb/.test(a)) cores.add(a);
@@ -44,7 +44,7 @@ describe.each(Object.keys(vistasInstaladas()))("vista %s", (nome) => {
 
   it("desenha sem janela e durante o herdr-app check", () => {
     definirChecando(true);
-    const m = montar(AgentShift, { props: { view: nome } });
+    const m = montar(JsmdHerdr, { props: { view: nome } });
     definirJanela(null);
     expect(() => m.render()).not.toThrow();
     fx.espacos = [];
@@ -56,7 +56,7 @@ describe.each(Object.keys(vistasInstaladas()))("vista %s", (nome) => {
     // As vistas sem evento (dado que só se lê perguntando) leem periodicamente só à mostra E com a janela ativa:
     // para elas, a parte "à mostra" roda com a janela inativa.
     const semEvento = SEM_EVENTO.has(nome);
-    const m = montar(AgentShift, { props: { view: nome } });
+    const m = montar(JsmdHerdr, { props: { view: nome } });
     const inativa = () => void (semEvento && definirJanela({ active: false }));
     inativa();
     m.render();
@@ -86,8 +86,8 @@ describe.each(Object.keys(vistasInstaladas()))("vista %s", (nome) => {
 
 describe("roteador do mod", () => {
   it("bloco com vista que o mod não conhece diz qual é", () => {
-    expect(texto(montar(AgentShift, { props: { view: "nao-existe" } }).render())).toContain('"nao-existe"');
-    expect(texto(montar(AgentShift, { props: {} }).render())).toContain("sem vista");
+    expect(texto(montar(JsmdHerdr, { props: { view: "nao-existe" } }).render())).toContain('"nao-existe"');
+    expect(texto(montar(JsmdHerdr, { props: {} }).render())).toContain("sem vista");
   });
 
   it("o comando chega só à vista do nome dele, com a ação e o texto", async () => {
@@ -101,9 +101,9 @@ describe("roteador do mod", () => {
       }
     };
     try {
-      const m = montar(AgentShift, { props: { view: "teste" } });
+      const m = montar(JsmdHerdr, { props: { view: "teste" } });
       await m.assentar();
-      const outra = montar(AgentShift, { props: { view: "topo" } }); // outra cópia à mostra recebe os mesmos comandos
+      const outra = montar(JsmdHerdr, { props: { view: "topo" } }); // outra cópia à mostra recebe os mesmos comandos
       await outra.assentar();
       comandar("outra.atualizar");
       await m.assentar();

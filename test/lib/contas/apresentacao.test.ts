@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   alternarNaLinha, barrasDaLinha, barrasDoProvedor, crachasVisiveis, dicaDoCracha, formatarValorQuota, idade, idsParaLer, montarCrachas, pilulas,
   resumoParaShared, rotuloDaRenovacao, textoDoSaldo,
-} from "../../../mod/agentshift/lib/contas/apresentacao.js";
+} from "../../../mod/jsmd-herdr/lib/contas/apresentacao.js";
 
 const AGORA = new Date(2026, 10, 30, 12, 0).getTime();
 const H = 3_600_000;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abrivel, fmtCpu, fmtMem, lerLsof, lerPs, lerSs, memoriaTotal, nucleos, portasPorEspaco, recursosPorEspaco, terminaisDaqui, urlDa, varrer } from "../../mod/agentshift/plugins/portas/portas.js";
+import { abrivel, fmtCpu, fmtMem, lerLsof, lerPs, lerSs, memoriaTotal, nucleos, portasPorEspaco, recursosPorEspaco, terminaisDaqui, urlDa, varrer } from "../../mod/jsmd-herdr/plugins/portas/portas.js";
 
 const SS = [
   'LISTEN 0 511 127.0.0.1:5173 0.0.0.0:* users:(("node",pid=4321,fd=23))',
@@ -18,7 +18,7 @@ const ESPACOS = [{ id: "s1", name: "web" }, { id: "s2", name: "api" }];
 const TERMINAIS = [
   { address: "t1", state: "live", pid: 2000, labels: { "herdr.space": "s1" } },
   { address: "t2", state: "live", pid: 2100, labels: { "herdr.space": "s2" } },
-  { address: "t3", state: "live", pid: 7777, labels: { "agentshift.projeto": "loja" } },
+  { address: "t3", state: "live", pid: 7777, labels: { "jsmd-herdr.projeto": "loja" } },
   { address: "outra/t1", state: "live", pid: 4321, labels: { "herdr.space": "x" } },
 ];
 const ok = (stdout: string) => ({ code: 0, stdout, stderr: "" });
@@ -29,7 +29,7 @@ describe("leitura de ss, lsof e ps", () => {
     expect(lerLsof("p12\ncnode\nn*:5173\nn[::1]:5173\n")).toEqual([{ pid: 12, porta: 5173, nome: "node", host: "*" }]);
   });
 
-  it("portas sobem pela árvore até o terminal; sem rótulo agentshift, o terminal sem espaço é 'Fora de um espaço'", () => {
+  it("portas sobem pela árvore até o terminal; sem rótulo jsmd-herdr, o terminal sem espaço é 'Fora de um espaço'", () => {
     const terms = terminaisDaqui(TERMINAIS, ESPACOS);
     expect(terms.map((t: any) => `${t.endereco}→${t.espaco.nome}`)).toEqual(["t1→web", "t2→api", "t3→Fora de um espaço"]);
     const r = portasPorEspaco(lerSs(SS), lerPs(PS), terms, ESPACOS);

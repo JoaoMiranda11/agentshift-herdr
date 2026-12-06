@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PERSONALIZADO, PROGRAMAS, analisarComando, comandoDoPrograma, detectarInstalados, escolherPadrao, lerConfig, montarAbertura,
   nomeDoPadrao, palavras, programaPermitido, testar,
-} from "../../mod/agentshift/lib/editor-externo.js";
+} from "../../mod/jsmd-herdr/lib/editor-externo.js";
 
 const alvo = { arquivo: "/r/a b.ts", linha: 7 };
 

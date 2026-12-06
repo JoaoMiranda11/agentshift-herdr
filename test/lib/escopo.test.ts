@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   agentesDoEscopo, aoFechar, enesimo, escopoSeguindo, espacosDoEscopo, grupos, itensFora,
   proximoAgente, proximoEscopo, trocarEscopo, vizinho, vizinhoAberto,
-} from "../../mod/agentshift/lib/escopo.js";
-import { chaveDoEspaco } from "../../mod/agentshift/lib/pastas.js";
+} from "../../mod/jsmd-herdr/lib/escopo.js";
+import { chaveDoEspaco } from "../../mod/jsmd-herdr/lib/pastas.js";
 
 const sp = (id: string, index: number, folder = `/r/${id}`, machine: string | null = null) =>
   ({ id, index, name: id, folder, machine });

@@ -4,11 +4,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { IDS_DOS_PLUGINS_NOSSOS, gerarIndice, montarRegistro } from "../../mod/agentshift/lib/plugins.js";
-import pets from "../../mod/agentshift/plugins/pets/plugin.js";
+import { IDS_DOS_PLUGINS_NOSSOS, gerarIndice, montarRegistro } from "../../mod/jsmd-herdr/lib/plugins.js";
+import pets from "../../mod/jsmd-herdr/plugins/pets/plugin.js";
 import { TODOS } from "../plugins.ts";
 
-const PASTA = join(import.meta.dirname, "../../mod/agentshift/plugins");
+const PASTA = join(import.meta.dirname, "../../mod/jsmd-herdr/plugins");
 
 describe("montarRegistro", () => {
   it("sem plugin: só o Claude, sem equipe extra, sem confiança nem esperas", () => {
@@ -34,11 +34,11 @@ describe("montarRegistro", () => {
       { id: "um", provedores: [{ id: "um", icone: "um.svg" }, { id: "dois", icone: "../fora.svg" }, { id: "tres", icone: "a/b.svg" }, { id: "quatro", icone: "x.svg", programa: "icons/x.svg" }] },
     ]);
     const de = (id: string) => r.provedores.find((p: any) => p.id === id)?.programa;
-    expect(de("um")).toBe("mods/agentshift/plugins/um/um.svg");
+    expect(de("um")).toBe("mods/jsmd-herdr/plugins/um/um.svg");
     expect([de("dois"), de("tres")]).toEqual([null, null]);
     expect(de("quatro")).toBe("icons/x.svg");
     const ds = montarRegistro(TODOS).provedores.find((p: any) => p.id === "deepseek");
-    expect(ds?.programa).toBe("mods/agentshift/plugins/deepseek/deepseek.svg");
+    expect(ds?.programa).toBe("mods/jsmd-herdr/plugins/deepseek/deepseek.svg");
     expect(readFileSync(join(PASTA, "deepseek", "deepseek.svg"), "utf8")).toMatch(/^<svg[^>]*viewBox="0 0 24 24"/);
     expect(readFileSync(join(PASTA, "fireworks", "fireworks.svg"), "utf8")).toMatch(/^<svg[^>]*viewBox="0 0 24 24"/);
   });
@@ -98,7 +98,7 @@ describe("os plugins do repositório", () => {
     expect(m.delegate).toBe((p.provedores ?? []).some((x: any) => x.agente));
     // plugin com tela (MP-b): o bloco do layout e a tecla do plugin.json batem com as janelas do plugin.js
     expect((m.layout?.janelas ?? []).map((b: any) => b.id)).toEqual((p.janelas ?? []).map((j: any) => j.id));
-    expect(m.teclas ?? {}).toEqual(Object.fromEntries((p.janelas ?? []).filter((j: any) => j.tecla).map((j: any) => [j.tecla, `agentshift.topo.janela:${j.id}`])));
+    expect(m.teclas ?? {}).toEqual(Object.fromEntries((p.janelas ?? []).filter((j: any) => j.tecla).map((j: any) => [j.tecla, `jsmd-herdr.topo.janela:${j.id}`])));
   });
 
   it("plugin sem vista não importa a plataforma (só o que o contrato passa, ctx); só o arquivo de vista do plugin com tela importa", () => {

@@ -6,17 +6,17 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
-import { esquecerNode } from "../../mod/agentshift/lib/node-do-mod.js";
-import { SECOES } from "../../mod/agentshift/vistas/config.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
+import { esquecerNode } from "../../mod/jsmd-herdr/lib/node-do-mod.js";
+import { SECOES } from "../../mod/jsmd-herdr/vistas/config.js";
 import { achar, clicar, estilo, texto } from "../calco/gpui-kit.js";
 import { contagem, definirChecando, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
 
 const CASA = "/casa/.config/herdr-app";
-const ORIGEM = "/repos/agentshift";
+const ORIGEM = "/repos/jsmd-herdr";
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
-const ULTIMO = "agentshift.plugins.ultimo";
+const ULTIMO = "jsmd-herdr.plugins.ultimo";
 const todos = (el: any): any[] => (el && typeof el === "object" && el.filhos ? [el, ...el.filhos.flatMap(todos)] : []);
 
 const item = (id: string, nome: string, extra: Record<string, unknown> = {}) => ({
@@ -29,7 +29,7 @@ const LISTAGEM = {
   ambiente: { git: true },
   disponiveis: [
     item("codex", "Codex", { instalado: true, estado: "atualizado", nArquivos: 5 }),
-    item("editor", "Editor", { forma: "mod", mod: "agentshift-editor", nArquivos: 30 }),
+    item("editor", "Editor", { forma: "mod", mod: "jsmd-herdr-editor", nArquivos: 30 }),
     item("portas", "Portas"),
   ],
   instalados: [],
@@ -38,12 +38,12 @@ const PLANO = {
   acao: "instalar", ids: ["portas"],
   plugins: [{ id: "portas", nome: "Portas", forma: "embutido", origem: { tipo: "local", caminho: ORIGEM, commit: COMMIT, alterada: false } }],
   arquivos: [
-    { caminho: "mods/agentshift/plugins/portas/plugin.js", marca: "+", hash: "aaaa1111" },
-    { caminho: "mods/agentshift/plugins/portas/vista.js", marca: "+", hash: "bbbb2222" },
+    { caminho: "mods/jsmd-herdr/plugins/portas/plugin.js", marca: "+", hash: "aaaa1111" },
+    { caminho: "mods/jsmd-herdr/plugins/portas/vista.js", marca: "+", hash: "bbbb2222" },
   ],
-  layout: { caminho: "layouts/agentshift-mod.json", marca: "~", blocos: ["janelas: portas"] },
-  indice: { caminho: "mods/agentshift/plugins/indice.js", marca: "~" },
-  teclas: [{ tecla: "ctrl-alt-6", comando: "agentshift.topo.janela:portas", marca: "+" }],
+  layout: { caminho: "layouts/jsmd-herdr-mod.json", marca: "~", blocos: ["janelas: portas"] },
+  indice: { caminho: "mods/jsmd-herdr/plugins/indice.js", marca: "~" },
+  teclas: [{ tecla: "ctrl-alt-6", comando: "jsmd-herdr.topo.janela:portas", marca: "+" }],
   avisos: [],
   assinatura: "a".repeat(64),
 };
@@ -56,8 +56,8 @@ beforeEach(() => {
   zerar();
   esquecerNode();
   chamadas = [];
-  fx.arquivos[`${CASA}/data/agentshift-mod/node`] = "/opt/node/bin/node\n";
-  fx.arquivos[`${CASA}/data/agentshift-mod/plugins.json`] = JSON.stringify({ versao: 1, origem: LISTAGEM.origem, plugins: {}, arquivos: {} });
+  fx.arquivos[`${CASA}/data/jsmd-herdr-mod/node`] = "/opt/node/bin/node\n";
+  fx.arquivos[`${CASA}/data/jsmd-herdr-mod/plugins.json`] = JSON.stringify({ versao: 1, origem: LISTAGEM.origem, plugins: {}, arquivos: {} });
   fx.arquivos[`${ORIGEM}/instalar.ts`] = "// o instalador";
   respostas = {
     listar: linha(LISTAGEM),
@@ -79,7 +79,7 @@ beforeEach(() => {
 });
 
 const abrir = async () => {
-  const m = montar(AgentShift, { props: { view: "config", secao: "plugins", overlay: "o1" } });
+  const m = montar(JsmdHerdr, { props: { view: "config", secao: "plugins", overlay: "o1" } });
   await m.assentar();
   m.render();
   return m;
@@ -178,12 +178,12 @@ describe("confirmar antes de gravar (D82)", () => {
     const t = texto(m.render());
     expect(t).toContain("Confirmar instalação: Portas");
     expect(t).toContain("Arquivos que serão gravados (2)");
-    expect(t).toContain("mods/agentshift/plugins/portas/vista.js");
-    expect(t).toContain("layouts/agentshift-mod.json");
+    expect(t).toContain("mods/jsmd-herdr/plugins/portas/vista.js");
+    expect(t).toContain("layouts/jsmd-herdr-mod.json");
     expect(t).toContain("ctrl-alt-6");
     expect(t).toContain(`Origem: cópia local ${ORIGEM}`);
     expect(t).toContain("commit 0123456");
-    expect(t).toContain("Plugins rodam com os mesmos poderes do AgentShift");
+    expect(t).toContain("Plugins rodam com os mesmos poderes do jsmd-herdr");
     expect(chamadas.some((c) => c.includes("--plano"))).toBe(false);
   });
 
@@ -213,7 +213,7 @@ describe("confirmar antes de gravar (D82)", () => {
 
   it("Atualizar… (plugin já importado) também publica antes e aplica numa fase só", async () => {
     respostas.listar = linha({ ...LISTAGEM, disponiveis: LISTAGEM.disponiveis.map((p) => (p.id === "codex" ? { ...p, estado: "atualizacao" } : p)) });
-    respostas.planejar = linha({ ...PLANO, ids: ["codex"], plugins: [{ id: "codex", nome: "Codex", forma: "embutido", origem: LISTAGEM.origem }], arquivos: [{ caminho: "mods/agentshift/plugins/codex/uso.js", marca: "~", hash: "dddd4444" }], teclas: [] });
+    respostas.planejar = linha({ ...PLANO, ids: ["codex"], plugins: [{ id: "codex", nome: "Codex", forma: "embutido", origem: LISTAGEM.origem }], arquivos: [{ caminho: "mods/jsmd-herdr/plugins/codex/uso.js", marca: "~", hash: "dddd4444" }], teclas: [] });
     const m = await abrir();
     clicar(m.render(), "plugin-codex-atualizar", m.cx);
     await m.assentar();
@@ -252,14 +252,14 @@ describe("confirmar antes de gravar (D82)", () => {
   });
 
   it("Remover… mostra os arquivos que saem; confirmar publica o resultado e só então remove", async () => {
-    respostas.planejar = linha({ ...PLANO, acao: "remover", ids: ["codex"], plugins: [{ id: "codex", nome: "Codex", forma: "embutido", origem: LISTAGEM.origem }], arquivos: [{ caminho: "mods/agentshift/plugins/codex/plugin.js", marca: "−", hash: "cccc3333" }], teclas: [] });
+    respostas.planejar = linha({ ...PLANO, acao: "remover", ids: ["codex"], plugins: [{ id: "codex", nome: "Codex", forma: "embutido", origem: LISTAGEM.origem }], arquivos: [{ caminho: "mods/jsmd-herdr/plugins/codex/plugin.js", marca: "−", hash: "cccc3333" }], teclas: [] });
     const m = await abrir();
     clicar(m.render(), "plugin-codex-remover", m.cx);
     await m.assentar();
     const t = texto(m.render());
     expect(t).toContain("Confirmar remoção: Codex");
     expect(t).toContain("Arquivos que serão apagados (1)");
-    expect(t).toContain("Suas configurações em data/agentshift-mod/ são preservadas");
+    expect(t).toContain("Suas configurações em data/jsmd-herdr-mod/ são preservadas");
     clicar(m.render(), "plugins-confirmar", m.cx);
     await m.assentar();
     expect(posShared(ULTIMO)).toBeGreaterThan(-1);
@@ -315,8 +315,8 @@ describe("o plugin de terceiros (M5: o painel do skillshare)", () => {
       ...PLANO, ids: ["skillshare"],
       plugins: [{ id: "skillshare", nome: "Painel do skillshare", forma: "terceiro", mod: "skillshare", origem: { tipo: "terceiro", repositorio: REPO, commit: COMMIT_SS, hash: HASH } }],
       arquivos: [{ caminho: "mods/skillshare/main.js", marca: "+", hash: "5d8eca6a" }],
-      layout: { caminho: "layouts/agentshift-mod.json", marca: "~", blocos: ["topo: skillshare-toggle", "lado: skillshare-panel"] },
-      indice: { caminho: "mods/agentshift/plugins/indice.js", marca: "~" }, teclas: [],
+      layout: { caminho: "layouts/jsmd-herdr-mod.json", marca: "~", blocos: ["topo: skillshare-toggle", "lado: skillshare-panel"] },
+      indice: { caminho: "mods/jsmd-herdr/plugins/indice.js", marca: "~" }, teclas: [],
     });
     const m = await abrir();
     clicar(m.render(), "plugin-skillshare-instalar", m.cx);
@@ -354,8 +354,8 @@ describe("a casa de verdade e a instalação pela metade", () => {
   it("a ponte passa --casa-do-usuario: o mod age na casa onde está instalado, mesmo a de verdade (~/.config/herdr-app)", async () => {
     const real = join(homedir(), ".config", "herdr-app");
     fx.casa = real;
-    fx.arquivos[`${real}/data/agentshift-mod/node`] = "/opt/node/bin/node\n";
-    fx.arquivos[`${real}/data/agentshift-mod/plugins.json`] = fx.arquivos[`${CASA}/data/agentshift-mod/plugins.json`];
+    fx.arquivos[`${real}/data/jsmd-herdr-mod/node`] = "/opt/node/bin/node\n";
+    fx.arquivos[`${real}/data/jsmd-herdr-mod/plugins.json`] = fx.arquivos[`${CASA}/data/jsmd-herdr-mod/plugins.json`];
     await abrir();
     expect(chamadas[0]).toEqual([`${ORIGEM}/instalar.ts`, "--casa", real, "--casa-do-usuario", "--listar-plugins", "--json"]);
   });
@@ -391,15 +391,15 @@ describe("o que falta vira mensagem, nunca erro", () => {
     delete fx.arquivos[`${ORIGEM}/instalar.ts`];
     const m = await abrir();
     const t = texto(m.render());
-    expect(t).toContain(`A cópia local do AgentShift (${ORIGEM}) não existe mais`);
+    expect(t).toContain(`A cópia local do jsmd-herdr (${ORIGEM}) não existe mais`);
     expect(t).toContain("git clone");
     expect(contagem("exec")).toBe(0);
   });
 
   it("sem o registro dos plugins (a casa não sabe a origem): manda reinstalar da cópia local", async () => {
-    delete fx.arquivos[`${CASA}/data/agentshift-mod/plugins.json`];
+    delete fx.arquivos[`${CASA}/data/jsmd-herdr-mod/plugins.json`];
     const m = await abrir();
-    expect(texto(m.render())).toContain("não sabe de onde o AgentShift veio");
+    expect(texto(m.render())).toContain("não sabe de onde o jsmd-herdr veio");
     expect(contagem("exec")).toBe(0);
   });
 

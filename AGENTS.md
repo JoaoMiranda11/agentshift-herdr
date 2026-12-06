@@ -1,6 +1,6 @@
-# AgentShift: regras para agentes
+# jsmd-herdr: regras para agentes
 
-O AgentShift é um mod do herdr-app.
+O jsmd-herdr é um mod do herdr-app.
 
 ## Como trabalhar numa fatia
 
@@ -115,7 +115,7 @@ Erro de desenho só aparece na captura: confira cada vista nova na bancada.
   antes de a janela ver o vivo trata isso como "já está vivo" e vai a ele.
 - Os testes de bancada rodam em sequência (`fileParallelism: false`): cada um sobe um core e uma janela.
 - O instalador confere um plugin embutido novo com o `herdr-app check`; nos testes, o `test/setup.ts` aponta um falso
-  (`AGENTSHIFT_HERDR_APP`) e a bancada passa o de verdade (`herdrApp`). Pela janela, ele acha o herdr-app pelo pai.
-- O herdr-app escreve sozinho no layout `agentshift-mod` (põe no `link_handlers` um mod que trata link, ao vê-lo pela
+  (`JSMD_HERDR_HERDR_APP`) e a bancada passa o de verdade (`herdrApp`). Pela janela, ele acha o herdr-app pelo pai.
+- O herdr-app escreve sozinho no layout `jsmd-herdr-mod` (põe no `link_handlers` um mod que trata link, ao vê-lo pela
   primeira vez) e deixa `gpui-kit.d.ts` e `jsconfig.json` nas pastas com vista (pesquisa 6.15): o instalador tolera os
   dois.

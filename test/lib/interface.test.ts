@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lerUi, tetoNotificacoesPx, tetoPadrao } from "../../mod/agentshift/lib/interface.js";
+import { lerUi, tetoNotificacoesPx, tetoPadrao } from "../../mod/jsmd-herdr/lib/interface.js";
 
 describe("lerUi", () => {
   it("aceita fração e px válidos", () => {

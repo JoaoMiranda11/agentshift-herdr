@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, estilo, texto } from "../calco/gpui-kit.js";
 import { comandar, contagem, dispararVigia, fx, recusarVigia, vigiasPendentes, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -18,8 +18,8 @@ const EPICOS: any[] = [
   ] },
   { id: "busca", titulo: "Busca", pasta: "p-site", tickets: [] },
 ];
-const gestor = (extra = {}) => ({ address: "t7", name: "gestor-login", state: "live", status: "working", program: { name: "Claude" }, labels: { "agentshift.epico": "login", "agentshift.papel": "gestor" }, ...extra });
-const trabalhador = (extra = {}) => ({ address: "t8", name: "w1", state: "live", status: "working", program: { name: "Claude" }, labels: { "agentshift.epico": "login", "agentshift.ticket": "t1", "agentshift.execucao": "x1" }, ...extra });
+const gestor = (extra = {}) => ({ address: "t7", name: "gestor-login", state: "live", status: "working", program: { name: "Claude" }, labels: { "jsmd-herdr.epico": "login", "jsmd-herdr.papel": "gestor" }, ...extra });
+const trabalhador = (extra = {}) => ({ address: "t8", name: "w1", state: "live", status: "working", program: { name: "Claude" }, labels: { "jsmd-herdr.epico": "login", "jsmd-herdr.ticket": "t1", "jsmd-herdr.execucao": "x1" }, ...extra });
 
 let chamadasDeTickets: string[][] = [];
 let hcs: string[][] = [];
@@ -43,10 +43,14 @@ function responder() {
     return { code: 0, stdout: "", stderr: "" };
   };
 }
+const REPO_DA_LOJA = {
+  v: 1, repos: { "r-loja": { nome: "loja", comum: "/w/loja/.git", maquina: null, raiz: "" } }, sugestoes: {},
+  pastas: { [JSON.stringify([null, "/w/loja"])]: { comum: "/w/loja/.git", topo: "/w/loja" } },
+};
 const listares = () => chamadasDeTickets.filter((a) => a[0] === "listar");
 const abertas: any[] = [];
 const ligar = (props: any = { view: "epicos" }) => {
-  const m = montar(AgentShift, { props });
+  const m = montar(JsmdHerdr, { props });
   abertas.push(m);
   return m;
 };
@@ -66,14 +70,16 @@ beforeEach(() => {
   hcs = [];
   respostaDoHc = () => ({ code: 0, stdout: "{}", stderr: "" });
   fx.espacos = [espaco("s1", "loja", { active: true, folder: "/w/loja", tabs: [aba("a1", "x", { active: true })] })];
-  fx.compartilhado["agentshift.pastas"] = {
+  fx.compartilhado["jsmd-herdr.pastas"] = {
     v: 1, atribuicoes: {},
     pastas: [
       { id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: "/w/loja", maquina: null }] },
       { id: "p-site", nome: "Site", cor: "ansi4", dobrada: false, regras: [] },
     ],
   };
-  fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
+  fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
+  // a pasta do espaço é um repositório (o gestor, com worktree nova, só nasce num)
+  fx.compartilhado["jsmd-herdr.repos"] = REPO_DA_LOJA;
   // o trabalhador do t1 (andando) vivo: sem ninguém vivo no épico, a janela reconciliaria sozinha (testes abaixo)
   fx.terminais = [trabalhador()];
   responder();
@@ -97,7 +103,7 @@ describe("janela Épicos", () => {
   });
 
   it("'Todas' lê tudo e agrupa por pasta", async () => {
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
     const m = await aparecer();
     const a = m.render();
     expect(listares()[0]).toEqual(["listar", "--casa", CASA]);
@@ -170,6 +176,22 @@ describe("janela Épicos", () => {
     expect(hcs).toEqual([]);
   });
 
+  it("pasta fora de repositório com worktree nova: 'Iniciar gestor' desativado, a dica diz por quê e o que fazer", async () => {
+    fx.compartilhado["jsmd-herdr.repos"] = { v: 1, repos: {}, sugestoes: {}, pastas: { [JSON.stringify([null, "/w/loja"])]: { nao: true } } };
+    const m = await aparecer();
+    const b = achar(m.render(), "ep-iniciar-login");
+    expect(estilo(b, "tooltip")).toContain("/w/loja não é um repositório git");
+    expect(() => clicar(m.render(), "ep-iniciar-login", m.cx)).toThrow(/on_click/); // desativado
+    // pelo comando (a paleta) também não nasce: a recusa vira aviso
+    comandar("epicos.iniciar:p-loja|login");
+    await m.assentar();
+    expect(hcs.filter((a) => a[0] === "run")).toEqual([]);
+    expect(texto(m.render())).toContain("não é um repositório git");
+    // com a equipe na mesma pasta (sem worktree), pode
+    fx.compartilhado["jsmd-herdr.equipe"] = { v: 1, pastas: { "p-loja": { worktree: "mesma" } } };
+    expect(estilo(achar(m.render(), "ep-iniciar-login"), "tooltip")).toContain("Iniciar o gestor do épico em /w/loja");
+  });
+
   it("iniciar o gestor: grava as orientações, hc run com rótulos, espera a subida e manda só o caminho e o id", async () => {
     respostaDoHc = (args) => {
       if (args[0] === "run") return { code: 0, stdout: JSON.stringify({ address: "t7", name: "gestor-login", state: "live", turn: 0 }), stderr: "" };
@@ -182,12 +204,12 @@ describe("janela Épicos", () => {
     clicar(m.render(), "ep-iniciar-login", m.cx);
     await m.assentar();
     await m.assentar();
-    const dir = `${CASA}/data/agentshift-mod/orientacoes/p-loja`;
+    const dir = `${CASA}/data/jsmd-herdr-mod/orientacoes/p-loja`;
     const gravados = fx.chamadas.writeTextFile.map((w: any) => w.caminho);
     expect(gravados).toEqual([`${dir}/gestor.md`, `${dir}/trabalhador.md`]);
     expect(fx.arquivos[`${dir}/gestor.md`]).toContain("No máximo 2 trabalhadores");
     expect(fx.arquivos[`${dir}/gestor.md`]).toContain("uso.mjs claude");
-    expect(hcs[0]).toEqual(["run", "--bg", "--json", "--name", "gestor-login", "--label", "agentshift.epico=login", "--label", "agentshift.papel=gestor", "--label", "agentshift.pasta=p-loja", "--cwd", "/w/loja", "--", "claude", "--model", "sonnet", "--effort", "medium"]);
+    expect(hcs[0]).toEqual(["run", "--bg", "--json", "--name", "gestor-login", "--label", "jsmd-herdr.epico=login", "--label", "jsmd-herdr.papel=gestor", "--label", "jsmd-herdr.pasta=p-loja", "--cwd", "/w/loja", "--", "claude", "--model", "sonnet", "--effort", "medium"]);
     expect(hcs[1]).toEqual(["wait", "t7", "--json", "--timeout", "30"]);
     expect(hcs[2][0]).toBe("send");
     expect(hcs[2][2]).toContain(`${dir}/gestor.md`);
@@ -208,7 +230,7 @@ describe("janela Épicos", () => {
     clicar(m.render(), "ep-iniciar-login", m.cx);
     await m.assentar();
     expect(hcs.map((a) => a[0])).toEqual(["run", "wait"]); // nem keys, nem send
-    expect(fx.compartilhado["agentshift.gestor-pendente"]).toEqual({ v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja", desde: expect.any(Number) } } });
+    expect(fx.compartilhado["jsmd-herdr.gestor-pendente"]).toEqual({ v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja", desde: expect.any(Number) } } });
     expect(texto(achar(m.render(), "ep-aviso"))).toMatch(/confiar na pasta/);
     // o herdr redesenha a cada mudança de estado: bloqueado, depois sem estado (respondendo), nada sai
     for (const status of ["blocked", null]) {
@@ -227,9 +249,9 @@ describe("janela Épicos", () => {
     const envios = hcs.filter((a) => a[0] === "send");
     expect(envios).toHaveLength(1);
     expect(envios[0][1]).toBe("t7");
-    expect(envios[0][2]).toContain(`${CASA}/data/agentshift-mod/orientacoes/p-loja/gestor.md`);
+    expect(envios[0][2]).toContain(`${CASA}/data/jsmd-herdr-mod/orientacoes/p-loja/gestor.md`);
     for (const titulo of ["Tela", "API", "Login novo"]) expect(envios[0][2]).not.toContain(titulo);
-    expect(fx.compartilhado["agentshift.gestor-pendente"]).toEqual({ v: 1, epicos: {} });
+    expect(fx.compartilhado["jsmd-herdr.gestor-pendente"]).toEqual({ v: 1, epicos: {} });
     expect(texto(achar(m.render(), "ep-aviso"))).toContain("depois da confiança na pasta");
     expect(fx.chamadas.notify).toEqual([]);
     // mais desenhos com o mesmo estado (e outra cópia) não mandam de novo
@@ -244,7 +266,7 @@ describe("janela Épicos", () => {
   });
 
   it("gestor codex no diálogo de confiança (D77): sem estado, a tela diz; fica pendente com a folga de um turno e vai sozinho", async () => {
-    fx.compartilhado["agentshift.equipe"] = { v: 1, pastas: { "p-loja": { provedores: ["codex"], gestor: { programa: "codex", modelo: "gpt-5.6-luna", esforco: "low" } } } };
+    fx.compartilhado["jsmd-herdr.equipe"] = { v: 1, pastas: { "p-loja": { provedores: ["codex"], gestor: { programa: "codex", modelo: "gpt-5.6-luna", esforco: "low" } } } };
     const tela = readFileSync(join(import.meta.dirname, "../fixtures/codex/confianca-0.173.0.txt"), "utf8");
     let lidas = 0;
     respostaDoHc = (args) => {
@@ -261,7 +283,7 @@ describe("janela Épicos", () => {
     // espera curta, lê a tela (a abertura ainda), espera de novo, lê (o diálogo): pendente; nem tecla nem mensagem
     expect(hcs.map((a) => a[0])).toEqual(["run", "wait", "read", "wait", "read"]);
     expect(hcs[1]).toEqual(["wait", "t7", "--json", "--timeout", "3"]);
-    expect(fx.compartilhado["agentshift.gestor-pendente"]).toEqual({ v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja", desde: expect.any(Number), folga: 1 } } });
+    expect(fx.compartilhado["jsmd-herdr.gestor-pendente"]).toEqual({ v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja", desde: expect.any(Number), folga: 1 } } });
     expect(texto(achar(m.render(), "ep-aviso"))).toMatch(/confiar na pasta/);
     // a pessoa confiou (pela fila ou no terminal): o codex anda um turno sozinho e fica idle; a mensagem vai, uma vez
     fx.terminais = [gestor({ status: "working", turn: 0 })];
@@ -275,7 +297,7 @@ describe("janela Épicos", () => {
   });
 
   it("gestor codex com o hc wait falhando na hora (not_found): sai na primeira volta com o erro do hc, sem laço de wait + read", async () => {
-    fx.compartilhado["agentshift.equipe"] = { v: 1, pastas: { "p-loja": { provedores: ["codex"], gestor: { programa: "codex" } } } };
+    fx.compartilhado["jsmd-herdr.equipe"] = { v: 1, pastas: { "p-loja": { provedores: ["codex"], gestor: { programa: "codex" } } } };
     respostaDoHc = (args) => {
       if (args[0] === "run") return { code: 0, stdout: JSON.stringify({ address: "t7" }), stderr: "" };
       if (args[0] === "wait") return { code: 3, stdout: JSON.stringify({ error: { kind: "not_found", message: "terminal t7 not found" } }), stderr: "" };
@@ -291,7 +313,7 @@ describe("janela Épicos", () => {
   });
 
   it("gestor codex com o hc wait sem JSON: também sai na primeira volta", async () => {
-    fx.compartilhado["agentshift.equipe"] = { v: 1, pastas: { "p-loja": { provedores: ["codex"], gestor: { programa: "codex" } } } };
+    fx.compartilhado["jsmd-herdr.equipe"] = { v: 1, pastas: { "p-loja": { provedores: ["codex"], gestor: { programa: "codex" } } } };
     respostaDoHc = (args) => {
       if (args[0] === "run") return { code: 0, stdout: JSON.stringify({ address: "t7" }), stderr: "" };
       if (args[0] === "wait") return { code: 0, stdout: "", stderr: "" };
@@ -305,7 +327,7 @@ describe("janela Épicos", () => {
   });
 
   it("gestor codex que não informa estado nem mostra o diálogo em 30 s: erro, sem colar a mensagem às cegas", async () => {
-    fx.compartilhado["agentshift.equipe"] = { v: 1, pastas: { "p-loja": { provedores: ["codex"], gestor: { programa: "codex" } } } };
+    fx.compartilhado["jsmd-herdr.equipe"] = { v: 1, pastas: { "p-loja": { provedores: ["codex"], gestor: { programa: "codex" } } } };
     let agora = 1_000_000;
     vi.spyOn(Date, "now").mockImplementation(() => (agora += 4000));
     respostaDoHc = (args) => {
@@ -324,7 +346,7 @@ describe("janela Épicos", () => {
   });
 
   it("duas cópias à mostra veem o gestor idle ao mesmo tempo: uma mensagem só", async () => {
-    fx.compartilhado["agentshift.gestor-pendente"] = { v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja" } } };
+    fx.compartilhado["jsmd-herdr.gestor-pendente"] = { v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja" } } };
     let soltar: () => void = () => {};
     respostaDoHc = (args) => (args[0] === "send" ? new Promise((r) => (soltar = () => r({ code: 0, stdout: "{}", stderr: "" }))) : { code: 0, stdout: "{}", stderr: "" });
     const a = ligar();
@@ -347,7 +369,7 @@ describe("janela Épicos", () => {
     const poeira = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
     const largadas: (() => void)[] = []; // soltas no fim: o calço conta a chamada que voa, e os testes seguintes esperariam por ela
     for (const chegou of [false, true]) {
-      fx.compartilhado["agentshift.gestor-pendente"] = { v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja", desde: Date.now() } } };
+      fx.compartilhado["jsmd-herdr.gestor-pendente"] = { v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja", desde: Date.now() } } };
       hcs = [];
       let envios = 0;
       // o primeiro `hc send` nunca volta (uma recarga do herdr-app largou a tarefa, pesquisa 6.10); o core diz se chegou
@@ -362,7 +384,7 @@ describe("janela Épicos", () => {
       await poeira();
       expect(hcs.filter((a) => a[0] === "send")).toHaveLength(1);
       // a pendência não saiu antes da entrega: fica marcada como "enviando"
-      expect(fx.compartilhado["agentshift.gestor-pendente"].epicos.login).toEqual(expect.objectContaining({ terminal: "t7", enviadoEm: expect.any(Number) }));
+      expect(fx.compartilhado["jsmd-herdr.gestor-pendente"].epicos.login).toEqual(expect.objectContaining({ terminal: "t7", enviadoEm: expect.any(Number) }));
       // dentro do prazo, outros desenhos não mandam de novo
       m.render();
       await poeira();
@@ -375,9 +397,9 @@ describe("janela Épicos", () => {
       m.render();
       await poeira();
       vi.restoreAllMocks();
-      expect(hcs.some((a) => a[0] === "ls" && a.includes("agentshift.epico=login")), "conferiu no core").toBe(true);
+      expect(hcs.some((a) => a[0] === "ls" && a.includes("jsmd-herdr.epico=login")), "conferiu no core").toBe(true);
       expect(hcs.filter((a) => a[0] === "send")).toHaveLength(chegou ? 1 : 2);
-      expect(fx.compartilhado["agentshift.gestor-pendente"]).toEqual({ v: 1, epicos: {} });
+      expect(fx.compartilhado["jsmd-herdr.gestor-pendente"]).toEqual({ v: 1, epicos: {} });
     }
     for (const soltar of largadas) soltar();
     await poeira();
@@ -392,7 +414,7 @@ describe("janela Épicos", () => {
       largadas = [];
       noCore = gestor({ status: "idle", turn: 0 });
       lsFalha = false;
-      fx.compartilhado["agentshift.gestor-pendente"] = { v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja", desde: Date.now() } } };
+      fx.compartilhado["jsmd-herdr.gestor-pendente"] = { v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja", desde: Date.now() } } };
       let envios = 0;
       respostaDoHc = (args) => {
         if (args[0] === "send") return envios++ === 0 ? new Promise((r) => largadas.push(r)) : { code: 0, stdout: "{}", stderr: "" };
@@ -425,7 +447,7 @@ describe("janela Épicos", () => {
       noCore = gestor({ status: "blocked", turn: 0 });
       await depois(m, 100_000);
       expect(envios()).toBe(1);
-      expect(fx.compartilhado["agentshift.gestor-pendente"].epicos.login).toBeTruthy();
+      expect(fx.compartilhado["jsmd-herdr.gestor-pendente"].epicos.login).toBeTruthy();
       expect(aviso(m)).not.toMatch(/Pare a árvore/);
     });
 
@@ -435,12 +457,12 @@ describe("janela Épicos", () => {
       await poeira();
       await depois(m, 100_000); // reenvia (core idle sem turno) e o reenvio volta ok
       expect(envios()).toBe(2);
-      expect(fx.compartilhado["agentshift.gestor-pendente"]).toEqual({ v: 1, epicos: {} });
+      expect(fx.compartilhado["jsmd-herdr.gestor-pendente"]).toEqual({ v: 1, epicos: {} });
       // um épico novo pendente noutro gestor não pode sumir com a volta tardia
-      fx.compartilhado["agentshift.gestor-pendente"] = { v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja", desde: Date.now(), enviadoEm: Date.now() + 5 } } };
+      fx.compartilhado["jsmd-herdr.gestor-pendente"] = { v: 1, epicos: { login: { terminal: "t7", pasta: "p-loja", desde: Date.now(), enviadoEm: Date.now() + 5 } } };
       largadas.shift()!({ code: 1, stdout: "", stderr: "tarde" });
       await poeira();
-      expect(fx.compartilhado["agentshift.gestor-pendente"].epicos.login).toBeTruthy();
+      expect(fx.compartilhado["jsmd-herdr.gestor-pendente"].epicos.login).toBeTruthy();
       expect(aviso(m)).not.toMatch(/não foi/);
     });
 
@@ -451,27 +473,27 @@ describe("janela Épicos", () => {
       await poeira();
       for (let i = 1; i <= 2; i++) {
         await depois(m, 100_000 * i);
-        expect(fx.compartilhado["agentshift.gestor-pendente"].epicos.login?.falhas, `falha ${i}`).toBe(i);
+        expect(fx.compartilhado["jsmd-herdr.gestor-pendente"].epicos.login?.falhas, `falha ${i}`).toBe(i);
         expect(aviso(m), `falha ${i}`).not.toMatch(/Pare a árvore/);
         expect(aviso(m), `falha ${i}`).toMatch(/tento de novo/);
       }
       await depois(m, 300_000);
-      expect(fx.compartilhado["agentshift.gestor-pendente"]).toEqual({ v: 1, epicos: {} });
+      expect(fx.compartilhado["jsmd-herdr.gestor-pendente"]).toEqual({ v: 1, epicos: {} });
       expect(aviso(m)).toMatch(/Pare a árvore/);
       expect(envios()).toBe(1);
     });
   });
 
   it("pendência de um gestor que saiu (a pessoa escolheu não confiar), que já andou ou que sumiu há tempo: esquecida, sem mensagem", async () => {
-    fx.compartilhado["agentshift.gestor-pendente"] = { v: 1, epicos: {
+    fx.compartilhado["jsmd-herdr.gestor-pendente"] = { v: 1, epicos: {
       login: { terminal: "t7", pasta: "p-loja", desde: Date.now() }, busca: { terminal: "t3", pasta: "p-site", desde: Date.now() },
       velho: { terminal: "t4", pasta: "p-loja", desde: Date.now() - 120_000 }, novo: { terminal: "t6", pasta: "p-loja", desde: Date.now() },
     } };
-    fx.terminais = [trabalhador(), gestor({ state: "finished", exit_code: 0 }), gestor({ address: "t3", labels: { "agentshift.epico": "busca", "agentshift.papel": "gestor" }, status: "idle", turn: 2 })];
+    fx.terminais = [trabalhador(), gestor({ state: "finished", exit_code: 0 }), gestor({ address: "t3", labels: { "jsmd-herdr.epico": "busca", "jsmd-herdr.papel": "gestor" }, status: "idle", turn: 2 })];
     const m = await aparecer();
     await m.assentar();
     // o recém-lançado que a lista ainda não trouxe fica esperando
-    expect(Object.keys(fx.compartilhado["agentshift.gestor-pendente"].epicos)).toEqual(["novo"]);
+    expect(Object.keys(fx.compartilhado["jsmd-herdr.gestor-pendente"].epicos)).toEqual(["novo"]);
     expect(hcs.filter((x) => x[0] === "send")).toEqual([]);
   });
 
@@ -485,7 +507,7 @@ describe("janela Épicos", () => {
   });
 
   it("sem onde iniciar (pasta sem espaço nem regra de caminho), o botão fica parado e diz por quê", async () => {
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-site", ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-site", ultimo: {} };
     const m = await aparecer();
     const b = achar(m.render(), "ep-iniciar-busca");
     expect(estilo(b, "tooltip")).toMatch(/abra um espaço/);
@@ -538,16 +560,16 @@ describe("janela Épicos", () => {
     clicar(m.render(), "ep-parar-login", m.cx);
     expect(hcs).toEqual([]);
     const ov = fx.overlays.at(-1);
-    expect(ov.props).toMatchObject({ view: "confirmar", acao: "agentshift.epicos.parar-ja:p-loja|login", rotulo: "Parar" });
+    expect(ov.props).toMatchObject({ view: "confirmar", acao: "jsmd-herdr.epicos.parar-ja:p-loja|login", rotulo: "Parar" });
     expect(ov.props.texto).toContain("2 terminais");
     comandar("epicos.parar-ja:p-loja|login");
     await m.assentar();
-    expect(hcs).toEqual([["kill", "t7", "--json"], ["kill", "t9", "--json"], ["ls", "--json", "--label", "agentshift.epico=login"], ["kill", "t10", "--json"]]);
+    expect(hcs).toEqual([["kill", "t7", "--json"], ["kill", "t9", "--json"], ["ls", "--json", "--label", "jsmd-herdr.epico=login"], ["kill", "t10", "--json"]]);
     const rec = chamadasDeTickets.find((a) => a[0] === "reconciliar")!;
     expect(rec.slice(0, 6)).toEqual(["reconciliar", "--epico", "login", "--pasta", "p-loja", "--terminais"]);
     const lista = JSON.parse(rec[6]).terminals;
     expect(lista.map((x: any) => [x.address, x.state])).toEqual([["t7", "finished"], ["t9", "finished"]]);
-    expect(lista[1].labels["agentshift.ticket"]).toBe("t1");
+    expect(lista[1].labels["jsmd-herdr.ticket"]).toBe("t1");
     expect(texto(achar(m.render(), "ep-aviso"))).toContain("Árvore parada: 3 terminal(is)");
     expect(fx.chamadas.notify).toEqual([]);
     // reler pelo botão dispensa o aviso de sucesso (o de erro fica até o X)
@@ -576,7 +598,7 @@ describe("janela Épicos", () => {
     await m.assentar();
     const recs = () => chamadasDeTickets.filter((a) => a[0] === "reconciliar");
     expect(recs()).toHaveLength(1);
-    expect(hcs.slice(0, 2)).toEqual([["ls", "--json", "--label", "agentshift.epico=login"], ["ls", "--json"]]);
+    expect(hcs.slice(0, 2)).toEqual([["ls", "--json", "--label", "jsmd-herdr.epico=login"], ["ls", "--json"]]);
     expect(recs()[0].slice(0, 5)).toEqual(["reconciliar", "--epico", "login", "--pasta", "p-loja"]);
     expect(JSON.parse(recs()[0][6]).terminals.map((t: any) => t.address)).toEqual(["t1"]);
     await m.assentar();
@@ -588,7 +610,7 @@ describe("janela Épicos", () => {
     }
     expect(recs()).toHaveLength(1);
     // os terminais mudaram (um gestor de outro épico nasceu): mais uma tentativa
-    fx.terminais = [gestor({ address: "t3", labels: { "agentshift.epico": "busca", "agentshift.papel": "gestor" } })];
+    fx.terminais = [gestor({ address: "t3", labels: { "jsmd-herdr.epico": "busca", "jsmd-herdr.papel": "gestor" } })];
     m.render();
     await m.assentar();
     expect(recs()).toHaveLength(2);
@@ -633,11 +655,11 @@ describe("janela Épicos", () => {
     fx.terminais = [];
     const m = await aparecer();
     await m.assentar();
-    expect(hcs).toEqual([["ls", "--json", "--label", "agentshift.epico=login"]]);
+    expect(hcs).toEqual([["ls", "--json", "--label", "jsmd-herdr.epico=login"]]);
     expect(chamadasDeTickets.filter((a) => a[0] === "reconciliar")).toEqual([]);
     // hc fora do ar: não reconcilia, avisa
     respostaDoHc = () => ({ code: 1, stdout: "", stderr: "socket fechado" });
-    fx.terminais = [gestor({ address: "t3", labels: { "agentshift.epico": "busca", "agentshift.papel": "gestor" } })];
+    fx.terminais = [gestor({ address: "t3", labels: { "jsmd-herdr.epico": "busca", "jsmd-herdr.papel": "gestor" } })];
     m.render();
     await m.assentar();
     expect(chamadasDeTickets.filter((a) => a[0] === "reconciliar")).toEqual([]);
@@ -683,8 +705,8 @@ describe("janela Épicos", () => {
 
   it("relê pela vigia de epicos/<pasta>, quando os rótulos mudam e ao trocar de escopo; não com o estado do agente", async () => {
     const m = await aparecer();
-    expect(vigiasPendentes()).toEqual([`${CASA}/data/agentshift-mod/epicos/p-loja`]);
-    dispararVigia(`${CASA}/data/agentshift-mod/epicos/p-loja`, ["x"]);
+    expect(vigiasPendentes()).toEqual([`${CASA}/data/jsmd-herdr-mod/epicos/p-loja`]);
+    dispararVigia(`${CASA}/data/jsmd-herdr-mod/epicos/p-loja`, ["x"]);
     await m.assentar();
     await m.assentar();
     expect(listares()).toHaveLength(2);
@@ -696,11 +718,11 @@ describe("janela Épicos", () => {
     m.render();
     await m.assentar();
     expect(listares()).toHaveLength(3);
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-site", ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-site", ultimo: {} };
     m.render();
     await m.assentar();
     expect(listares().at(-1)).toEqual(["listar", "--pasta", "p-site", "--casa", CASA]);
-    expect(vigiasPendentes()).toEqual([`${CASA}/data/agentshift-mod/epicos/p-site`]);
+    expect(vigiasPendentes()).toEqual([`${CASA}/data/jsmd-herdr-mod/epicos/p-site`]);
     m.esconder();
     await m.avancar(65_000);
     expect(vigiasPendentes()).toEqual([]);
@@ -710,7 +732,7 @@ describe("janela Épicos", () => {
   });
 
   it("a pasta do escopo ainda não existe: vigia a de cima e, avisada, tenta a de baixo de novo", async () => {
-    const dados = `${CASA}/data/agentshift-mod`;
+    const dados = `${CASA}/data/jsmd-herdr-mod`;
     const m = await aparecer();
     recusarVigia(`${dados}/epicos/p-loja`);
     await m.assentar();
@@ -738,7 +760,7 @@ describe("janela Épicos", () => {
     const m = await aparecer();
     clicar(m.render(), "ep-novo", m.cx);
     expect(fx.overlays.at(-1).props).toEqual({ view: "epicos", modo: "novo-epico", pasta: "p-loja", nomeDaPasta: "Loja" });
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
     fx.espacos = [espaco("s9", "solto", { active: true, folder: "/outro" })];
     const a = m.render();
     expect(estilo(achar(a, "ep-novo"), "tooltip")).toMatch(/foque uma pasta/);
@@ -759,7 +781,7 @@ describe("editar o épico e dispensar a faixa das instruções", () => {
     try {
       const m = await aparecer();
       clicar(m.render(), "ep-sem-instrucoes-x-login", m.cx);
-      expect(fx.compartilhado["agentshift.epicos-ui"]).toEqual({ v: 1, dispensados: ["login"] });
+      expect(fx.compartilhado["jsmd-herdr.epicos-ui"]).toEqual({ v: 1, dispensados: ["login"] });
       const a = m.render();
       expect(() => achar(a, "ep-sem-instrucoes-login")).toThrow();
       expect(estilo(achar(a, "ep-planejar-login"), "tooltip")).toMatch(/Dê instruções ao épico antes/);
@@ -792,7 +814,7 @@ describe("diálogos de épico e ticket", () => {
     await m.assentar();
     expect(chamadasDeTickets.find((x) => x[0] === "titulo")).toEqual(["titulo", "--epico", "login", "--pasta", "p-loja", "--titulo", "Login de novo", "--casa", CASA]);
     expect(chamadasDeTickets.find((x) => x[0] === "instrucoes")?.slice(0, 5)).toEqual(["instrucoes", "--epico", "login", "--pasta", "p-loja"]);
-    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "agentshift.epicos.atualizar", args: undefined });
+    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "jsmd-herdr.epicos.atualizar", args: undefined });
     expect(fx.fechados).toEqual(["ov6"]);
   });
 
@@ -817,13 +839,13 @@ describe("diálogos de épico e ticket", () => {
     clicar(a, "ep-criar", m.cx);
     await m.assentar();
     const w = fx.chamadas.writeTextFile[0];
-    expect(w.caminho).toMatch(new RegExp(`^${CASA}/data/agentshift-mod/tmp/descricao-.*\\.md$`));
+    expect(w.caminho).toMatch(new RegExp(`^${CASA}/data/jsmd-herdr-mod/tmp/descricao-.*\\.md$`));
     expect(w.texto).toBe("Fazer a tela.\nCom teste.");
     expect(w.esperado).toBeNull();
     const novo = chamadasDeTickets.find((x) => x[0] === "ticket-novo")!;
     expect(novo).toEqual(["ticket-novo", "--epico", "login", "--pasta", "p-loja", "--titulo", "Tela de login", "--descricao-arquivo", w.caminho, "--casa", CASA]);
     expect(fx.chamadas.exec.find((c: any) => c.comando === "rm")?.args).toEqual(["-f", "--", w.caminho]);
-    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "agentshift.epicos.atualizar", args: undefined });
+    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "jsmd-herdr.epicos.atualizar", args: undefined });
     expect(fx.fechados).toEqual(["ov3"]);
   });
 

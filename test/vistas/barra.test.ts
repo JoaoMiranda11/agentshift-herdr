@@ -1,23 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, apertar, clicar, clicarDireito, entrar, estilo, passar, sair, soltar, texto, todos } from "../calco/gpui-kit.js";
 import { contagem, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
-import { chaveDaPasta, chaveDoEspaco } from "../../mod/agentshift/lib/pastas.js";
-import { icone } from "../../mod/agentshift/vistas/ui.js";
+import { chaveDaPasta, chaveDoEspaco } from "../../mod/jsmd-herdr/lib/pastas.js";
+import { icone } from "../../mod/jsmd-herdr/vistas/ui.js";
 import { aba, espaco } from "./cena.ts";
 
 const T0 = 1_000_000_000;
 const pasta = (id: string, nome: string, extra = {}) => ({ id, nome, cor: "ansi4", dobrada: false, regras: [], ...extra });
 const estadoPastas = (pastas: any[], atribuicoes = {}) => ({ v: 1, pastas, atribuicoes, migrados: [] });
 const chave = (s: any) => chaveDoEspaco(s);
-const pastasAgora = () => fx.compartilhado["agentshift.pastas"];
+const pastasAgora = () => fx.compartilhado["jsmd-herdr.pastas"];
 const programa = (name = "Claude Code", key = "claude") => ({ key, name, icon: null, tint: false, tile: null, color: null, shell: false, agent: true });
 const agente = (address: string, space: string, extra = {}) => ({
   address, pane: `p-${address}`, space, space_name: space, tab: "t1", tab_index: 1, tab_name: "servidor", status: "idle", app: null,
   program: programa(), title: "", pane_name: null, seq: 1, pinned: false, focused: false, ...extra,
 });
-const fila = (itens: any[]) => (fx.compartilhado["agentshift.fila"] = { v: 1, itens, vistos: [] });
+const fila = (itens: any[]) => (fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens, vistos: [] });
 
 // api e site em "Web", cli em "Ferramentas", solto fora de pasta; outra é de outra máquina, em "Web" por arrasto.
 function cenaDePastas() {
@@ -28,13 +28,13 @@ function cenaDePastas() {
     espaco("s4", "solto", { index: 4, folder: "/z/solto" }),
     espaco("s5", "outra", { index: 5, folder: "/w/outra", machine: "m2" }),
   ];
-  fx.compartilhado["agentshift.pastas"] = estadoPastas(
+  fx.compartilhado["jsmd-herdr.pastas"] = estadoPastas(
     [pasta("p-web", "Web", { regras: [{ tipo: "caminho", caminho: "/w", maquina: null }] }), pasta("p-ferr", "Ferramentas", { cor: "ansi2", regras: [{ tipo: "caminho", caminho: "/f", maquina: null }] })],
     { [chave({ folder: "/w/outra", machine: "m2" })]: "p-web" },
   );
 }
 
-const montada = () => montar(AgentShift, { props: { view: "barra" } });
+const montada = () => montar(JsmdHerdr, { props: { view: "barra" } });
 const ids = (a: any, prefixo: string) => todos(a).map((e: any) => e.elId).filter((id: any) => typeof id === "string" && id.startsWith(prefixo));
 const filhosComId = (el: any) => el.filhos.filter((f: any) => typeof f === "object" && f.elId).map((f: any) => f.elId);
 const temBorda = (a: any, id: string) => achar(a, id).estilos.some(([n]: any) => n === "border_color");
@@ -46,24 +46,24 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("cabeçalho e rodapé", () => {
-  it("cabeçalho (ajustes de 2026-12-05): o logo jsmd e as setas de voltar e avançar; sem o nome, sem + de espaço, sem engrenagem", () => {
+  it("cabeçalho: o logo jsmd, as setas de voltar e avançar e, na ponta direita, a engrenagem (2026-12-06); sem o nome, sem + de espaço", () => {
     const m = montada();
     const a = m.render();
-    expect(texto(a)).not.toContain("AgentShift");
+    expect(texto(a)).not.toContain("jsmd-herdr");
     const logo = achar(a, "logo-jsmd");
     expect(todos(logo).filter((e: any) => e.tipo === "image").map((e: any) => e.arg)).toEqual([icone("jsmd")]);
     expect(estilo(logo, "tooltip")).toMatch(/jsmd/);
     expect(() => achar(a, "novo-espaco")).toThrow();
-    expect(() => achar(a, "configuracoes")).toThrow(); // a engrenagem fica só no topo
     const cab = a.filhos[0];
     expect(cab.filhos.map((f: any) => f.elId ?? null).slice(0, 2)).toEqual(["logo-jsmd", "historico"]);
+    expect(cab.filhos.at(-1).elId).toBe("configuracoes");
     expect(estilo(achar(a, "voltar"), "tooltip")).toBe("Voltar ao terminal anterior (alt-←)");
     expect(estilo(achar(a, "avancar"), "tooltip")).toBe("Avançar (alt-→)");
   });
 
-  it("as setas pedem ao topo (agentshift.topo.voltar/avancar) e ficam apagadas sem para onde ir", () => {
+  it("as setas pedem ao topo (jsmd-herdr.topo.voltar/avancar) e ficam apagadas sem para onde ir", () => {
     fx.terminais = ["a", "b"].map((address) => ({ address, state: "live" }));
-    fx.compartilhado["agentshift.historico"] = { v: 1, lista: ["a", "b"], cursor: 0 };
+    fx.compartilhado["jsmd-herdr.historico"] = { v: 1, lista: ["a", "b"], cursor: 0 };
     const m = montada();
     let a = m.render();
     expect(estilo(achar(a, "voltar"), "opacity")).toBeUndefined();
@@ -71,12 +71,12 @@ describe("cabeçalho e rodapé", () => {
     clicar(a, "avancar", m.cx);
     expect(fx.chamadas.run).toEqual([]);
     clicar(a, "voltar", m.cx);
-    expect(fx.chamadas.run).toEqual([{ nome: "agentshift.topo.voltar", args: undefined }]);
-    fx.compartilhado["agentshift.historico"] = { v: 1, lista: ["a", "b"], cursor: 1 };
+    expect(fx.chamadas.run).toEqual([{ nome: "jsmd-herdr.topo.voltar", args: undefined }]);
+    fx.compartilhado["jsmd-herdr.historico"] = { v: 1, lista: ["a", "b"], cursor: 1 };
     a = m.render();
     expect(estilo(achar(a, "voltar"), "opacity")).toBe(0.35);
     clicar(a, "avancar", m.cx);
-    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "agentshift.topo.avancar", args: undefined });
+    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "jsmd-herdr.topo.avancar", args: undefined });
   });
 
   it("o + ao lado de Todas as pastas abre o menu Criar: Nova pasta ou Novo espaço", () => {
@@ -85,20 +85,20 @@ describe("cabeçalho e rodapé", () => {
     expect(estilo(achar(a, "criar"), "tooltip")).toBe("Criar: nova pasta ou novo espaço");
     expect(() => achar(a, "nova-pasta")).toThrow();
     clicar(a, "criar", m.cx);
-    expect(fx.overlays).toEqual([{ mod: "agentshift", kind: "popup", width: 220, height: 88, props: { view: "pasta", modo: "criar" } }]);
+    expect(fx.overlays).toEqual([{ mod: "jsmd-herdr", kind: "popup", width: 220, height: 88, props: { view: "pasta", modo: "criar" } }]);
   });
 
   it("o menu Criar: Nova pasta abre o diálogo da pasta; Novo espaço cria na pasta do espaço à frente, sem perguntar", async () => {
     cenaDePastas();
     fx.pastaEscolhida = "/escolhida"; // se o seletor de pasta fosse aberto, viria isto
-    const menu = () => montar(AgentShift, { props: { view: "pasta", modo: "criar", overlay: "ov-1" } });
+    const menu = () => montar(JsmdHerdr, { props: { view: "pasta", modo: "criar", overlay: "ov-1" } });
     let m = menu();
     let a = m.render();
     expect(texto(achar(a, "criar-pasta"))).toBe("Nova pasta");
     expect(estilo(achar(a, "criar-espaco"), "tooltip")).toBe("Novo espaço aqui (ctrl-shift-n)");
     clicar(a, "criar-pasta", m.cx);
     expect(fx.fechados).toEqual(["ov-1"]);
-    expect(fx.overlays.at(-1)).toEqual({ mod: "agentshift", kind: "dialog", width: 420, height: 480, props: { view: "pasta", pasta: null } });
+    expect(fx.overlays.at(-1)).toEqual({ mod: "jsmd-herdr", kind: "dialog", width: 420, height: 480, props: { view: "pasta", pasta: null } });
     m = menu();
     a = m.render();
     clicar(a, "criar-espaco", m.cx);
@@ -110,7 +110,7 @@ describe("cabeçalho e rodapé", () => {
     cenaDePastas();
     fx.agentes = [agente("a1", "s1", { status: "working" }), agente("a2", "s2"), agente("a3", "s4")];
     fila([{ terminal: "a1", espaco: "s1", tipo: "bloqueio", desde: T0 }, { terminal: "a3", espaco: "s4", tipo: "pronto", desde: T0 }]);
-    fx.compartilhado["agentshift.repos"] = { v: 1, repos: { "r-a": { nome: "velho", comum: "/a/.git", maquina: null, raiz: "x" } }, pastas: {}, sugestoes: { "/b/.git": "r-a" } };
+    fx.compartilhado["jsmd-herdr.repos"] = { v: 1, repos: { "r-a": { nome: "velho", comum: "/a/.git", maquina: null, raiz: "x" } }, pastas: {}, sugestoes: { "/b/.git": "r-a" } };
     const m = montada();
     let a = m.render();
     clicar(a, "escolher-escopo", m.cx);
@@ -151,7 +151,7 @@ describe("Notificações", () => {
 
   it("só aparece com item; fundo de alerta, título com a contagem, e cada item com ícone, nome, palavra, origem e idade", () => {
     cenaDePastas();
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} }; // Todas: a fila inteira (com pasta em foco, só a dela: D73)
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} }; // Todas: a fila inteira (com pasta em foco, só a dela: D73)
     fx.agentes = [agente("a1", "s1", { status: "blocked" }), agente("a2", "s2", { program: programa("Codex", "codex"), tab: "t0" }), agente("a3", "s4", { pane_name: "revisor" })];
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(T0 + 5 * 60_000);
@@ -181,6 +181,15 @@ describe("Notificações", () => {
     expect(estilo(achar(a, "palavra-a1"), "text_color")).toBe(fx.tema.ansi3);
     expect(estilo(achar(a, "palavra-a2"), "text_color")).toBe(fx.tema.ansi1);
     expect(estilo(achar(a, "palavra-a3"), "text_color")).toBe(fx.tema.ansi4);
+    // o estado é uma badge (2026-12-06): pílula com o fundo na cor dele, translúcido
+    expect(estilo(achar(a, "palavra-a1"), "bg")).toBe(`${fx.tema.ansi3}26`);
+    expect(estilo(achar(a, "palavra-a1"), "rounded")).toBe(9);
+    // os contadores do cabeçalho também: pílula translúcida, o ponto e o número na cor do estado
+    const cont = achar(a, "notif-cont-espera");
+    expect(estilo(cont, "bg")).toBe(`${fx.tema.ansi3}26`);
+    expect(estilo(cont, "text_color")).toBe(fx.tema.ansi3);
+    expect(texto(cont)).toBe("1");
+    expect(estilo(cont, "tooltip")).toBe("1 agente esperando você");
     expect(achar(a, "precisa-a1").filhos[0].filhos[0].tipo).toBe("svg");
     expect(estilo(achar(a, "precisa-a1"), "tooltip")).toBe("servidor (Claude Code) — espera você: ir para o agente");
     clicar(a, "precisa-a1", m.cx);
@@ -232,19 +241,19 @@ describe("escopo", () => {
     expect(texto(achar(b, "escopo-p-ferr"))).toBe("Ferramentas");
     expect(estilo(achar(b, "escopo-p-web").filhos[0], "bg")).toBe(fx.tema.ansi4); // o bloco da pasta
     clicar(b, "escopo-p-ferr", m.cx);
-    expect(fx.compartilhado["agentshift.escopo"].escopo).toBe("p-ferr");
+    expect(fx.compartilhado["jsmd-herdr.escopo"].escopo).toBe("p-ferr");
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "space.select", args: { id: "s3" } });
     const c = m.render();
     expect(ids(c, "escopo-")).toEqual([]);
     expect(texto(achar(c, "escolher-escopo"))).toBe("Ferramentas");
     clicar(c, "escolher-escopo", m.cx);
     clicar(m.render(), "escopo-todas", m.cx);
-    expect(fx.compartilhado["agentshift.escopo"].escopo).toBeNull();
+    expect(fx.compartilhado["jsmd-herdr.escopo"].escopo).toBeNull();
   });
 
   it("com uma pasta em foco, só o grupo dela, sem Fora de pasta", () => {
     cenaDePastas();
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-ferr", ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-ferr", ultimo: {} };
     const a = montada().render();
     expect(ids(a, "pasta-")).toEqual(["pasta-p-ferr"]);
     expect(ids(a, "espaco-")).toEqual(["espaco-s3"]);
@@ -287,7 +296,7 @@ describe("pastas", () => {
 
   it("o + da pasta cria pela pasta inicial dela, sem abrir o seletor de pasta", async () => {
     cenaDePastas();
-    fx.compartilhado["agentshift.pastas"].pastas.push(pasta("p-vazia", "Vazia"));
+    fx.compartilhado["jsmd-herdr.pastas"].pastas.push(pasta("p-vazia", "Vazia"));
     fx.pastaEscolhida = "/escolhida";
     const m = montada();
     const a = m.render();
@@ -305,7 +314,7 @@ describe("pastas", () => {
     const a = m.render();
     clicar(a, "menu-p-ferr", m.cx);
     clicarDireito(a, "pasta-p-ferr", m.cx);
-    const dialogo = { mod: "agentshift", kind: "dialog", width: 420, height: 480, props: { view: "pasta", pasta: "p-ferr" } };
+    const dialogo = { mod: "jsmd-herdr", kind: "dialog", width: 420, height: 480, props: { view: "pasta", pasta: "p-ferr" } };
     expect(fx.overlays).toEqual([dialogo, dialogo]);
   });
 
@@ -352,7 +361,7 @@ describe("espaços e agentes", () => {
     clicarDireito(a, "espaco-s2", m.cx);
     expect(fx.chamadas.run).toEqual([{ nome: "space.select", args: { id: "s2" } }]);
     expect(fx.overlays).toEqual([{
-      mod: "agentshift", kind: "popup", width: 260, height: 420,
+      mod: "jsmd-herdr", kind: "popup", width: 260, height: 420,
       props: { view: "pasta", modo: "espaco", espaco: { id: "s2", name: "site", folder: "/w/site", machine: null }, dobrado: false, podeDobrar: false },
     }]);
   });
@@ -417,7 +426,7 @@ describe("espaços e agentes", () => {
       entrar(m.render(), `agente-${id}`, m.cx);
       clicar(m.render(), `fechar-${id}`, m.cx);
     }
-    const confirmar = (terminal: string, texto: string) => ({ mod: "agentshift", kind: "dialog", width: 380, height: 160, props: { view: "confirmar", acao: "terminal.kill", args: { terminal }, texto } });
+    const confirmar = (terminal: string, texto: string) => ({ mod: "jsmd-herdr", kind: "dialog", width: 380, height: 160, props: { view: "confirmar", acao: "terminal.kill", args: { terminal }, texto } });
     expect(fx.overlays).toEqual([
       confirmar("a1", "Claude Code ainda está trabalhando. Fechar mesmo assim?"),
       confirmar("a2", "revisor está esperando você. Fechar mesmo assim?"),
@@ -434,9 +443,9 @@ describe("worktrees", () => {
       espaco("s6", "api-wt", { index: 6, folder: "/w/api-wt", branch: "fix" }),
       espaco("s7", "api-wt2", { index: 7, folder: "/w/api-wt2" }),
     );
-    fx.compartilhado["agentshift.pastas"].pastas[0].regras.push({ tipo: "repo", repo: "r-api" });
+    fx.compartilhado["jsmd-herdr.pastas"].pastas[0].regras.push({ tipo: "repo", repo: "r-api" });
     const topo = (t: string) => ({ comum: "/w/api/.git", topo: t });
-    fx.compartilhado["agentshift.repos"] = {
+    fx.compartilhado["jsmd-herdr.repos"] = {
       v: 1, repos: { "r-api": { nome: "api", comum: "/w/api/.git", maquina: null, raiz: "x" } }, sugestoes: {},
       pastas: cache ? { [chaveDaPasta(null, "/w/api")]: topo("/w/api"), [chaveDaPasta(null, "/w/api-wt")]: topo("/w/api-wt"), [chaveDaPasta(null, "/w/api-wt2")]: topo("/w/api-wt2") } : {},
     };
@@ -636,18 +645,18 @@ describe("arrasto", () => {
     const m = montada();
     arrastar(m, "agente-a1", "agente-a2");
     const ch = chave(fx.espacos[0]);
-    expect(fx.compartilhado["agentshift.ordemAgentes"].porEspaco[ch]).toEqual(["a2", "a1"]);
+    expect(fx.compartilhado["jsmd-herdr.ordemAgentes"].porEspaco[ch]).toEqual(["a2", "a1"]);
     const a = m.render();
     apertar(a, "agente-a1", m.cx, "left", p0);
     passar(a, "agente-a3", m.cx, p1);
     soltar(m.render(), "agente-a3", m.cx, p1);
-    expect(fx.compartilhado["agentshift.ordemAgentes"].porEspaco[ch]).toEqual(["a2", "a1"]);
+    expect(fx.compartilhado["jsmd-herdr.ordemAgentes"].porEspaco[ch]).toEqual(["a2", "a1"]);
   });
 });
 
 describe("sugestão de reassociação", () => {
   const comSugestao = () => {
-    fx.compartilhado["agentshift.repos"] = { v: 1, repos: { "r-a": { nome: "velho", comum: "/a/.git", maquina: null, raiz: "x" } }, pastas: {}, sugestoes: { "/b/.git": "r-a" } };
+    fx.compartilhado["jsmd-herdr.repos"] = { v: 1, repos: { "r-a": { nome: "velho", comum: "/a/.git", maquina: null, raiz: "x" } }, pastas: {}, sugestoes: { "/b/.git": "r-a" } };
   };
 
   it("tem cara de aviso, mostra o nome do repositório antigo e reassocia", () => {
@@ -657,7 +666,7 @@ describe("sugestão de reassociação", () => {
     expect(estilo(achar(a, "sugestao-r-a"), "border_color")).toBe(fx.tema.accent);
     expect(texto(a)).toContain("velho mudou de lugar?");
     clicar(a, "reassociar-r-a", m.cx);
-    const r = fx.compartilhado["agentshift.repos"];
+    const r = fx.compartilhado["jsmd-herdr.repos"];
     expect(r.repos["r-a"].comum).toBe("/b/.git");
     expect(r.sugestoes).toEqual({});
     expect(texto(m.render())).not.toContain("mudou de lugar");
@@ -667,7 +676,7 @@ describe("sugestão de reassociação", () => {
     comSugestao();
     const m = montada();
     clicar(m.render(), "recusar-r-a", m.cx);
-    const r = fx.compartilhado["agentshift.repos"];
+    const r = fx.compartilhado["jsmd-herdr.repos"];
     expect(Object.keys(r.repos)).toHaveLength(2);
     expect(r.repos["r-a"].comum).toBe("/a/.git");
     expect(r.sugestoes).toEqual({});
@@ -676,7 +685,7 @@ describe("sugestão de reassociação", () => {
 
 describe("barra: + do espaço", () => {
   it("o espaço à frente mostra o +, os outros só com o ponteiro em cima; abre o menu de nova aba daquele espaço", async () => {
-    const m = montar(AgentShift, { props: { view: "barra" } });
+    const m = montar(JsmdHerdr, { props: { view: "barra" } });
     let a = m.render();
     expect(() => achar(a, "mais-espaco-s1")).not.toThrow(); // s1 é o ativo da cena
     expect(() => achar(a, "mais-espaco-s2")).toThrow();
@@ -709,17 +718,27 @@ describe("barra: recolher espaço", () => {
 describe("barra: fila do escopo (D73)", () => {
   it("com uma pasta em foco, \"Precisa de você\" mostra só os itens dela; em Todas, todos", () => {
     fx.espacos = [espaco("s1", "a", { index: 1, folder: "/p/a", active: true }), espaco("s2", "b", { index: 2, folder: "/q/b" })];
-    fx.compartilhado["agentshift.pastas"] = { v: 1, atribuicoes: {}, migrados: [], pastas: [
+    fx.compartilhado["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, migrados: [], pastas: [
       { id: "p-p", nome: "P", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: "/p", maquina: null }] },
     ] };
     fx.agentes = [{ address: "t1", space: "s1", status: "blocked", program: { name: "um" } }, { address: "t2", space: "s2", status: "blocked", program: { name: "dois" } }];
-    fx.compartilhado["agentshift.fila"] = { v: 1, vistos: [], itens: [{ terminal: "t1", espaco: "s1", tipo: "bloqueio", desde: 1 }, { terminal: "t2", espaco: "s2", tipo: "bloqueio", desde: 2 }] };
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-p", ultimo: {} };
-    const a = montar(AgentShift, { props: { view: "barra" } }).render();
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, vistos: [], itens: [{ terminal: "t1", espaco: "s1", tipo: "bloqueio", desde: 1 }, { terminal: "t2", espaco: "s2", tipo: "bloqueio", desde: 2 }] };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-p", ultimo: {} };
+    const a = montar(JsmdHerdr, { props: { view: "barra" } }).render();
     expect(() => achar(a, "precisa-t1")).not.toThrow();
     expect(() => achar(a, "precisa-t2")).toThrow();
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
-    const b = montar(AgentShift, { props: { view: "barra" } }).render();
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
+    const b = montar(JsmdHerdr, { props: { view: "barra" } }).render();
     expect(() => achar(b, "precisa-t2")).not.toThrow();
+  });
+});
+
+describe("barra: a engrenagem das configurações (usuário, 2026-12-06)", () => {
+  it("mora no cabeçalho, à direita das setas, com dica e tecla, e abre as configurações", () => {
+    const m = montar(JsmdHerdr, { props: { view: "barra" } });
+    const a = m.render();
+    expect(estilo(achar(a, "configuracoes"), "tooltip")).toBe("Configurações (ctrl-,)");
+    clicar(a, "configuracoes", m.cx);
+    expect(fx.overlays.at(-1).props.view).toBe("config");
   });
 });

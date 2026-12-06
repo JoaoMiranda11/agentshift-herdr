@@ -3,8 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { fx } from "../calco/herdr.js";
 import { clicar, texto } from "../calco/gpui-kit.js";
-import { tabLabels } from "../../mod/agentshift-editor/lib/edit.js";
-import { desserializar, serializar } from "../../mod/agentshift-editor/lib/estado.js";
+import { tabLabels } from "../../mod/jsmd-herdr-editor/lib/edit.js";
+import { desserializar, serializar } from "../../mod/jsmd-herdr-editor/lib/estado.js";
 import { abrirEditor, assentarTudo, estadoDe } from "./ajuda.ts";
 
 describe("rótulos das abas", () => {

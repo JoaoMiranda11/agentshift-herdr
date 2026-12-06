@@ -9,12 +9,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { instalar, instalarPlugins } from "../../instalar.ts";
-import { mesclarTeclas, TECLAS } from "../../mod/agentshift/lib/teclas.js";
+import { mesclarTeclas, TECLAS } from "../../mod/jsmd-herdr/lib/teclas.js";
 import { abrirJanela, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
 const FALSO = join(import.meta.dirname, "../fixtures/m3/claude-falso.mjs");
-const TICKETS = join(import.meta.dirname, "../../mod/agentshift/scripts/tickets.mjs");
+const TICKETS = join(import.meta.dirname, "../../mod/jsmd-herdr/scripts/tickets.mjs");
 const dorme = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const ate = async (f: () => Promise<boolean> | boolean, ms = 30_000, oQue = "a condição") => {
   const limite = Date.now() + ms;
@@ -42,12 +42,15 @@ describe.skipIf(!temBancadaDeJanela())("M3: gestor e trabalhadores falsos na jan
   };
   const loja = repo("loja");
   const trab = repo("trab");
+  // uma pasta que não é repositório (a raiz do teste fica em $XDG_RUNTIME_DIR, fora de qualquer repositório)
+  const solta = join(raiz, "solta");
+  mkdirSync(solta, { recursive: true });
 
   const tk = (args: string[]) => JSON.parse(execFileSync("node", [TICKETS, ...args, "--casa", j.casa], { encoding: "utf8" }).trim());
   const arquivo = (nome: string, texto: string) => (writeFileSync(join(raiz, nome), texto), join(raiz, nome));
   const ticketsDe = (epico: string) => tk(["listar", "--epico", epico]).epicos[0].tickets as any[];
   const eventos = () => (existsSync(LOG) ? readFileSync(LOG, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
-  const doEpico = async (epico: string) => JSON.parse((await nucleo.hc(["ls", "--json", "--label", `agentshift.epico=${epico}`])).stdout).terminals as any[];
+  const doEpico = async (epico: string) => JSON.parse((await nucleo.hc(["ls", "--json", "--label", `jsmd-herdr.epico=${epico}`])).stdout).terminals as any[];
   /** O máximo de trabalhadores ao mesmo tempo, pelos eventos de início e fim do log (do épico). */
   const maxJuntos = (epico: string) => {
     let n = 0;
@@ -63,8 +66,8 @@ describe.skipIf(!temBancadaDeJanela())("M3: gestor e trabalhadores falsos na jan
     tk(["epico-novo", "--pasta", pasta, "--id", id, "--titulo", titulo, ...(instrucoes ? ["--instrucoes", arquivo(`${id}-i.md`, instrucoes)] : [])]);
     for (const [t, d] of tickets) tk(["ticket-novo", "--epico", id, "--titulo", t, "--descricao-arquivo", arquivo(`${id}-${t}.md`, d)]);
   };
-  const orientacoes = (pasta: string) => readFileSync(join(j.casa, "data/agentshift-mod/orientacoes", pasta, "gestor.md"), "utf8");
-  const iniciar = (pasta: string, epico: string) => j.fazer(`agentshift.epicos.iniciar:${pasta}|${epico}`);
+  const orientacoes = (pasta: string) => readFileSync(join(j.casa, "data/jsmd-herdr-mod/orientacoes", pasta, "gestor.md"), "utf8");
+  const iniciar = (pasta: string, epico: string) => j.fazer(`jsmd-herdr.epicos.iniciar:${pasta}|${epico}`);
 
   beforeAll(async () => {
     mkdirSync(bin, { recursive: true });
@@ -79,16 +82,17 @@ describe.skipIf(!temBancadaDeJanela())("M3: gestor e trabalhadores falsos na jan
         instalarPlugins({ casa, nomes: ["codex"] }); // o codex e a confiança dele vêm do plugin (D79)
         writeFileSync(join(casa, "keys.json"), mesclarTeclas(null, TECLAS).texto);
         const sh = JSON.parse(readFileSync(join(casa, "shared.json"), "utf8"));
-        sh["agentshift.pastas"] = {
+        sh["jsmd-herdr.pastas"] = {
           v: 1, atribuicoes: {},
           pastas: [
             { id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: loja, maquina: null }] },
             { id: "p-trab", nome: "Trabalho", cor: "ansi4", dobrada: false, regras: [{ tipo: "caminho", caminho: trab, maquina: null }] },
+            { id: "p-solta", nome: "Solta", cor: "ansi3", dobrada: false, regras: [{ tipo: "caminho", caminho: solta, maquina: null }] },
           ],
         };
-        sh["agentshift.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
+        sh["jsmd-herdr.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
         // A loja liberou o Codex (e o tem na equipe); o trabalho é restrito: só o Claude, um por vez, com instruções.
-        sh["agentshift.equipe"] = {
+        sh["jsmd-herdr.equipe"] = {
           v: 1,
           pastas: {
             "p-loja": { provedores: ["claude", "codex"], trabalhadores: [{ programa: "claude" }, { programa: "codex", quandoUsar: "Trabalho longo" }], simultaneos: 2 },
@@ -98,8 +102,8 @@ describe.skipIf(!temBancadaDeJanela())("M3: gestor e trabalhadores falsos na jan
         writeFileSync(join(casa, "shared.json"), JSON.stringify(sh));
       },
     });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     await j.fazer("space.new", { name: "trab", folder: trab });
     await j.fazer("space.new", { name: "loja", folder: loja });
     await j.fazer("layout.select", { stack: "janelas", child: "epicos" });
@@ -119,7 +123,7 @@ describe.skipIf(!temBancadaDeJanela())("M3: gestor e trabalhadores falsos na jan
     await ate(() => ticketsDe("login").every((t) => t.estado === "pronto"), 60_000, "os dois tickets em pronto");
     const ev = eventos();
     const msg = ev.find((e) => e.tipo === "gestor-msg" && e.epico === "login");
-    expect(msg.caminho).toBe(join(j.casa, "data/agentshift-mod/orientacoes/p-loja/gestor.md"));
+    expect(msg.caminho).toBe(join(j.casa, "data/jsmd-herdr-mod/orientacoes/p-loja/gestor.md"));
     for (const texto of ["Tela de login", "Rota da API", "Fazer a tela", "Login novo"]) expect(msg.msg).not.toContain(texto);
     expect(ev.find((e) => e.tipo === "instrucoes-do-epico").instrucoes).toBe("Use TDD.");
     const ori = ev.find((e) => e.tipo === "orientacoes" && e.epico === "login");
@@ -130,7 +134,7 @@ describe.skipIf(!temBancadaDeJanela())("M3: gestor e trabalhadores falsos na jan
     for (const t of ticketsDe("login")) {
       expect(t.worktree).toMatch(new RegExp(`^${loja}-wt-${t.id}-`));
       expect(execFileSync("git", ["-C", t.worktree, "log", "--oneline", "-1"], { encoding: "utf8" })).toContain(`${t.id}: feito`);
-      expect(existsSync(join(j.casa, "data/agentshift-mod", t.relato))).toBe(true);
+      expect(existsSync(join(j.casa, "data/jsmd-herdr-mod", t.relato))).toBe(true);
     }
     expect(maxJuntos("login")).toBeLessThanOrEqual(2);
     await ate(async () => (await doEpico("login")).every((t) => t.name.startsWith("gestor-")), 10_000, "os trabalhadores saírem");
@@ -168,7 +172,7 @@ describe.skipIf(!temBancadaDeJanela())("M3: gestor e trabalhadores falsos na jan
     const sobra = (await doEpico("lento"))[0];
     expect(sobra.name).toContain("t2");
     await dorme(500);
-    await j.fazer("agentshift.epicos.parar-ja:p-loja|lento");
+    await j.fazer("jsmd-herdr.epicos.parar-ja:p-loja|lento");
     await ate(async () => (await doEpico("lento")).length === 0, 15_000, "o filho --outlive-parent parar");
     await ate(() => ticketsDe("lento").every((t) => t.estado === "a-fazer"), 15_000, "a reconciliação");
     for (const t of ticketsDe("lento")) expect(t).toMatchObject({ execucao: "", terminal: "" });
@@ -211,7 +215,7 @@ describe.skipIf(!temBancadaDeJanela())("M3: gestor e trabalhadores falsos na jan
     await ate(() => ticketsDe("relatorio2").every((t) => t.estado === "pronto"), 60_000, "os tickets do relatório 2");
     expect(eventos().find((e) => e.tipo === "orientacoes" && e.epico === "relatorio2").limite).toBe(2);
     expect(orientacoes("p-trab")).toMatch(/No máximo 2 trabalhadores/);
-    await j.fazer("agentshift.epicos.atualizar"); // o aviso de sucesso (no topo da lista) sai e o épico volta ao lugar
+    await j.fazer("jsmd-herdr.epicos.atualizar"); // o aviso de sucesso (no topo da lista) sai e o épico volta ao lugar
     await dorme(800);
     await j.clicarEm(1218, 221); // o "+ Ticket" do primeiro épico ("lento"), na linha TICKETS, à direita do "Planejar"
     await ate(async () => (await j.status()).overlays.length > 0, 5000, "o diálogo de novo ticket");
@@ -240,7 +244,7 @@ describe.skipIf(!temBancadaDeJanela())("M3: gestor e trabalhadores falsos na jan
     await ate(() => ticketsDe("pasta-nova").every((t) => t.estado === "pronto"), 60_000, "o ticket da pasta nova em pronto");
     const msgs = eventos().filter((e) => e.tipo === "gestor-msg" && e.epico === "pasta-nova");
     expect(msgs).toHaveLength(1);
-    expect(msgs[0].caminho).toBe(join(j.casa, "data/agentshift-mod/orientacoes/p-loja/gestor.md"));
+    expect(msgs[0].caminho).toBe(join(j.casa, "data/jsmd-herdr-mod/orientacoes/p-loja/gestor.md"));
     expect(eventos().some((e) => e.tipo === "msg-no-dialogo")).toBe(false);
     await dorme(1500);
     expect(eventos().filter((e) => e.tipo === "gestor-msg" && e.epico === "pasta-nova")).toHaveLength(1);
@@ -267,6 +271,20 @@ describe.skipIf(!temBancadaDeJanela())("M3: gestor e trabalhadores falsos na jan
     expect(ticketsDe("queda").map((t) => t.voltas)).toEqual([1, 1]);
     rmSync(join(raiz, "travar"));
     await j.captura(join(capturas, "m3-epicos-queda.png"));
+    expect((await j.status()).errors).toEqual([]);
+  });
+
+  it("pasta fora de repositório com worktree nova: 'Iniciar gestor' desativado, e o comando avisa sem lançar ninguém (issue #1, B3)", async () => {
+    novoEpico("p-solta", "fora", "Fora do repositório", [["Um", "um"]]);
+    await j.fazer("space.new", { name: "solta", folder: solta }); // o escopo segue o espaço novo para a pasta Solta
+    await j.fazer("layout.select", { stack: "janelas", child: "epicos" });
+    await dorme(2500); // a leitura do repositório da pasta nova (um `git`) e o redesenho
+    await j.captura(join(capturas, "m3-epicos-fora-de-repo.png"));
+    await iniciar("p-solta", "fora");
+    await dorme(2000);
+    await j.captura(join(capturas, "m3-epicos-fora-de-repo-aviso.png"));
+    expect(await doEpico("fora")).toEqual([]);
+    expect(eventos().some((e) => e.tipo === "orientacoes" && e.epico === "fora")).toBe(false);
     expect((await j.status()).errors).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CORRECOES, varrer } from "../scripts/varredura.ts";
 
-const regras = (t: string, c = "mod/agentshift/x.js") => varrer(t, c).map((a) => a.regra);
+const regras = (t: string, c = "mod/jsmd-herdr/x.js") => varrer(t, c).map((a) => a.regra);
 
 describe("varrer", () => {
   it("literal de regex com aspas ou `//` dentro não confunde: o código depois dele segue sendo lido", () => {
@@ -22,15 +22,15 @@ describe("varrer", () => {
   });
   it("setShared fora do publicar.js acusa; dentro não", () => {
     expect(regras("setShared('a', 1);")).toEqual(["setShared"]);
-    expect(regras("setShared('a', 1);", "mod/agentshift/lib/publicar.js")).toEqual([]);
+    expect(regras("setShared('a', 1);", "mod/jsmd-herdr/lib/publicar.js")).toEqual([]);
   });
   it("watchFolder fora de vigias-do-mod.js acusa; dentro não", () => {
     expect(regras("watchFolder(p);")).toEqual(["watchFolder"]);
-    expect(regras("watchFolder(p);", "mod/agentshift/lib/vigias-do-mod.js")).toEqual([]);
+    expect(regras("watchFolder(p);", "mod/jsmd-herdr/lib/vigias-do-mod.js")).toEqual([]);
   });
   it("setTimeout e setInterval acusam em qualquer lugar", () => {
     expect(regras("setTimeout(f, 1);")).toEqual(["setTimeout"]);
-    expect(regras("setInterval(f, 1);", "mod/agentshift/lib/publicar.js")).toEqual(["setInterval"]);
+    expect(regras("setInterval(f, 1);", "mod/jsmd-herdr/lib/publicar.js")).toEqual(["setInterval"]);
     expect(regras("const setTimeoutX = 1; meuSetTimeout(f)")).toEqual([]);
   });
   it("timer.every com literal menor que 1000 acusa; 1000 ou mais não", () => {
@@ -52,15 +52,15 @@ describe("varrer", () => {
   });
   it("só o periódico arma timer com o intervalo que recebeu (ele recusa menos de 1 s ao ser criado)", () => {
     const codigo = "return cx.timer.every(intervaloMs, f);";
-    expect(varrer(codigo, "mod/agentshift/lib/periodico.js")).toEqual([]);
-    expect(varrer(codigo, "mod/agentshift/vistas/git.js").map((a) => a.regra)).toEqual(["timer-sem-intervalo-fixo"]);
-    expect(varrer(codigo, "mod/agentshift/lib/presenca.js")).toEqual([]);
-    expect(varrer("cx.timer.every(500, f);", "mod/agentshift/lib/periodico.js").map((a) => a.regra)).toEqual(["timer-abaixo-de-1s"]);
+    expect(varrer(codigo, "mod/jsmd-herdr/lib/periodico.js")).toEqual([]);
+    expect(varrer(codigo, "mod/jsmd-herdr/vistas/git.js").map((a) => a.regra)).toEqual(["timer-sem-intervalo-fixo"]);
+    expect(varrer(codigo, "mod/jsmd-herdr/lib/presenca.js")).toEqual([]);
+    expect(varrer("cx.timer.every(500, f);", "mod/jsmd-herdr/lib/periodico.js").map((a) => a.regra)).toEqual(["timer-abaixo-de-1s"]);
   });
   it("setShared e watchFolder acusam com qualquer forma de uso, não só a chamada", () => {
     expect(regras('import { setShared as s } from "herdr";')).toEqual(["setShared"]);
     expect(regras("const f = herdr.watchFolder;")).toEqual(["watchFolder"]);
-    expect(varrer('import { shared, setShared } from "herdr";', "mod/agentshift/lib/publicar.js")).toEqual([]);
+    expect(varrer('import { shared, setShared } from "herdr";', "mod/jsmd-herdr/lib/publicar.js")).toEqual([]);
   });
   it("timer por outro nome acusa: a varredura só lê `.timer.every(` e `.timer.after(`", () => {
     expect(regras("const { timer } = cx;\ntimer.every(5000, f);")).toContain("timer-por-outro-nome");
@@ -76,7 +76,7 @@ describe("varrer", () => {
   });
   it("structuredClone acusa em qualquer lugar do mod (o QuickJS do herdr não tem); em comentário, não", () => {
     expect(regras("const copia = structuredClone(atual);")).toEqual(["structuredClone"]);
-    expect(regras("const f = globalThis.structuredClone;", "mod/agentshift/lib/publicar.js")).toEqual(["structuredClone"]);
+    expect(regras("const f = globalThis.structuredClone;", "mod/jsmd-herdr/lib/publicar.js")).toEqual(["structuredClone"]);
     expect(regras("const copia = JSON.parse(JSON.stringify(atual)); // sem structuredClone")).toEqual([]);
     expect(regras("const meuStructuredClone = 1;")).toEqual([]);
   });

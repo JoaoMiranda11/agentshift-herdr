@@ -1,7 +1,7 @@
 // O despertador acorda a vista de fora de uma chamada (aviso de vigia, `.then`) com o `cx` da tarefa dele, que vale
 // enquanto ela vive (o calço é estrito: o `cx` do `init` já morreu quando o aviso chega).
 import { beforeEach, describe, expect, it } from "vitest";
-import { criarDespertador } from "../../mod/agentshift/lib/despertador.js";
+import { criarDespertador } from "../../mod/jsmd-herdr/lib/despertador.js";
 import { emChamada, novoCx } from "../calco/cx.js";
 import { zerar } from "../calco/herdr.js";
 

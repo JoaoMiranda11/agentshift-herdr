@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   INTERVALO_MS, PRAZO_DA_LEITURA_MS, PRAZO_DA_SUBIDA_MS, TETO_DESDE_A_CRIACAO_MS, comDialogo, ehCodex, lerConfianca, limparConfianca, naSubida, planejarLeituras, semDialogo,
-} from "../../mod/agentshift/lib/confianca.js";
-import { lerDialogo, lerDialogoDoClaude } from "../../mod/agentshift/lib/dialogo-de-confianca.js";
-import { REGRA_DO_CLAUDE } from "../../mod/agentshift/lib/confianca.js";
-import { lerDialogo as lerDialogoDoPlugin } from "../../mod/agentshift/plugins/codex/confianca.js";
+} from "../../mod/jsmd-herdr/lib/confianca.js";
+import { lerDialogo, lerDialogoDoClaude } from "../../mod/jsmd-herdr/lib/dialogo-de-confianca.js";
+import { REGRA_DO_CLAUDE } from "../../mod/jsmd-herdr/lib/confianca.js";
+import { lerDialogo as lerDialogoDoPlugin } from "../../mod/jsmd-herdr/plugins/codex/confianca.js";
 
 // A tela medida do codex 0.173.0 (pesquisa 6.12), com a pasta trocada por <pasta>.
 const TELA = readFileSync(join(import.meta.dirname, "../fixtures/codex/confianca-0.173.0.txt"), "utf8");

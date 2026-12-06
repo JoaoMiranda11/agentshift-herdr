@@ -1,24 +1,24 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
-import { leitorDasContas } from "../../mod/agentshift/lib/contas-do-mod.js";
-import AgentShift from "../../mod/agentshift/main.js";
-import { SECOES } from "../../mod/agentshift/vistas/config.js";
-import { resumoDasRegras } from "../../mod/agentshift/vistas/pecas-config.js";
-import { SECAO } from "../../mod/agentshift/lib/teclas.js";
+import { leitorDasContas } from "../../mod/jsmd-herdr/lib/contas-do-mod.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
+import { SECOES } from "../../mod/jsmd-herdr/vistas/config.js";
+import { resumoDasRegras } from "../../mod/jsmd-herdr/vistas/pecas-config.js";
+import { SECAO } from "../../mod/jsmd-herdr/lib/teclas.js";
 import { Elemento, achar, clicar, estilo, texto } from "../calco/gpui-kit.js";
 import { contagem, definirChecando, definirJanela, definirLayout, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
 import { espaco } from "./cena.ts";
 
 const KEYS = "/casa/.config/herdr-app/keys.json";
-const PASTAS = "agentshift.pastas";
+const PASTAS = "jsmd-herdr.pastas";
 const pasta = (id: string, nome: string, extra = {}) => ({ id, nome, cor: "ansi4", dobrada: false, regras: [], ...extra });
 const ORIGINAL = {
   global: { "alt-left": "pane.go:left", "ctrl-shift-n": "space.new" },
   terminal: { "ctrl-shift-c": "terminal.copy", "ctrl-left": "send:\u001bb" },
-  [SECAO]: { "ctrl-,": "agentshift.topo.config", "ctrl-alt-g": "agentshift.topo.geral" },
+  [SECAO]: { "ctrl-,": "jsmd-herdr.topo.config", "ctrl-alt-g": "jsmd-herdr.topo.geral" },
 };
-const abrir = (secao?: string) => montar(AgentShift, { props: { view: "config", overlay: "o1", ...(secao ? { secao } : {}) } });
+const abrir = (secao?: string) => montar(JsmdHerdr, { props: { view: "config", overlay: "o1", ...(secao ? { secao } : {}) } });
 const vista = (m: any) => m.vista.vista;
 const teclasLidas = () => fx.chamadas.readTextFile.filter((c: any) => c.caminho === KEYS).length;
 const gravado = () => JSON.parse(fx.arquivos[KEYS]);
@@ -33,14 +33,14 @@ beforeEach(() => {
     { name: "graphite", light: false, colors: { background: "#111111", foreground: "#eeeeee", accent: "#7aa2f7" } },
     { name: "paper", light: true, colors: { background: "#ffffff", foreground: "#222222", accent: "#3366cc" } },
   ];
-  fx.layouts = ["main", "agentshift-mod", "terminals"];
+  fx.layouts = ["main", "jsmd-herdr-mod", "terminals"];
 });
 
 const seccao = (m: any) => vista(m).secao;
 
 describe("config: abertura", () => {
   it("sem props desenha a primeira seção e não lê nem grava nada parada", async () => {
-    const m = montar(AgentShift, { props: { view: "config" } });
+    const m = montar(JsmdHerdr, { props: { view: "config" } });
     expect(texto(m.render())).toContain("Aparência");
     expect(seccao(m)).toBe("aparencia");
     await m.avancar(10 * 60_000);
@@ -50,7 +50,7 @@ describe("config: abertura", () => {
   it.each(SECOES.map((s) => s.id))("props().secao = %s abre nela", (id) => {
     const m = abrir(id);
     expect(seccao(m)).toBe(id);
-    expect(texto(m.render())).toContain(`AgentShift: ${SECOES.find((s) => s.id === id)!.nome}`);
+    expect(texto(m.render())).toContain(`jsmd-herdr: ${SECOES.find((s) => s.id === id)!.nome}`);
   });
 
   it("seção que não existe cai na primeira", () => {
@@ -108,13 +108,13 @@ describe("config: Aparência", () => {
     expect(texto(achar(a, "tema-graphite"))).toContain("em uso");
   });
 
-  it("lista os layouts, marca o atual e troca com layout.switch; avisa onde o AgentShift aparece", () => {
-    fx.compartilhado.layout = "agentshift-mod";
+  it("lista os layouts, marca o atual e troca com layout.switch; avisa onde o jsmd-herdr aparece", () => {
+    fx.compartilhado.layout = "jsmd-herdr-mod";
     const m = abrir();
     const a = m.render();
-    expect(texto(achar(a, "layout-agentshift-mod"))).toContain("em uso");
+    expect(texto(achar(a, "layout-jsmd-herdr-mod"))).toContain("em uso");
     expect(texto(achar(a, "layout-main"))).not.toContain("em uso");
-    expect(texto(a)).toContain("só aparece no layout agentshift-mod");
+    expect(texto(a)).toContain("só aparece no layout jsmd-herdr-mod");
     clicar(a, "layout-terminals", m.cx);
     expect(fx.chamadas.run).toEqual([{ nome: "layout.switch", args: { name: "terminals" } }]);
   });
@@ -230,7 +230,7 @@ describe("config: Herdr", () => {
 describe("config: Teclas", () => {
   const entrada = (m: any) => vista(m).teclas;
 
-  it("só lê o keys.json ao entrar na seção, uma vez, e mostra a seção do AgentShift primeiro com a frase de cada comando", async () => {
+  it("só lê o keys.json ao entrar na seção, uma vez, e mostra a seção do jsmd-herdr primeiro com a frase de cada comando", async () => {
     const m = abrir();
     await m.assentar();
     expect(teclasLidas()).toBe(0);
@@ -242,8 +242,8 @@ describe("config: Teclas", () => {
     await m.assentar();
     expect(teclasLidas()).toBe(1);
     const t = texto(m.render());
-    expect(t.indexOf("AgentShift (só no layout")).toBeLessThan(t.indexOf("Geral"));
-    expect(t).toContain("Abre as configurações do AgentShift.");
+    expect(t.indexOf("jsmd-herdr (só no layout")).toBeLessThan(t.indexOf("Geral"));
+    expect(t).toContain("Abre as configurações do jsmd-herdr.");
     expect(t).toContain("Mostra ou esconde a visão geral de todos os espaços.");
     expect(t).toContain("Ctrl+, "); // a tecla legível
     expect(t).toContain("Ctrl+← send:\\u001bb"); // o ESC do send: à vista
@@ -410,7 +410,7 @@ describe("config: todo clicável tem dica", () => {
 });
 
 describe("config: Contas", () => {
-  const CFG = "agentshift.contas.config";
+  const CFG = "jsmd-herdr.contas.config";
   const cfg = () => fx.compartilhado[CFG];
   const ids = (a: any) => achar(a, "provedores").filhos.map((f: any) => f.elId);
   const semDica = (a: any) => todosDa(a).filter((e: any) => e.tratadores?.on_click && !e.estilos.some(([n]: any) => n === "tooltip")).map((e: any) => e.elId);
@@ -419,7 +419,7 @@ describe("config: Contas", () => {
   beforeEach(() => leitorDasContas.zerar());
 
   it("a engrenagem da vista Contas abre a configuração nesta seção; abrir não lê nem roda nada", async () => {
-    const contas = montar(AgentShift, { props: { view: "contas" } });
+    const contas = montar(JsmdHerdr, { props: { view: "contas" } });
     definirJanela({ active: false }); // sem leitura da vista Contas
     contas.render();
     await contas.assentar();
@@ -429,7 +429,7 @@ describe("config: Contas", () => {
     const antes = { exec: contagem("exec"), ler: contagem("readTextFile") };
     const m = abrir(props.secao);
     expect(seccao(m)).toBe("contas");
-    expect(texto(m.render())).toContain("AgentShift: Contas");
+    expect(texto(m.render())).toContain("jsmd-herdr: Agentes");
     await m.avancar(10 * 60_000);
     expect({ exec: contagem("exec"), ler: contagem("readTextFile") }).toEqual(antes);
   });
@@ -555,7 +555,7 @@ describe("config: Contas", () => {
     let a = m.render();
     const t = texto(a);
     expect(t).toContain("DeepSeek: arquivo da chave");
-    expect(t).toContain("/casa/.config/herdr-app/data/agentshift-mod/deepseek.key");
+    expect(t).toContain("/casa/.config/herdr-app/data/jsmd-herdr-mod/deepseek.key");
     expect(t).toContain("chmod 600");
     expect(t).toContain("É saldo em dinheiro"); // D63: o saldo não é medidor
     expect(t).not.toContain("não mostram dinheiro");
@@ -568,7 +568,7 @@ describe("config: Contas", () => {
     e.inChave.digitar(" ~/chaves/ds.key ", m.cx);
     clicar(m.render(), "salvar-arquivo-chave", m.cx);
     expect(cfg().itens.deepseek).toEqual({ arquivo: "~/chaves/ds.key" });
-    expect(fx.chamadas.run.map((r: any) => r.nome)).toContain("agentshift.contas.atualizar");
+    expect(fx.chamadas.run.map((r: any) => r.nome)).toContain("jsmd-herdr.contas.atualizar");
     a = m.render();
     expect(texto(a)).toContain("/casa/chaves/ds.key"); // o que vale, com o ~ expandido
     clicar(a, "arquivo-chave-padrao", m.cx);

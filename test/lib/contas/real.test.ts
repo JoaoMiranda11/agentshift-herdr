@@ -7,9 +7,9 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ambienteLimpo } from "../../bancada/nucleo.ts";
-import { ARGV_DO_CLAUDE, SEGUNDOS_DO_CLAUDE, lerSaidaDoClaude } from "../../../mod/agentshift/lib/contas/claude.js";
-import { comandoLimpo, situacao } from "../../../mod/agentshift/lib/contas/comando.js";
-import { SEGUNDOS_DA_DEEPSEEK, argvDoSaldo, lerSaidaDaDeepseek } from "../../../mod/agentshift/plugins/deepseek/saldo.js";
+import { ARGV_DO_CLAUDE, SEGUNDOS_DO_CLAUDE, lerSaidaDoClaude } from "../../../mod/jsmd-herdr/lib/contas/claude.js";
+import { comandoLimpo, situacao } from "../../../mod/jsmd-herdr/lib/contas/comando.js";
+import { SEGUNDOS_DA_DEEPSEEK, argvDoSaldo, lerSaidaDaDeepseek } from "../../../mod/jsmd-herdr/plugins/deepseek/saldo.js";
 
 describe.skipIf(!process.env.REAL)("Claude de verdade: /usage pelo sh limpo", () => {
   it("lê 5 h e semana sem gastar tokens, numa pasta vazia", async () => {

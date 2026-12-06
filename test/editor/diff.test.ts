@@ -1,6 +1,6 @@
 // diff.js (do file-editor do Herdr Power Tools, que só testava as abas): as marcas do que mudou desde o commit.
 import { describe, expect, it } from "vitest";
-import { compare, next, range, say } from "../../mod/agentshift-editor/lib/diff.js";
+import { compare, next, range, say } from "../../mod/jsmd-herdr-editor/lib/diff.js";
 
 describe("compare", () => {
   it("sem diferença, sem marca", () => {

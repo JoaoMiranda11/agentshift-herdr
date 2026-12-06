@@ -2,9 +2,9 @@
 // ativa, nunca escondida), o "atualizar" que força sem repetir, a migração do provedores.json e as dicas.
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
-import { esquecerNode } from "../../mod/agentshift/lib/node-do-mod.js";
-import { CHAVES_DAS_CONTAS, leitorDasContas } from "../../mod/agentshift/lib/contas-do-mod.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
+import { esquecerNode } from "../../mod/jsmd-herdr/lib/node-do-mod.js";
+import { CHAVES_DAS_CONTAS, leitorDasContas } from "../../mod/jsmd-herdr/lib/contas-do-mod.js";
 import { achar, clicar, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { comandar, contagem, definirJanela, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -20,9 +20,9 @@ const execs = () => fx.chamadas.exec.map((c: any) => argvDe(c.args).slice(0, 3).
 
 const CODEX = amostra("codex/valida/sessions/2026/11/30/rollout-2026-11-30T09-00-00-amostra-b.jsonl").split("\n")[2];
 /** A saída do `sh` do saldo da DeepSeek (as marcas do script, o corpo e o código HTTP). */
-const saldoDs = (corpo = amostra("deepseek/saldo.json"), http = 200, modo = "600") => ok(`agentshift-deepseek modo ${modo}\n${corpo}\nagentshift-http ${http}\n`);
-const ARQUIVO_DA_CHAVE = "/casa/.config/herdr-app/data/agentshift-mod/deepseek.key";
-const ehDeepseek = (args: string[]) => argvDe(args)[0] === "sh" && String(argvDe(args)[2]).includes("agentshift-deepseek");
+const saldoDs = (corpo = amostra("deepseek/saldo.json"), http = 200, modo = "600") => ok(`jsmd-herdr-deepseek modo ${modo}\n${corpo}\njsmd-herdr-http ${http}\n`);
+const ARQUIVO_DA_CHAVE = "/casa/.config/herdr-app/data/jsmd-herdr-mod/deepseek.key";
+const ehDeepseek = (args: string[]) => argvDe(args)[0] === "sh" && String(argvDe(args)[2]).includes("jsmd-herdr-deepseek");
 
 function responderTudo(fora: Record<string, any> = {}) {
   fx.responder = (comando: string, args: string[]) => {
@@ -42,7 +42,7 @@ function responderTudo(fora: Record<string, any> = {}) {
   };
 }
 
-const ligar = () => montar(AgentShift, { props: { view: "contas" } });
+const ligar = () => montar(JsmdHerdr, { props: { view: "contas" } });
 
 beforeEach(() => {
   zerar();
@@ -65,36 +65,36 @@ describe("contas: o que mostra", () => {
     expect(t.indexOf("Claude")).toBeLessThan(t.indexOf("Codex"));
     expect(t).not.toMatch(/US\$/); // D63: o automático não mostra US$ (o saldo da conta de teste é em CNY)
     // a ordem de leitura: o Grok (tail) e o Codex primeiro, o Claude, e as CLIs lentas no fim
-    const uso = (id: string) => `node /casa/.config/herdr-app/mods/agentshift/plugins/${id}/uso.mjs`;
-    expect(execs().map((e: string) => (e.includes("agentshift-deepseek") ? "deepseek" : e))).toEqual(["sh -c exec tail -c 1048576 \"${GROK_HOME:-$HOME/.grok}/logs/unified.jsonl\"", `${uso("codex")} 20000`, "deepseek", "claude -p --output-format", `${uso("kiro")} 15000`, "agy --print /usage"]);
+    const uso = (id: string) => `node /casa/.config/herdr-app/mods/jsmd-herdr/plugins/${id}/uso.mjs`;
+    expect(execs().map((e: string) => (e.includes("jsmd-herdr-deepseek") ? "deepseek" : e))).toEqual(["sh -c exec tail -c 1048576 \"${GROK_HOME:-$HOME/.grok}/logs/unified.jsonl\"", `${uso("codex")} 20000`, "deepseek", "claude -p --output-format", `${uso("kiro")} 15000`, "agy --print /usage"]);
     expect(fx.chamadas.exec.every((c: any) => c.comando === "sh" && c.opcoes.timeout > 0)).toBe(true);
     expect(m.cx.erros).toEqual([]);
   });
 
   it("Node: usa o caminho que o instalador gravou (nvm fora do PATH); sem o arquivo, `node`; faltando, a mensagem manda instalar", async () => {
-    fx.arquivos["/casa/.config/herdr-app/data/agentshift-mod/node"] = "/casa/.nvm/versions/node/v22/bin/node\n";
+    fx.arquivos["/casa/.config/herdr-app/data/jsmd-herdr-mod/node"] = "/casa/.nvm/versions/node/v22/bin/node\n";
     const m = ligar();
     m.render();
     await m.assentar();
-    const usoNvm = (id: string) => `/casa/.nvm/versions/node/v22/bin/node /casa/.config/herdr-app/mods/agentshift/plugins/${id}/uso.mjs`;
+    const usoNvm = (id: string) => `/casa/.nvm/versions/node/v22/bin/node /casa/.config/herdr-app/mods/jsmd-herdr/plugins/${id}/uso.mjs`;
     expect(execs()).toContain(`${usoNvm("codex")} 20000`);
     expect(execs()).toContain(`${usoNvm("kiro")} 15000`);
     expect(execs().some((e: string) => e.startsWith("node "))).toBe(false);
     expect(contagem("readTextFile") > 0).toBe(true);
     // lido uma vez: o caminho fica guardado no módulo
-    const antes = fx.chamadas.readTextFile.filter((c: any) => String(c.caminho).endsWith("agentshift-mod/node")).length;
+    const antes = fx.chamadas.readTextFile.filter((c: any) => String(c.caminho).endsWith("jsmd-herdr-mod/node")).length;
     clicar(m.ultimo(), "contas-atualizar", m.cx);
     await m.assentar();
-    expect(fx.chamadas.readTextFile.filter((c: any) => String(c.caminho).endsWith("agentshift-mod/node")).length).toBe(antes);
+    expect(fx.chamadas.readTextFile.filter((c: any) => String(c.caminho).endsWith("jsmd-herdr-mod/node")).length).toBe(antes);
   });
 
-  it("sem Node: a linha do Codex diz para instalar o Node 18+ ou reinstalar o AgentShift", async () => {
+  it("sem Node: a linha do Codex diz para instalar o Node 18+ ou reinstalar o jsmd-herdr", async () => {
     responderTudo({ codex: { code: 127, stdout: "", stderr: "" }, kiro: { code: 127, stdout: "", stderr: "" } });
     const m = ligar();
     m.render();
     await m.assentar();
-    expect(texto(achar(m.ultimo(), "conta-codex"))).toContain("instale o Node 18+ ou reinstale o AgentShift");
-    expect(texto(achar(m.ultimo(), "conta-kiro"))).toContain("instale o Node 18+ ou reinstale o AgentShift");
+    expect(texto(achar(m.ultimo(), "conta-codex"))).toContain("instale o Node 18+ ou reinstale o jsmd-herdr");
+    expect(texto(achar(m.ultimo(), "conta-kiro"))).toContain("instale o Node 18+ ou reinstale o jsmd-herdr");
   });
 
   it("selos: ficam na linha de baixo, inteiros, com a dica completa; a conta do agy com a semana de Claude/GPT esgotada não diz mais 3rd", async () => {
@@ -327,7 +327,7 @@ describe("contas: saldo da DeepSeek", () => {
     m.render();
     await m.assentar();
     const imagens = (id: string) => todos(achar(m.ultimo(), id)).filter((e: any) => e.tipo === "image").map((e: any) => e.arg);
-    expect(imagens("conta-deepseek")).toEqual(["mods/agentshift/plugins/deepseek/deepseek.svg"]);
+    expect(imagens("conta-deepseek")).toEqual(["mods/jsmd-herdr/plugins/deepseek/deepseek.svg"]);
     expect(todos(achar(m.ultimo(), "conta-deepseek")).some((e: any) => e.filhos?.length === 1 && e.filhos[0] === "D")).toBe(false); // o monograma
     expect(imagens("conta-codex")).toEqual(["icons/codex.svg"]);
   });
@@ -338,7 +338,7 @@ describe("contas: saldo da DeepSeek", () => {
     await m.assentar();
     const imagem = (id: string) => todos(achar(m.ultimo(), id)).find((e: any) => e.tipo === "image");
     const ladrilho = (id: string) => todos(achar(m.ultimo(), id)).find((e: any) => e.filhos?.includes(imagem(id)));
-    expect(imagem("conta-fireworks")?.arg).toBe("mods/agentshift/plugins/fireworks/fireworks.svg");
+    expect(imagem("conta-fireworks")?.arg).toBe("mods/jsmd-herdr/plugins/fireworks/fireworks.svg");
     for (const id of ["conta-grok", "conta-fireworks"]) expect(estilo(ladrilho(id), "bg")).toBe(fx.tema.foreground);
     expect(estilo(ladrilho("conta-codex"), "bg")).toBeUndefined(); // ícone colorido segue sem fundo
     fx.tema = { ...fx.tema, background: "#fafafa", foreground: "#111111" };
@@ -347,7 +347,7 @@ describe("contas: saldo da DeepSeek", () => {
   });
 
   it("sem chave: o bloco diz onde gravar a chave, com chmod 600, e o botão abre as configurações das contas", async () => {
-    responderTudo({ deepseek: ok("agentshift-deepseek sem-arquivo\n") });
+    responderTudo({ deepseek: ok("jsmd-herdr-deepseek sem-arquivo\n") });
     const m = ligar();
     m.render();
     await m.assentar();
@@ -416,7 +416,7 @@ describe("contas: saldo da DeepSeek", () => {
   });
 
   it("sem curl, sh que rejeita ou saída torta: mensagem no bloco, nunca erro", async () => {
-    responderTudo({ deepseek: ok("agentshift-deepseek sem-curl 600\n") });
+    responderTudo({ deepseek: ok("jsmd-herdr-deepseek sem-curl 600\n") });
     const m = ligar();
     m.render();
     await m.assentar();
@@ -430,7 +430,7 @@ describe("contas: saldo da DeepSeek", () => {
 
   it("o caminho configurado (com ~/) vai ao sh; o comando contas.atualizar relê", async () => {
     fx.compartilhado[CHAVES_DAS_CONTAS.config] = { migrado: true, itens: { deepseek: { arquivo: "~/chaves/ds.key" } }, personalizados: [] };
-    responderTudo({ deepseek: ok("agentshift-deepseek sem-arquivo\n") });
+    responderTudo({ deepseek: ok("jsmd-herdr-deepseek sem-arquivo\n") });
     const m = ligar();
     m.render();
     await m.assentar();
@@ -472,7 +472,7 @@ describe("contas: saldo da DeepSeek", () => {
     m.render();
     await m.assentar();
     expect(texto(linha(m))).toContain("110,00 CNY");
-    responderTudo({ deepseek: ok("agentshift-deepseek sem-arquivo\n") });
+    responderTudo({ deepseek: ok("jsmd-herdr-deepseek sem-arquivo\n") });
     clicar(m.ultimo(), "contas-atualizar", m.cx);
     await m.assentar();
     const t = texto(linha(m));
@@ -482,7 +482,7 @@ describe("contas: saldo da DeepSeek", () => {
   });
 
   it("dicas em todo clicável do bloco (sem chave e com saldo)", async () => {
-    responderTudo({ deepseek: ok("agentshift-deepseek sem-arquivo\n") });
+    responderTudo({ deepseek: ok("jsmd-herdr-deepseek sem-arquivo\n") });
     const m = ligar();
     m.render();
     await m.assentar();

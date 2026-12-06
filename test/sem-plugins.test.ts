@@ -1,18 +1,18 @@
-// Critério da MP (plano 4.2, D79 a D81): sem nenhum plugin, com dez agentes, o AgentShift não gasta nada com os
+// Critério da MP (plano 4.2, D79 a D81): sem nenhum plugin, com dez agentes, o jsmd-herdr não gasta nada com os
 // provedores retirados (nenhuma leitura, escrita, `exec`, `hc` ou timer deles) e a vista Contas mostra só o Claude.
 // O controle (todos os plugins ligados, a mesma cena) prova que o teste enxerga o gasto quando ele existe.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AgentShift, { VISTAS } from "../mod/agentshift/main.js";
-import { idsParaLer } from "../mod/agentshift/lib/contas/apresentacao.js";
-import { alternarVisivel, normalizarConfig, provedores } from "../mod/agentshift/lib/contas/config.js";
-import { leitorDasContas } from "../mod/agentshift/lib/contas-do-mod.js";
-import { zerarConfianca } from "../mod/agentshift/lib/confianca-do-mod.js";
-import { acrescentarMembro, definirLimites, equipeDaPasta, lerEquipe, liberarProvedor, programas } from "../mod/agentshift/lib/equipe.js";
-import { iniciarGestor } from "../mod/agentshift/lib/gestor-do-mod.js";
-import { orientacoesDoGestor } from "../mod/agentshift/lib/orientacoes.js";
-import { usarPlugins } from "../mod/agentshift/lib/registro.js";
+import JsmdHerdr, { VISTAS } from "../mod/jsmd-herdr/main.js";
+import { idsParaLer } from "../mod/jsmd-herdr/lib/contas/apresentacao.js";
+import { alternarVisivel, normalizarConfig, provedores } from "../mod/jsmd-herdr/lib/contas/config.js";
+import { leitorDasContas } from "../mod/jsmd-herdr/lib/contas-do-mod.js";
+import { zerarConfianca } from "../mod/jsmd-herdr/lib/confianca-do-mod.js";
+import { acrescentarMembro, definirLimites, equipeDaPasta, lerEquipe, liberarProvedor, programas } from "../mod/jsmd-herdr/lib/equipe.js";
+import { iniciarGestor } from "../mod/jsmd-herdr/lib/gestor-do-mod.js";
+import { orientacoesDoGestor } from "../mod/jsmd-herdr/lib/orientacoes.js";
+import { usarPlugins } from "../mod/jsmd-herdr/lib/registro.js";
 import { achar, clicar, texto } from "./calco/gpui-kit.js";
 import { fx, zerar } from "./calco/herdr.js";
 import { montar } from "./calco/montar.ts";
@@ -39,8 +39,8 @@ function cenaComDez() {
   });
   fx.agentes = fx.terminais.filter((t: any) => t.reported).map((t: any, i: number) => ({ address: t.address, space: "s1", tab: `tb${i}`, status: "idle", program: t.program, since: T0 - 1000 }));
   fx.paineis = fx.terminais.map((t: any, i: number) => ({ pane: `p${i}`, terminal: t.address, tab: `tb${i}`, title: "", name: null, cwd: "/w/api", status: null, program: t.program, focused: i === 0 }));
-  fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
-  fx.compartilhado["agentshift.pastas"] = { v: 1, atribuicoes: {}, pastas: [{ id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [] }] };
+  fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
+  fx.compartilhado["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, pastas: [{ id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [] }] };
   fx.responder = (cmd: string, args: string[]) =>
     cmd === "hc" && args[0] === "read" ? { code: 0, stdout: JSON.stringify({ text: TELA }), stderr: "" } : { code: 0, stdout: "", stderr: "" };
 }
@@ -55,7 +55,7 @@ const pedidos = () => [
 
 /** Todas as vistas à mostra, com a janela ativa, 10 min: o que cada uma pediu e os timers dela. */
 async function rodarTudo() {
-  const montadas = Object.keys(VISTAS).map((nome) => montar(AgentShift, { props: { view: nome } }));
+  const montadas = Object.keys(VISTAS).map((nome) => montar(JsmdHerdr, { props: { view: nome } }));
   for (const m of montadas) m.render();
   for (let feito = 0; feito < DEZ_MINUTOS; feito += 1000) {
     vi.setSystemTime(Date.now() + 1000);
@@ -94,16 +94,16 @@ describe("sem nenhum plugin, com dez agentes", () => {
   it("M6-e: sem o escritório, com dez agentes, o núcleo não põe nada dele na árvore, não lê nem grava as chaves dele", async () => {
     const montadas = await rodarTudo();
     for (const m of montadas) expect(JSON.stringify(m.render())).not.toMatch(/escritorio/);
-    expect(fx.chamadas.setShared.filter((c: any) => c.chave.startsWith("agentshift-escritorio."))).toEqual([]);
+    expect(fx.chamadas.setShared.filter((c: any) => c.chave.startsWith("jsmd-herdr-escritorio."))).toEqual([]);
     expect(pedidos().filter((p) => /escritorio/.test(p))).toEqual([]);
     expect(fx.chamadas.run.filter((c: any) => JSON.stringify(c).includes("escritorio"))).toEqual([]);
     // as leituras do shared (o calço anota cada chave): nenhuma do escritório; e o calço enxerga leitura (as do núcleo)
-    expect(fx.lidas.filter((k: string) => k.startsWith("agentshift-escritorio."))).toEqual([]);
-    expect(fx.lidas).toContain("agentshift.fila");
+    expect(fx.lidas.filter((k: string) => k.startsWith("jsmd-herdr-escritorio."))).toEqual([]);
+    expect(fx.lidas).toContain("jsmd-herdr.fila");
   });
 
   it("a vista Contas mostra só o Claude, e a configuração das contas e a equipe só o oferecem", async () => {
-    const m = montar(AgentShift, { props: { view: "contas" } });
+    const m = montar(JsmdHerdr, { props: { view: "contas" } });
     m.render();
     await m.assentar();
     const t = m.render();
@@ -123,7 +123,7 @@ describe("sem nenhum plugin, com dez agentes", () => {
     expect(liberarProvedor({ v: 1, pastas: {} }, "p1", "codex")).toEqual({ v: 1, pastas: {} });
     expect(orientacoesDoGestor({ equipe: equipeDaPasta({ v: 1, pastas: {} }, "p1"), idDoEpico: "e1" })).not.toMatch(/codex/i);
     for (const secao of ["contas", "gestor"]) {
-      const cfg = montar(AgentShift, { props: { view: "config", overlay: "o1", secao } });
+      const cfg = montar(JsmdHerdr, { props: { view: "config", overlay: "o1", secao } });
       await cfg.assentar();
       const desenho = texto(cfg.render());
       expect(desenho, secao).toContain(secao === "contas" ? "Claude" : "Provedores liberados em Loja");
@@ -159,21 +159,21 @@ describe("sem nenhum plugin, com dez agentes", () => {
     expect(ef.gestor).toBeNull();
     expect(ef.provedores).toEqual([]);
     expect(ef.falta).toEqual(["codex"]);
-    fx.compartilhado["agentshift.equipe"] = equipe;
+    fx.compartilhado["jsmd-herdr.equipe"] = equipe;
     const r = await iniciarGestor({ idDoEpico: "e1", idDaPasta: "p-loja", cwd: "/w/api" });
     expect(r.ok).toBe(false);
     expect(r.erro).toContain("instale o plugin codex ou libere outro provedor nesta pasta");
     expect(fx.chamadas.hc).toEqual([]);
     expect(fx.chamadas.writeTextFile).toEqual([]);
     // a configuração: o Claude aparece para liberar, e não há "+ Claude" que não faz nada
-    const cfg = montar(AgentShift, { props: { view: "config", overlay: "o1", secao: "gestor" } });
+    const cfg = montar(JsmdHerdr, { props: { view: "config", overlay: "o1", secao: "gestor" } });
     await cfg.assentar();
     const desenho = cfg.render();
     expect(texto(desenho)).toContain("instale o plugin codex ou libere outro provedor nesta pasta");
     expect(() => achar(desenho, "gestor-mais-claude")).toThrow();
     clicar(desenho, "gestor-prov-claude", cfg.cx);
     await cfg.assentar();
-    const liberada = fx.compartilhado["agentshift.equipe"];
+    const liberada = fx.compartilhado["jsmd-herdr.equipe"];
     expect(equipeDaPasta(liberada, "p-loja").gestor.programa).toBe("claude");
     expect(liberada.pastas["p-loja"].gestor).toMatchObject({ programa: "codex", modelo: "gpt-x" }); // o do codex fica guardado
     const comMais = acrescentarMembro(liberada, "p-loja", { programa: "claude" });

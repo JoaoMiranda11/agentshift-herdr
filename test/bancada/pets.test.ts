@@ -6,25 +6,25 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { instalar, instalarPlugins, removerPlugins } from "../../instalar.ts";
-import { ESPECIES } from "../../mod/agentshift/plugins/pets/arte.js";
-import { caminhoDaFigura } from "../../mod/agentshift/plugins/pets/figuras.js";
+import { ESPECIES } from "../../mod/jsmd-herdr/plugins/pets/arte.js";
+import { caminhoDaFigura } from "../../mod/jsmd-herdr/plugins/pets/figuras.js";
 import { abrirJanela, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
-const P = { nomeX: 110, primeiroY: 162, petX: 52, segundoY: 189, colecaoX: 224, cabecalhoY: 22, ...JSON.parse(process.env.AS_M6_P ?? "{}") };
+const P = { nomeX: 110, primeiroY: 162, petX: 52, segundoY: 189, colecaoX: 195, cabecalhoY: 22, ...JSON.parse(process.env.AS_M6_P ?? "{}") };
 const titulos = ["Revisão da API", "Documentação", "Testes da loja"];
 const preparar = (casa: string) => {
   instalar({ casa });
-  expect(existsSync(join(casa, "mods/agentshift/plugins/pets"))).toBe(false);
+  expect(existsSync(join(casa, "mods/jsmd-herdr/plugins/pets"))).toBe(false);
   const herdrApp = execFileSync("sh", ["-c", "command -v herdr-app"], { encoding: "utf8" }).trim();
   instalarPlugins({ casa, nomes: ["pets"], herdrApp });
-  expect(existsSync(join(casa, "data/agentshift-mod/pets/colecao.json"))).toBe(false);
+  expect(existsSync(join(casa, "data/jsmd-herdr-mod/pets/colecao.json"))).toBe(false);
   const sonda = join(casa, "mods/sonda-u0");
   mkdirSync(sonda);
   writeFileSync(join(sonda, "mod.json"), JSON.stringify({ place: "none", title: "Sonda" }));
   copyFileSync(join(import.meta.dirname, "../fixtures/u0/sonda.js"), join(sonda, "main.js"));
-  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/agentshift/lib", lib), join(sonda, lib));
-  const arquivo = join(casa, "layouts/agentshift-mod.json");
+  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/jsmd-herdr/lib", lib), join(sonda, lib));
+  const arquivo = join(casa, "layouts/jsmd-herdr-mod.json");
   const layout = JSON.parse(readFileSync(arquivo, "utf8"));
   layout.children.push({ id: "sonda-u0", type: "block", size: { px: 1 }, content: { mod: "sonda-u0" } });
   writeFileSync(arquivo, JSON.stringify(layout));
@@ -41,8 +41,8 @@ it.skipIf(!temBancadaDeJanela())("três pets na barra, carta sem mudar de agente
     j = await abrirJanela({ nucleo, preparar });
     const shared = () => JSON.parse(readFileSync(join(j!.casa, "shared.json"), "utf8"));
     const overlays = async () => (await j!.status()).overlays.length;
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await expect.poll(async () => (await j!.status()).layout).toBe("agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await expect.poll(async () => (await j!.status()).layout).toBe("jsmd-herdr-mod");
     for (const [i, titulo] of titulos.entries()) {
       const argv = ["sh", "-c", "printf '\\033]2;%s\\007\\033]7501;state=working:app=claude-code\\007' \"$1\"; exec sleep 600", "falso", titulo];
       if (i === 0) await j.fazer("space.new", { name: "Loja", folder: raiz, argv });
@@ -52,9 +52,9 @@ it.skipIf(!temBancadaDeJanela())("três pets na barra, carta sem mudar de agente
       await expect.poll(() => shared()["u0.titulos"], { timeout: 15_000 }).toContainEqual(expect.objectContaining({ agente: titulo, estado: "working" }));
     }
     const enderecos = titulos.map((titulo) => shared()["u0.titulos"].find((a: any) => a.agente === titulo).terminal);
-    await expect.poll(() => Object.keys(shared()["agentshift.pets.elenco"] ?? {}), { timeout: 10_000 }).toEqual(expect.arrayContaining(enderecos));
-    const colecao = join(j.casa, "data/agentshift-mod/pets/colecao.json");
-    const elenco = shared()["agentshift.pets.elenco"];
+    await expect.poll(() => Object.keys(shared()["jsmd-herdr.pets.elenco"] ?? {}), { timeout: 10_000 }).toEqual(expect.arrayContaining(enderecos));
+    const colecao = join(j.casa, "data/jsmd-herdr-mod/pets/colecao.json");
+    const elenco = shared()["jsmd-herdr.pets.elenco"];
     const encontrados = enderecos.map(endereco => elenco[endereco]);
     const temFigura = (p: any, sombra: boolean) => existsSync(join(j!.casa, caminhoDaFigura(p, sombra)));
     await expect.poll(() => encontrados.every(p => temFigura(p, false))).toBe(true);
@@ -84,8 +84,8 @@ it.skipIf(!temBancadaDeJanela())("três pets na barra, carta sem mudar de agente
     const encontros = readFileSync(colecao, "utf8");
     removerPlugins({ casa: j.casa, nomes: ["pets"] });
     expect(readFileSync(colecao, "utf8")).toBe(encontros);
-    expect(readFileSync(join(j.casa, "mods/agentshift/plugins/indice.js"), "utf8")).not.toContain("./pets/plugin.js");
-    expect((await j.conferirMod(join(j.casa, "mods/agentshift"))).code).toBe(0);
+    expect(readFileSync(join(j.casa, "mods/jsmd-herdr/plugins/indice.js"), "utf8")).not.toContain("./pets/plugin.js");
+    expect((await j.conferirMod(join(j.casa, "mods/jsmd-herdr"))).code).toBe(0);
     expect((await j.status()).errors).toEqual([]);
   } finally {
     await j?.fechar();

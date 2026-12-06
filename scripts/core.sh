@@ -9,7 +9,7 @@ case "$(uname -s)-$(uname -m)" in
   Linux-aarch64) ALVO=linux-aarch64; SHA=$HERDR_CORE_SHA_LINUX_AARCH64 ;;
   *) echo "core.sh: plataforma sem release conhecida: $(uname -s)-$(uname -m)" >&2; exit 1 ;;
 esac
-PASTA="${XDG_CACHE_HOME:-$HOME/.cache}/agentshift/herdr-core/$HERDR_CORE"
+PASTA="${XDG_CACHE_HOME:-$HOME/.cache}/jsmd-herdr/herdr-core/$HERDR_CORE"
 BIN="$PASTA/herdr-core"
 if [ -x "$BIN" ] && [ -e "$PASTA/hc" ]; then echo "$BIN"; exit 0; fi
 URL="https://releases.herdr.dev/core/$HERDR_CORE/herdr-core-$ALVO.tar.gz"

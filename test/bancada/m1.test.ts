@@ -1,5 +1,5 @@
 // M1 na janela isolada (display virtual, core isolado): a casa nasce com perfis da H2f no shared (a migração é
-// ensaiada numa cópia), o keys.json com a seção do AgentShift, e as teclas são apertadas de verdade (XTEST) com o
+// ensaiada numa cópia), o keys.json com a seção do jsmd-herdr, e as teclas são apertadas de verdade (XTEST) com o
 // foco no terminal. Um agente falso (OSC 7501) bloqueia para provar a fila, o ctrl-space e o aviso pelo sistema.
 // AS_CAPTURAS=<pasta> guarda as capturas lá.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { instalar, instalarPlugins } from "../../instalar.ts";
-import { mesclarTeclas, TECLAS } from "../../mod/agentshift/lib/teclas.js";
+import { mesclarTeclas, TECLAS } from "../../mod/jsmd-herdr/lib/teclas.js";
 import { abrirJanela, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 import { lerPng, maiorFaixaLisa } from "./png.ts";
@@ -57,8 +57,8 @@ describe.skipIf(!temBancadaDeJanela())("M1 na janela isolada", () => {
         writeFileSync(join(casa, "shared.json"), JSON.stringify(compartilhado));
       },
     });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     for (const [nome, folder] of [["a", projA], ["b", projB], ["c", outros]]) await j.fazer("space.new", { name: nome, folder });
     await esperarAtivo("c");
   });
@@ -164,7 +164,7 @@ describe.skipIf(!temBancadaDeJanela())("M1 na janela isolada", () => {
     await j.teclar("escape");
     await ate(async () => (await j.status()).overlays.length === 0, 5000, "o menu fechar");
     writeFileSync(join(projB, "LEIAME.md"), "# Projeto B\n\nUma linha.\n- item\n");
-    await j.fazer("tab.new", { mod: "agentshift-editor", props: { id: "ed-bancada", caminho: join(projB, "LEIAME.md") } });
+    await j.fazer("tab.new", { mod: "jsmd-herdr-editor", props: { id: "ed-bancada", caminho: join(projB, "LEIAME.md") } });
     await dorme(1200);
     await capturar("m1-editor");
     expect((await j.status()).errors).toEqual([]);
@@ -180,7 +180,7 @@ describe.skipIf(!temBancadaDeJanela())("M1 na janela isolada", () => {
     await esperarAtivo("a");
     await ate(async () => j.avisosDoSistema().length > antes, 15_000, "o aviso pelo sistema");
     const aviso = j.avisosDoSistema().at(-1)!;
-    expect(aviso).toContain("--app-name=AgentShift");
+    expect(aviso).toContain("--app-name=jsmd-herdr");
     expect(aviso.some((a) => /needs you/i.test(a))).toBe(true);
     await capturar("m1-precisa");
     await j.teclar("ctrl-space");

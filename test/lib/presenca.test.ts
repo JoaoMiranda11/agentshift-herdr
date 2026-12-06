@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { criarPresenca } from "../../mod/agentshift/lib/presenca.js";
+import { criarPresenca } from "../../mod/jsmd-herdr/lib/presenca.js";
 
 function cena(intervaloMs?: number) {
   const eventos: string[] = [];

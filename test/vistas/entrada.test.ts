@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { comandar, dispararVigia, fx, vigiasPendentes, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
-import { acrescentar, normalizar, serializar } from "../../mod/agentshift/lib/entrada.js";
+import { acrescentar, normalizar, serializar } from "../../mod/jsmd-herdr/lib/entrada.js";
 import { espaco } from "./cena.ts";
 import { readFileSync } from "node:fs";
 
 const CASA = "/casa/.config/herdr-app";
-const DIR = `${CASA}/data/agentshift-mod/entrada`;
+const DIR = `${CASA}/data/jsmd-herdr-mod/entrada`;
 const ARQ = (id: string) => `${DIR}/${id}.json`;
 const pasta = (id: string, nome: string, caminho: string) => ({ id, nome, cor: "ansi4", regras: [{ tipo: "caminho", caminho, maquina: null }] });
 const guardar = (id: string, lista: [string, string, number][]) => {
@@ -22,7 +22,7 @@ let epicos: any[];
 let aoCriarTicket: (() => void) | null;
 const montadas: any[] = [];
 const abrir = async () => {
-  const m = montar(AgentShift, { props: { view: "entrada" } });
+  const m = montar(JsmdHerdr, { props: { view: "entrada" } });
   montadas.push(m);
   m.render();
   await m.assentar();
@@ -35,8 +35,8 @@ beforeEach(() => {
   epicos = [{ id: "ep-1", titulo: "Site novo", pasta: "p-web", tickets: [] }];
   aoCriarTicket = null;
   fx.espacos = [espaco("s1", "api", { active: true, folder: "/w/api" }), espaco("s2", "cli", { index: 2, folder: "/f/cli" })];
-  fx.compartilhado["agentshift.pastas"] = { v: 1, pastas: [pasta("p-web", "Web", "/w"), pasta("p-ferr", "Ferramentas", "/f")], atribuicoes: {}, migrados: [] };
-  fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-web", ultimo: {} };
+  fx.compartilhado["jsmd-herdr.pastas"] = { v: 1, pastas: [pasta("p-web", "Web", "/w"), pasta("p-ferr", "Ferramentas", "/f")], atribuicoes: {}, migrados: [] };
+  fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-web", ultimo: {} };
   fx.responder = (cmd: string, args: string[]) => {
     if (cmd !== "node") return { code: 0, stdout: "", stderr: "" };
     const sub = args[1];
@@ -54,7 +54,7 @@ beforeEach(() => {
   };
   guardar("p-web", [["a", "primeiro item da web", 1000], ["b", "segundo item\ncom duas linhas", 5000]]);
   guardar("p-ferr", [["f", "item das ferramentas", 3000]]);
-  fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-web", ultimo: {} };
+  fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-web", ultimo: {} };
 });
 afterEach(async () => {
   for (const m of montadas.splice(0)) await m.fechar();
@@ -77,7 +77,7 @@ describe("entrada: o que aparece", () => {
   });
 
   it("em Todas, agrupa por pasta (e lê os arquivos de todas)", async () => {
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
     const m = await abrir();
     const a = m.ultimo();
     expect(ids(a, "entrada-pasta-")).toEqual(["entrada-pasta-p-web", "entrada-pasta-p-ferr"]);
@@ -86,7 +86,7 @@ describe("entrada: o que aparece", () => {
 
   it("trocar de escopo lê o arquivo da nova pasta", async () => {
     const m = await abrir();
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-ferr", ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-ferr", ultimo: {} };
     m.render();
     await m.assentar();
     expect(texto(m.ultimo())).toContain("item das ferramentas");
@@ -166,7 +166,7 @@ describe("entrada: editar e apagar", () => {
     clicar(m.ultimo(), "apagar-p-web-a", m.cx);
     expect(fx.overlays).toHaveLength(1);
     expect(fx.overlays[0].props.view).toBe("confirmar");
-    expect(fx.overlays[0].props.acao).toBe("agentshift.entrada.apagar:p-web|a");
+    expect(fx.overlays[0].props.acao).toBe("jsmd-herdr.entrada.apagar:p-web|a");
     expect(itens("p-web")).toHaveLength(2);
     comandar("entrada.apagar:p-web|a");
     await m.assentar();
@@ -238,7 +238,7 @@ describe("entrada: virar ticket", () => {
     const t = ticketsChamados().find((c: string[]) => c[0] === "ticket-novo")!;
     expect(t).toEqual(expect.arrayContaining(["--epico", "ep-1", "--origem", "entrada", "--titulo", "segundo item"]));
     const tmp = t[t.indexOf("--descricao-arquivo") + 1];
-    expect(tmp).toMatch(new RegExp(`^${CASA}/data/agentshift-mod/tmp/descricao-.+\\.md$`));
+    expect(tmp).toMatch(new RegExp(`^${CASA}/data/jsmd-herdr-mod/tmp/descricao-.+\\.md$`));
     expect(fx.arquivos[tmp]).toBe("segundo item\ncom duas linhas\n");
     // o temporário é apagado depois do ticket-novo (pelo mesmo novoTicket da janela Épicos)
     const rm = fx.chamadas.exec.find((e: any) => e.comando === "rm");
@@ -290,7 +290,7 @@ describe("entrada: virar ticket", () => {
   });
 
   it("item fora de pasta não vira ticket (botão apagado)", async () => {
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
     guardar("fora", [["z", "solto por aí", 100]]);
     const m = await abrir();
     const b = achar(m.ultimo(), "virar-fora-z");
@@ -299,14 +299,14 @@ describe("entrada: virar ticket", () => {
   });
 
   it("o código só cria ticket dentro da confirmação, pelas funções de lib/gestor-do-mod.js (sem duplicar o programa)", () => {
-    const fonte = readFileSync("mod/agentshift/vistas/entrada.js", "utf8");
+    const fonte = readFileSync("mod/jsmd-herdr/vistas/entrada.js", "utf8");
     expect(fonte).not.toMatch(/\[\s*"(ticket-novo|epico-novo)"/);
     expect(fonte.match(/novoTicket\(/g)).toHaveLength(1);
     expect(fonte.indexOf("novoTicket(")).toBeGreaterThan(fonte.indexOf("confirmarPromocao(cx) {"));
   });
 
   it("o clique não espera: gravar e promover correm numa tarefa (o cx do clique morre no primeiro await)", () => {
-    const fonte = readFileSync("mod/agentshift/vistas/entrada.js", "utf8");
+    const fonte = readFileSync("mod/jsmd-herdr/vistas/entrada.js", "utf8");
     expect(fonte).not.toMatch(/async (aplicar|salvarEdicao|confirmarPromocao)\(/);
   });
 });

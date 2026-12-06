@@ -14,12 +14,12 @@ import {
   FONTE, ErroDoPlano, hashDaArvore, instalar, instalarPlugins, listarPlugins, planejarPlugins, pluginsDaFonte, regravarPlugins, removerPlugins,
   type Terceiro,
 } from "../instalar.ts";
-import { gerarIndice } from "../mod/agentshift/lib/plugins.js";
+import { gerarIndice } from "../mod/jsmd-herdr/lib/plugins.js";
 
 const RAIZ = process.env.XDG_RUNTIME_DIR || tmpdir();
-const REGISTRO_P = "data/agentshift-mod/plugins.json";
-const INDICE = "mods/agentshift/plugins/indice.js";
-const LAYOUT = "layouts/agentshift-mod.json";
+const REGISTRO_P = "data/jsmd-herdr-mod/plugins.json";
+const INDICE = "mods/jsmd-herdr/plugins/indice.js";
+const LAYOUT = "layouts/jsmd-herdr-mod.json";
 const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 
 let apagar: string[] = [];
@@ -41,34 +41,34 @@ const ENV_GIT = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t",
 const git = (dir: string, ...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", env: ENV_GIT }).trim();
 
 const BASE = {
-  id: "root", type: "row", toast: "agentshift",
+  id: "root", type: "row", toast: "jsmd-herdr",
   children: [
     { id: "centro", type: "stack", active: "main", children: [{ id: "main", type: "block" }] },
-    { id: "janelas", type: "stack", active: "git", children: [{ id: "git", type: "block", content: { mod: "agentshift", props: { view: "git" } } }] },
+    { id: "janelas", type: "stack", active: "git", children: [{ id: "git", type: "block", content: { mod: "jsmd-herdr", props: { view: "git" } } }] },
   ],
 };
 const TEXTO_BASE = JSON.stringify(BASE, null, 2) + "\n";
-const BLOCO_PORTA = { id: "porta", type: "block", content: { mod: "agentshift", props: { view: "porta" } } };
+const BLOCO_PORTA = { id: "porta", type: "block", content: { mod: "jsmd-herdr", props: { view: "porta" } } };
 
 /** Uma fonte num repositório git: o núcleo, um plugin com tela (porta), um sem (alfa) e o editor como mod à parte. */
 function fonteCompleta(): string {
   const f = pasta("fonte");
-  escrever(f, "mod/agentshift/main.js", "main v1");
-  escrever(f, "mod/agentshift/lib/registro.js", "import '../plugins/indice.js';");
-  escrever(f, "mod/agentshift/vistas/git.js", "git v1");
-  escrever(f, "mod/agentshift/plugins/alfa/plugin.json", JSON.stringify({ id: "alfa", nome: "Alfa", descricao: "o alfa", forma: "embutido", provedores: ["alfa"], programas: [], delegate: false }));
-  escrever(f, "mod/agentshift/plugins/alfa/plugin.js", "export default { id: 'alfa' };\n");
-  escrever(f, "mod/agentshift/plugins/porta/plugin.json", JSON.stringify({
+  escrever(f, "mod/jsmd-herdr/main.js", "main v1");
+  escrever(f, "mod/jsmd-herdr/lib/registro.js", "import '../plugins/indice.js';");
+  escrever(f, "mod/jsmd-herdr/vistas/git.js", "git v1");
+  escrever(f, "mod/jsmd-herdr/plugins/alfa/plugin.json", JSON.stringify({ id: "alfa", nome: "Alfa", descricao: "o alfa", forma: "embutido", provedores: ["alfa"], programas: [], delegate: false }));
+  escrever(f, "mod/jsmd-herdr/plugins/alfa/plugin.js", "export default { id: 'alfa' };\n");
+  escrever(f, "mod/jsmd-herdr/plugins/porta/plugin.json", JSON.stringify({
     id: "porta", nome: "Porta", descricao: "a janela porta", forma: "embutido", provedores: [], programas: [], delegate: false,
-    layout: { janelas: [BLOCO_PORTA] }, teclas: { "ctrl-alt-6": "agentshift.topo.janela:porta" },
+    layout: { janelas: [BLOCO_PORTA] }, teclas: { "ctrl-alt-6": "jsmd-herdr.topo.janela:porta" },
     // a casa que tinha este arquivo no núcleo (antes da MP-b) recebe o plugin na reinstalação
-    substitui: ["mods/agentshift/vistas/portas.js"],
+    substitui: ["mods/jsmd-herdr/vistas/portas.js"],
   }));
-  escrever(f, "mod/agentshift/plugins/porta/plugin.js", "export default { id: 'porta' };\n");
-  escrever(f, "mod/agentshift/plugins/porta/vista.js", "export class Porta {}\n");
-  escrever(f, "mod/agentshift-editor/plugin.json", JSON.stringify({ id: "editor", nome: "Editor", descricao: "o editor", forma: "mod", mod: "agentshift-editor", layout: { link_handlers: ["agentshift-editor"] } }));
-  escrever(f, "mod/agentshift-editor/main.js", "editor v1");
-  escrever(f, "mod/agentshift-editor/mod.json", "{}");
+  escrever(f, "mod/jsmd-herdr/plugins/porta/plugin.js", "export default { id: 'porta' };\n");
+  escrever(f, "mod/jsmd-herdr/plugins/porta/vista.js", "export class Porta {}\n");
+  escrever(f, "mod/jsmd-herdr-editor/plugin.json", JSON.stringify({ id: "editor", nome: "Editor", descricao: "o editor", forma: "mod", mod: "jsmd-herdr-editor", layout: { link_handlers: ["jsmd-herdr-editor"] } }));
+  escrever(f, "mod/jsmd-herdr-editor/main.js", "editor v1");
+  escrever(f, "mod/jsmd-herdr-editor/mod.json", "{}");
   escrever(f, LAYOUT, TEXTO_BASE);
   git(f, "init", "-q");
   git(f, "add", "-A");
@@ -95,7 +95,7 @@ const janelasDoLayout = (l: any) => l.children.find((c: any) => c.id === "janela
 describe("o núcleo sem o editor e o layout base", () => {
   it("instalar o mod não traz o editor (é plugin, mod à parte) e o layout é o base, sem bloco de plugin nem link_handlers", () => {
     instalar({ casa, fonte });
-    expect(existsSync(join(casa, "mods/agentshift-editor"))).toBe(false);
+    expect(existsSync(join(casa, "mods/jsmd-herdr-editor"))).toBe(false);
     expect(ler(casa, LAYOUT)).toBe(TEXTO_BASE);
     expect(ler(casa, INDICE)).toBe(gerarIndice([], []));
   });
@@ -104,7 +104,7 @@ describe("o núcleo sem o editor e o layout base", () => {
     instalar({ casa, fonte });
     const l = listarPlugins({ casa, fonte, env: { PATH: "", HOME: pasta("home") } });
     expect(l.disponiveis.map((p: any) => [p.id, p.forma, p.instalado])).toEqual([["alfa", "embutido", false], ["editor", "mod", false], ["porta", "embutido", false], ["skillshare", "terceiro", false]]);
-    expect(l.disponiveis.find((p: any) => p.id === "editor")!.arquivos).toEqual(["mods/agentshift-editor/main.js", "mods/agentshift-editor/mod.json", "mods/agentshift-editor/plugin.json"]);
+    expect(l.disponiveis.find((p: any) => p.id === "editor")!.arquivos).toEqual(["mods/jsmd-herdr-editor/main.js", "mods/jsmd-herdr-editor/mod.json", "mods/jsmd-herdr-editor/plugin.json"]);
     expect(l.ambiente.git).toBe(true);
     expect(l.origem).toMatchObject({ caminho: fonte, commit: git(fonte, "rev-parse", "HEAD"), alterada: false });
   });
@@ -113,29 +113,29 @@ describe("o núcleo sem o editor e o layout base", () => {
 describe("plano (D82): só leitura, com os arquivos e o que muda", () => {
   it("instalar: cada arquivo com a marca e o hash curto, o layout e o índice que mudam, a tecla; nada é gravado", () => {
     instalar({ casa, fonte });
-    escrever(casa, "keys.json", JSON.stringify({ "layout:agentshift-mod": { "ctrl-,": "agentshift.topo.config" } }, null, 2) + "\n");
+    escrever(casa, "keys.json", JSON.stringify({ "layout:jsmd-herdr-mod": { "ctrl-,": "jsmd-herdr.topo.config" } }, null, 2) + "\n");
     const antes = foto(casa);
     const p = planejarPlugins({ casa, fonte, acao: "instalar", nomes: ["porta"] });
     expect(foto(casa)).toEqual(antes);
     expect(p.acao).toBe("instalar");
     expect(p.plugins).toEqual([expect.objectContaining({ id: "porta", nome: "Porta", forma: "embutido", origem: expect.objectContaining({ caminho: fonte }) })]);
     expect(p.arquivos.map((a: any) => [a.caminho, a.marca])).toEqual([
-      ["mods/agentshift/plugins/porta/plugin.js", "+"], ["mods/agentshift/plugins/porta/plugin.json", "+"], ["mods/agentshift/plugins/porta/vista.js", "+"],
+      ["mods/jsmd-herdr/plugins/porta/plugin.js", "+"], ["mods/jsmd-herdr/plugins/porta/plugin.json", "+"], ["mods/jsmd-herdr/plugins/porta/vista.js", "+"],
     ]);
     expect(p.arquivos[0].hash).toBe(sha("export default { id: 'porta' };\n").slice(0, 8));
     expect(p.layout).toMatchObject({ caminho: LAYOUT, marca: "~", blocos: ["janelas: porta"] });
     expect(p.indice).toMatchObject({ caminho: INDICE, marca: "~" });
-    expect(p.teclas).toEqual([{ tecla: "ctrl-alt-6", comando: "agentshift.topo.janela:porta", marca: "+" }]);
+    expect(p.teclas).toEqual([{ tecla: "ctrl-alt-6", comando: "jsmd-herdr.topo.janela:porta", marca: "+" }]);
     expect(p.assinatura).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it("remover: os arquivos que saem, o editado que fica (⚠), o layout de volta ao base e a tecla que sai", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, fonte, nomes: ["porta"] });
-    escrever(casa, "mods/agentshift/plugins/porta/vista.js", "minha edição");
+    escrever(casa, "mods/jsmd-herdr/plugins/porta/vista.js", "minha edição");
     const p = planejarPlugins({ casa, fonte, acao: "remover", nomes: ["porta"] });
     expect(p.arquivos.map((a: any) => [a.caminho, a.marca])).toEqual([
-      ["mods/agentshift/plugins/porta/plugin.js", "−"], ["mods/agentshift/plugins/porta/plugin.json", "−"], ["mods/agentshift/plugins/porta/vista.js", "⚠"],
+      ["mods/jsmd-herdr/plugins/porta/plugin.js", "−"], ["mods/jsmd-herdr/plugins/porta/plugin.json", "−"], ["mods/jsmd-herdr/plugins/porta/vista.js", "⚠"],
     ]);
     expect(p.layout).toMatchObject({ marca: "~", blocos: ["janelas: porta"] });
   });
@@ -143,43 +143,43 @@ describe("plano (D82): só leitura, com os arquivos e o que muda", () => {
   it("um arquivo igual ao da fonte fica '='; um que a pessoa editou fica '⚠' (não é sobrescrito sem forcar)", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, fonte, nomes: ["alfa"] });
-    escrever(casa, "mods/agentshift/plugins/alfa/plugin.js", "editado");
-    escrever(fonte, "mod/agentshift/plugins/alfa/plugin.json", JSON.stringify({ id: "alfa", nome: "Alfa 2", forma: "embutido" }));
+    escrever(casa, "mods/jsmd-herdr/plugins/alfa/plugin.js", "editado");
+    escrever(fonte, "mod/jsmd-herdr/plugins/alfa/plugin.json", JSON.stringify({ id: "alfa", nome: "Alfa 2", forma: "embutido" }));
     const p = planejarPlugins({ casa, fonte, acao: "instalar", nomes: ["alfa"] });
-    expect(p.arquivos.map((a: any) => [a.caminho, a.marca])).toEqual([["mods/agentshift/plugins/alfa/plugin.js", "⚠"], ["mods/agentshift/plugins/alfa/plugin.json", "~"]]);
+    expect(p.arquivos.map((a: any) => [a.caminho, a.marca])).toEqual([["mods/jsmd-herdr/plugins/alfa/plugin.js", "⚠"], ["mods/jsmd-herdr/plugins/alfa/plugin.json", "~"]]);
   });
 
   it("a confirmação aplica o plano; se a cópia local mudou entre o plano e o clique, recusa sem gravar nada (refaça o plano)", () => {
     instalar({ casa, fonte });
     const p = planejarPlugins({ casa, fonte, acao: "instalar", nomes: ["porta"] });
-    escrever(fonte, "mod/agentshift/plugins/porta/vista.js", "export class Porta { v2 }\n");
+    escrever(fonte, "mod/jsmd-herdr/plugins/porta/vista.js", "export class Porta { v2 }\n");
     const antes = foto(casa);
     expect(() => instalarPlugins({ casa, fonte, nomes: ["porta"], plano: p.assinatura })).toThrow(ErroDoPlano);
     expect(foto(casa)).toEqual(antes);
     const p2 = planejarPlugins({ casa, fonte, acao: "instalar", nomes: ["porta"] });
     expect(p2.assinatura).not.toBe(p.assinatura);
     instalarPlugins({ casa, fonte, nomes: ["porta"], plano: p2.assinatura });
-    expect(ler(casa, "mods/agentshift/plugins/porta/vista.js")).toBe("export class Porta { v2 }\n");
+    expect(ler(casa, "mods/jsmd-herdr/plugins/porta/vista.js")).toBe("export class Porta { v2 }\n");
   });
 
   it("remover com plano velho (a casa mudou) também recusa", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, fonte, nomes: ["porta"] });
     const p = planejarPlugins({ casa, fonte, acao: "remover", nomes: ["porta"] });
-    escrever(casa, "mods/agentshift/plugins/porta/vista.js", "editado depois do plano");
+    escrever(casa, "mods/jsmd-herdr/plugins/porta/vista.js", "editado depois do plano");
     expect(() => removerPlugins({ casa, fonte, nomes: ["porta"], plano: p.assinatura })).toThrow(ErroDoPlano);
-    expect(existsSync(join(casa, "mods/agentshift/plugins/porta/plugin.js"))).toBe(true);
+    expect(existsSync(join(casa, "mods/jsmd-herdr/plugins/porta/plugin.js"))).toBe(true);
   });
 });
 
 describe("plugin com tela: layout gerado e tecla", () => {
   it("instalar põe o bloco na pilha janelas e a tecla na seção do keys.json; remover devolve tudo byte a byte", () => {
     instalar({ casa, fonte });
-    escrever(casa, "keys.json", JSON.stringify({ global: { x: "y" }, "layout:agentshift-mod": { "ctrl-,": "agentshift.topo.config" } }, null, 2) + "\n");
+    escrever(casa, "keys.json", JSON.stringify({ global: { x: "y" }, "layout:jsmd-herdr-mod": { "ctrl-,": "jsmd-herdr.topo.config" } }, null, 2) + "\n");
     const antes = foto(casa);
     instalarPlugins({ casa, fonte, nomes: ["porta"] });
     expect(janelasDoLayout(lerJson(casa, LAYOUT))).toEqual(["git", "porta"]);
-    expect(lerJson(casa, "keys.json")["layout:agentshift-mod"]).toEqual({ "ctrl-,": "agentshift.topo.config", "ctrl-alt-6": "agentshift.topo.janela:porta" });
+    expect(lerJson(casa, "keys.json")["layout:jsmd-herdr-mod"]).toEqual({ "ctrl-,": "jsmd-herdr.topo.config", "ctrl-alt-6": "jsmd-herdr.topo.janela:porta" });
     expect(ler(casa, INDICE)).toBe(gerarIndice(["porta"], []));
     removerPlugins({ casa, fonte, nomes: ["porta"] });
     expect(foto(casa)).toEqual(antes);
@@ -188,25 +188,25 @@ describe("plugin com tela: layout gerado e tecla", () => {
   it("o herdr deixa os tipos (gpui-kit.d.ts, jsconfig.json) na pasta do plugin com vista: remover a apaga mesmo assim; arquivo da pessoa fica", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, fonte, nomes: ["porta"] });
-    escrever(casa, "mods/agentshift/plugins/porta/gpui-kit.d.ts", "// tipos que o herdr-app gera");
-    escrever(casa, "mods/agentshift/plugins/porta/jsconfig.json", "{}");
+    escrever(casa, "mods/jsmd-herdr/plugins/porta/gpui-kit.d.ts", "// tipos que o herdr-app gera");
+    escrever(casa, "mods/jsmd-herdr/plugins/porta/jsconfig.json", "{}");
     removerPlugins({ casa, fonte, nomes: ["porta"] });
-    expect(existsSync(join(casa, "mods/agentshift/plugins/porta"))).toBe(false);
+    expect(existsSync(join(casa, "mods/jsmd-herdr/plugins/porta"))).toBe(false);
     instalarPlugins({ casa, fonte, nomes: ["porta"] });
-    escrever(casa, "mods/agentshift/plugins/porta/gpui-kit.d.ts", "// tipos");
-    escrever(casa, "mods/agentshift/plugins/porta/minha-nota.txt", "da pessoa");
+    escrever(casa, "mods/jsmd-herdr/plugins/porta/gpui-kit.d.ts", "// tipos");
+    escrever(casa, "mods/jsmd-herdr/plugins/porta/minha-nota.txt", "da pessoa");
     removerPlugins({ casa, fonte, nomes: ["porta"] });
-    expect(arvore(join(casa, "mods/agentshift/plugins/porta"))).toEqual(["gpui-kit.d.ts", "minha-nota.txt"]);
+    expect(arvore(join(casa, "mods/jsmd-herdr/plugins/porta"))).toEqual(["gpui-kit.d.ts", "minha-nota.txt"]);
   });
 
   it.each([
-    ["em 4 espaços", JSON.stringify({ global: { x: "y" }, "layout:agentshift-mod": { "ctrl-,": "agentshift.topo.config" } }, null, 4) + "\n"],
-    ["numa linha só", JSON.stringify({ global: { x: "y" }, "layout:agentshift-mod": { "ctrl-,": "agentshift.topo.config" } })],
+    ["em 4 espaços", JSON.stringify({ global: { x: "y" }, "layout:jsmd-herdr-mod": { "ctrl-,": "jsmd-herdr.topo.config" } }, null, 4) + "\n"],
+    ["numa linha só", JSON.stringify({ global: { x: "y" }, "layout:jsmd-herdr-mod": { "ctrl-,": "jsmd-herdr.topo.config" } })],
   ])("keys.json %s: instalar e remover o devolve byte a byte (critério 4 do B5)", (_nome, texto) => {
     instalar({ casa, fonte });
     escrever(casa, "keys.json", texto);
     instalarPlugins({ casa, fonte, nomes: ["porta"] });
-    expect(lerJson(casa, "keys.json")["layout:agentshift-mod"]["ctrl-alt-6"]).toBe("agentshift.topo.janela:porta");
+    expect(lerJson(casa, "keys.json")["layout:jsmd-herdr-mod"]["ctrl-alt-6"]).toBe("jsmd-herdr.topo.janela:porta");
     removerPlugins({ casa, fonte, nomes: ["porta"] });
     expect(ler(casa, "keys.json")).toBe(texto);
   });
@@ -219,10 +219,10 @@ describe("plugin com tela: layout gerado e tecla", () => {
 
   it("tecla que a pessoa usa para outra coisa fica dela; ao remover, só sai a que ainda é do plugin", () => {
     instalar({ casa, fonte });
-    escrever(casa, "keys.json", JSON.stringify({ "layout:agentshift-mod": { "ctrl-alt-6": "minha.coisa" } }, null, 2) + "\n");
+    escrever(casa, "keys.json", JSON.stringify({ "layout:jsmd-herdr-mod": { "ctrl-alt-6": "minha.coisa" } }, null, 2) + "\n");
     instalarPlugins({ casa, fonte, nomes: ["porta"] });
     removerPlugins({ casa, fonte, nomes: ["porta"] });
-    expect(lerJson(casa, "keys.json")["layout:agentshift-mod"]).toEqual({ "ctrl-alt-6": "minha.coisa" });
+    expect(lerJson(casa, "keys.json")["layout:jsmd-herdr-mod"]).toEqual({ "ctrl-alt-6": "minha.coisa" });
   });
 
   it("o herdr regravou o layout e pôs um link_handlers (pesquisa 6.15): ainda é nosso; o link de fora fica", () => {
@@ -250,7 +250,7 @@ describe("plugin com tela: layout gerado e tecla", () => {
   it("reinstalar o núcleo mantém o bloco do plugin instalado no layout", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, fonte, nomes: ["porta"] });
-    escrever(fonte, "mod/agentshift/main.js", "main v2");
+    escrever(fonte, "mod/jsmd-herdr/main.js", "main v2");
     instalar({ casa, fonte });
     expect(janelasDoLayout(lerJson(casa, LAYOUT))).toEqual(["git", "porta"]);
     const r = instalar({ casa, fonte });
@@ -261,10 +261,10 @@ describe("plugin com tela: layout gerado e tecla", () => {
 describe("em duas fases: o resultado vai ao shared antes do índice (E1 MP-b)", () => {
   it("semIndice grava os arquivos, o registro e a tecla, sem tocar no índice nem no layout; regravarPlugins grava o layout e o índice", () => {
     instalar({ casa, fonte });
-    escrever(casa, "keys.json", JSON.stringify({ "layout:agentshift-mod": {} }, null, 2) + "\n");
+    escrever(casa, "keys.json", JSON.stringify({ "layout:jsmd-herdr-mod": {} }, null, 2) + "\n");
     const indice = ler(casa, INDICE);
     const r = instalarPlugins({ casa, fonte, nomes: ["porta"], semIndice: true });
-    expect(lerJson(casa, "keys.json")["layout:agentshift-mod"]).toEqual({ "ctrl-alt-6": "agentshift.topo.janela:porta" });
+    expect(lerJson(casa, "keys.json")["layout:jsmd-herdr-mod"]).toEqual({ "ctrl-alt-6": "jsmd-herdr.topo.janela:porta" });
     expect(r.instalados).toHaveLength(3);
     expect(r.indice).toBe("adiado");
     expect(ler(casa, INDICE)).toBe(indice);
@@ -317,11 +317,11 @@ describe("conferência no herdr-app antes de gravar o índice com um plugin novo
     expect(foto(casa)).toEqual(antes);
   });
 
-  it("o mod à parte (editor) não passa pelo check do agentshift: não muda o código do mod", () => {
+  it("o mod à parte (editor) não passa pelo check do jsmd-herdr: não muda o código do mod", () => {
     instalar({ casa, fonte });
     process.env.AS_CHECK_FALHA = "1";
     instalarPlugins({ casa, fonte, nomes: ["editor"] });
-    expect(existsSync(join(casa, "mods/agentshift-editor/main.js"))).toBe(true);
+    expect(existsSync(join(casa, "mods/jsmd-herdr-editor/main.js"))).toBe(true);
   });
 });
 
@@ -330,12 +330,12 @@ describe("o editor como plugin (mod à parte)", () => {
     instalar({ casa, fonte });
     const antes = foto(casa);
     instalarPlugins({ casa, fonte, nomes: ["editor"] });
-    expect(arvore(join(casa, "mods/agentshift-editor"))).toEqual(["main.js", "mod.json", "plugin.json"]);
-    expect(ler(casa, INDICE)).toBe(gerarIndice([], ["agentshift-editor"]));
-    expect(lerJson(casa, LAYOUT).link_handlers).toEqual(["agentshift-editor"]);
+    expect(arvore(join(casa, "mods/jsmd-herdr-editor"))).toEqual(["main.js", "mod.json", "plugin.json"]);
+    expect(ler(casa, INDICE)).toBe(gerarIndice([], ["jsmd-herdr-editor"]));
+    expect(lerJson(casa, LAYOUT).link_handlers).toEqual(["jsmd-herdr-editor"]);
     const reg = lerJson(casa, REGISTRO_P);
-    expect(reg.plugins.editor).toMatchObject({ forma: "mod", mod: "agentshift-editor" });
-    expect(reg.arquivos["mods/agentshift-editor/main.js"]).toEqual({ dono: "editor", hash: sha("editor v1") });
+    expect(reg.plugins.editor).toMatchObject({ forma: "mod", mod: "jsmd-herdr-editor" });
+    expect(reg.arquivos["mods/jsmd-herdr-editor/main.js"]).toEqual({ dono: "editor", hash: sha("editor v1") });
     removerPlugins({ casa, fonte, nomes: ["editor"] });
     expect(foto(casa)).toEqual(antes);
   });
@@ -344,7 +344,7 @@ describe("o editor como plugin (mod à parte)", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, fonte, nomes: ["editor"], semIndice: true });
     const l = lerJson(casa, LAYOUT);
-    writeFileSync(join(casa, LAYOUT), JSON.stringify({ ...l, link_handlers: ["agentshift-editor"] }));
+    writeFileSync(join(casa, LAYOUT), JSON.stringify({ ...l, link_handlers: ["jsmd-herdr-editor"] }));
     regravarPlugins({ casa, fonte });
     removerPlugins({ casa, fonte, nomes: ["editor"] });
     expect(lerJson(casa, LAYOUT).link_handlers).toBeUndefined();
@@ -355,12 +355,12 @@ describe("migração da MP-b: a casa que tinha Portas e o editor no núcleo", ()
   function casaDaMpa() {
     // o núcleo de antes: a vista portas e o editor eram do instalado.json
     const arquivos: Record<string, string> = {
-      "mods/agentshift/main.js": "main v0", "mods/agentshift/lib/registro.js": "registro v0", "mods/agentshift/vistas/portas.js": "portas v0",
-      "mods/agentshift-editor/main.js": "editor v1", "mods/agentshift-editor/mod.json": "{}",
-      [LAYOUT]: JSON.stringify({ ...BASE, link_handlers: ["agentshift-editor"] }, null, 2),
+      "mods/jsmd-herdr/main.js": "main v0", "mods/jsmd-herdr/lib/registro.js": "registro v0", "mods/jsmd-herdr/vistas/portas.js": "portas v0",
+      "mods/jsmd-herdr-editor/main.js": "editor v1", "mods/jsmd-herdr-editor/mod.json": "{}",
+      [LAYOUT]: JSON.stringify({ ...BASE, link_handlers: ["jsmd-herdr-editor"] }, null, 2),
     };
     for (const [rel, t] of Object.entries(arquivos)) escrever(casa, rel, t);
-    escrever(casa, "data/agentshift-mod/instalado.json", JSON.stringify({ versao: 1, arquivos: Object.fromEntries(Object.entries(arquivos).map(([k, v]) => [k, sha(v)])) }));
+    escrever(casa, "data/jsmd-herdr-mod/instalado.json", JSON.stringify({ versao: 1, arquivos: Object.fromEntries(Object.entries(arquivos).map(([k, v]) => [k, sha(v)])) }));
     escrever(casa, INDICE, gerarIndice([]));
     escrever(casa, REGISTRO_P, JSON.stringify({ versao: 1, origem: null, plugins: {}, arquivos: { [INDICE]: { dono: ":indice", hash: sha(gerarIndice([])) } } }));
   }
@@ -369,17 +369,17 @@ describe("migração da MP-b: a casa que tinha Portas e o editor no núcleo", ()
     casaDaMpa();
     const r = instalar({ casa, fonte });
     expect(r.plugins.migrados).toEqual(["editor", "porta"]);
-    expect(r.removidos).toContain("mods/agentshift/vistas/portas.js");
-    expect(r.removidos.some((f) => f.startsWith("mods/agentshift-editor/"))).toBe(false);
-    expect(ler(casa, "mods/agentshift-editor/main.js")).toBe("editor v1");
+    expect(r.removidos).toContain("mods/jsmd-herdr/vistas/portas.js");
+    expect(r.removidos.some((f) => f.startsWith("mods/jsmd-herdr-editor/"))).toBe(false);
+    expect(ler(casa, "mods/jsmd-herdr-editor/main.js")).toBe("editor v1");
     const reg = lerJson(casa, REGISTRO_P);
     expect(Object.keys(reg.plugins).sort()).toEqual(["editor", "porta"]);
-    expect(reg.arquivos["mods/agentshift-editor/main.js"].dono).toBe("editor");
-    expect(Object.keys(lerJson(casa, "data/agentshift-mod/instalado.json").arquivos).some((k) => k.startsWith("mods/agentshift-editor/"))).toBe(false);
-    expect(ler(casa, INDICE)).toBe(gerarIndice(["porta"], ["agentshift-editor"]));
+    expect(reg.arquivos["mods/jsmd-herdr-editor/main.js"].dono).toBe("editor");
+    expect(Object.keys(lerJson(casa, "data/jsmd-herdr-mod/instalado.json").arquivos).some((k) => k.startsWith("mods/jsmd-herdr-editor/"))).toBe(false);
+    expect(ler(casa, INDICE)).toBe(gerarIndice(["porta"], ["jsmd-herdr-editor"]));
     const l = lerJson(casa, LAYOUT);
     expect(janelasDoLayout(l)).toEqual(["git", "porta"]);
-    expect(l.link_handlers).toEqual(["agentshift-editor"]);
+    expect(l.link_handlers).toEqual(["jsmd-herdr-editor"]);
     const depois = foto(casa);
     const r2 = instalar({ casa, fonte });
     expect(r2.plugins.migrados).toBeUndefined();
@@ -392,14 +392,14 @@ describe("queda entre o registro dos plugins e o do núcleo", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, fonte, nomes: ["editor"] });
     // o estado de uma queda: o instalado.json ainda com os arquivos do editor (como antes da MP-b), o plugins.json já com eles
-    const nucleo = lerJson(casa, "data/agentshift-mod/instalado.json");
-    for (const f of ["main.js", "mod.json", "plugin.json"]) nucleo.arquivos[`mods/agentshift-editor/${f}`] = sha(readFileSync(join(casa, `mods/agentshift-editor/${f}`)));
-    escrever(casa, "data/agentshift-mod/instalado.json", JSON.stringify(nucleo));
+    const nucleo = lerJson(casa, "data/jsmd-herdr-mod/instalado.json");
+    for (const f of ["main.js", "mod.json", "plugin.json"]) nucleo.arquivos[`mods/jsmd-herdr-editor/${f}`] = sha(readFileSync(join(casa, `mods/jsmd-herdr-editor/${f}`)));
+    escrever(casa, "data/jsmd-herdr-mod/instalado.json", JSON.stringify(nucleo));
     const r = instalar({ casa, fonte });
-    expect(r.removidos.filter((f) => f.startsWith("mods/agentshift-editor/"))).toEqual([]);
-    expect([...r.plugins.instalados, ...r.plugins.atualizados].filter((f) => f.startsWith("mods/agentshift-editor/"))).toEqual([]);
-    expect(Object.keys(lerJson(casa, "data/agentshift-mod/instalado.json").arquivos).some((k) => k.startsWith("mods/agentshift-editor/"))).toBe(false);
-    expect(existsSync(join(casa, "mods/agentshift-editor/main.js"))).toBe(true);
+    expect(r.removidos.filter((f) => f.startsWith("mods/jsmd-herdr-editor/"))).toEqual([]);
+    expect([...r.plugins.instalados, ...r.plugins.atualizados].filter((f) => f.startsWith("mods/jsmd-herdr-editor/"))).toEqual([]);
+    expect(Object.keys(lerJson(casa, "data/jsmd-herdr-mod/instalado.json").arquivos).some((k) => k.startsWith("mods/jsmd-herdr-editor/"))).toBe(false);
+    expect(existsSync(join(casa, "mods/jsmd-herdr-editor/main.js"))).toBe(true);
   });
 });
 
@@ -449,7 +449,7 @@ describe("terceiros: só da lista permitida, com commit e hash fixos (D82)", () 
     const antes = foto(casa);
     expect(() => instalarPlugins({ casa, fonte, nomes: ["painel"], listaPermitida: [entrada(r, { hash: "0".repeat(64) })] })).toThrow(/hash/);
     expect(() => instalarPlugins({ casa, fonte, nomes: ["painel"], listaPermitida: [entrada(r, { commit: "1".repeat(40) })] })).toThrow(/commit/);
-    expect(() => instalarPlugins({ casa, fonte, nomes: ["painel"], listaPermitida: [entrada(r, { mod: "agentshift" })] })).toThrow(/lista permitida/);
+    expect(() => instalarPlugins({ casa, fonte, nomes: ["painel"], listaPermitida: [entrada(r, { mod: "jsmd-herdr" })] })).toThrow(/lista permitida/);
     expect(() => instalarPlugins({ casa, fonte, nomes: ["painel"], listaPermitida: [entrada(r, { subpasta: "../fora" })] })).toThrow(/lista permitida/);
     expect(() => instalarPlugins({ casa, fonte, nomes: ["painel"] })).toThrow(/fora da lista permitida|não tem/);
     expect(foto(casa)).toEqual(antes);
@@ -470,11 +470,11 @@ describe("terceiros: só da lista permitida, com commit e hash fixos (D82)", () 
 describe("a fonte deste repositório", () => {
   it("Portas é plugin embutido com bloco e tecla; o editor é plugin mod à parte; o layout base não cita nenhum dos dois", () => {
     const f = pluginsDaFonte(FONTE);
-    expect(f.get("portas")?.manifesto).toMatchObject({ forma: "embutido", layout: { janelas: [{ id: "portas" }] }, teclas: { "ctrl-alt-6": "agentshift.topo.janela:portas" } });
-    expect(f.get("editor")?.manifesto).toMatchObject({ forma: "mod", mod: "agentshift-editor", layout: { link_handlers: ["agentshift-editor"] } });
+    expect(f.get("portas")?.manifesto).toMatchObject({ forma: "embutido", layout: { janelas: [{ id: "portas" }] }, teclas: { "ctrl-alt-6": "jsmd-herdr.topo.janela:portas" } });
+    expect(f.get("editor")?.manifesto).toMatchObject({ forma: "mod", mod: "jsmd-herdr-editor", layout: { link_handlers: ["jsmd-herdr-editor"] } });
     const base = ler(FONTE, LAYOUT);
     expect(base).not.toContain("portas");
-    expect(base).not.toContain("agentshift-editor");
+    expect(base).not.toContain("jsmd-herdr-editor");
   });
 });
 
@@ -501,7 +501,7 @@ describe("CLI do gerenciador (--json)", () => {
     const pr = json(rodar("--casa", casa, "--fonte", fonte, "--planejar", "--remover-plugins", "porta", "--json").stdout);
     const rm = rodar("--casa", casa, "--fonte", fonte, "--remover-plugins", "porta", "--plano", pr.assinatura, "--json");
     expect(rm.status, rm.stderr).toBe(0);
-    expect(existsSync(join(casa, "mods/agentshift/plugins/porta"))).toBe(false);
+    expect(existsSync(join(casa, "mods/jsmd-herdr/plugins/porta"))).toBe(false);
   });
 
   it("a casa de verdade (com um HOME falso): recusada sem --casa-do-usuario, aceita com ele (o gerenciador passa a flag)", () => {

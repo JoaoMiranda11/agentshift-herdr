@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { instalar } from "../../instalar.ts";
-import { chaveDoEspaco } from "../../mod/agentshift/lib/pastas.js";
+import { chaveDoEspaco } from "../../mod/jsmd-herdr/lib/pastas.js";
 import { abrirJanela, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
@@ -16,13 +16,13 @@ const preparar = (dobrados: string[]) => (casa: string) => {
   // o estado guardado já traz um espaço recolhido: a janela abre com ele dobrado
   const guardadoEm = join(casa, "shared.json");
   const antes = JSON.parse(readFileSync(guardadoEm, "utf8"));
-  writeFileSync(guardadoEm, JSON.stringify({ ...antes, "agentshift.pastas": { v: 1, pastas: [], atribuicoes: {}, migrados: [], espacosDobrados: dobrados } }));
+  writeFileSync(guardadoEm, JSON.stringify({ ...antes, "jsmd-herdr.pastas": { v: 1, pastas: [], atribuicoes: {}, migrados: [], espacosDobrados: dobrados } }));
   const sonda = join(casa, "mods/sonda-u0");
   mkdirSync(sonda);
   writeFileSync(join(sonda, "mod.json"), JSON.stringify({ place: "none", title: "Sonda" }));
   copyFileSync(join(fixtures, "sonda.js"), join(sonda, "main.js"));
-  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/agentshift/lib", lib), join(sonda, lib));
-  const layout = join(casa, "layouts/agentshift-mod.json");
+  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/jsmd-herdr/lib", lib), join(sonda, lib));
+  const layout = join(casa, "layouts/jsmd-herdr-mod.json");
   const arvore = JSON.parse(readFileSync(layout, "utf8"));
   arvore.children.push({ id: "sonda-u0", type: "block", size: { px: 1 }, content: { mod: "sonda-u0" } });
   writeFileSync(layout, JSON.stringify(arvore));
@@ -45,22 +45,22 @@ it.skipIf(!temBancadaDeJanela())("Notificações com espera e finalizado, e um e
     mkdirSync(b);
     nucleo = await nucleoIsolado({});
     j = await abrirJanela({ nucleo, preparar: preparar([chaveDoEspaco({ folder: b, machine: null })]) });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await expect.poll(async () => (await j!.status()).layout).toBe("agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await expect.poll(async () => (await j!.status()).layout).toBe("jsmd-herdr-mod");
     await j.fazer("space.new", { name: "loja", folder: a, argv: falso("[U1-1] Carrinho", "blocked:kind=permission") });
     await j.fazer("tab.new", { focus: false, argv: falso("[U1-2] Frete", "working", "done") });
     await j.fazer("space.new", { name: "api", folder: b, focus: false, argv: falso("[U1-3] Login", "blocked:kind=permission") });
     const amostras = () => (guardado(j!)["u0.titulos"] ?? []) as { estado: string; agente: string }[];
     await expect.poll(amostras, { timeout: 15_000 }).toContainEqual(expect.objectContaining({ estado: "blocked", agente: "[U1-1] Carrinho" }));
     await expect.poll(amostras, { timeout: 15_000 }).toContainEqual(expect.objectContaining({ estado: "done", agente: "[U1-2] Frete" }));
-    await expect.poll(() => (guardado(j!)["agentshift.fila"]?.itens ?? []).map((i: { tipo: string }) => i.tipo).sort(), { timeout: 10_000 })
+    await expect.poll(() => (guardado(j!)["jsmd-herdr.fila"]?.itens ?? []).map((i: { tipo: string }) => i.tipo).sort(), { timeout: 10_000 })
       .toEqual(["bloqueio", "bloqueio", "pronto"]);
     const dir = process.env.AS_CAPTURAS || j.casa;
     mkdirSync(dir, { recursive: true });
     expect(await j.captura(join(dir, "u1-notificacoes.png"))).toBe(join(dir, "u1-notificacoes.png"));
     expect((await j.status()).errors).toEqual([]);
     // o espaço recolhido continua recolhido depois de a barra desenhar com agente dentro dele
-    expect(guardado(j)["agentshift.pastas"].espacosDobrados).toEqual([chaveDoEspaco({ folder: b, machine: null })]);
+    expect(guardado(j)["jsmd-herdr.pastas"].espacosDobrados).toEqual([chaveDoEspaco({ folder: b, machine: null })]);
   } finally {
     await j?.fechar();
     await nucleo?.parar();

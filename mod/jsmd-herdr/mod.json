@@ -1,0 +1,120 @@
+{
+  "place": "none",
+  "title": "jsmd-herdr",
+  "palette": [
+    {
+      "title": "jsmd-herdr: configurações",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.config",
+      "words": "preferences settings configurações opções tema layout pastas teclas atalhos painel editor externo"
+    },
+    {
+      "title": "jsmd-herdr: visão geral",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.geral",
+      "words": "overview geral visão todos agentes espaços resumo"
+    },
+    {
+      "title": "jsmd-herdr: novo espaço",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.novo-espaco",
+      "words": "new space novo espaço workspace projeto"
+    },
+    {
+      "title": "jsmd-herdr: todas as pastas",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.todas",
+      "words": "all folders todas pastas escopo tudo"
+    },
+    {
+      "title": "jsmd-herdr: próxima pasta (escopo)",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.escopo-seguinte",
+      "words": "next scope folder próximo escopo pasta"
+    },
+    {
+      "title": "jsmd-herdr: mostrar ou esconder o painel",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.painel",
+      "words": "panel sidebar toggle painel direita esconder mostrar"
+    },
+    {
+      "title": "jsmd-herdr: precisa de você",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.precisa",
+      "words": "needs attention blocked fila precisa bloqueado pronto"
+    },
+    {
+      "title": "jsmd-herdr: voltar",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.voltar",
+      "words": "back previous history voltar terminal anterior"
+    },
+    {
+      "title": "jsmd-herdr: avançar",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.avancar",
+      "words": "forward next history avançar terminal seguinte"
+    },
+    {
+      "title": "jsmd-herdr: trocar de agente (o mais recente)",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.trocar",
+      "words": "switch recent trocar agente recente anterior ctrl-tab"
+    },
+    {
+      "title": "jsmd-herdr: nova pasta",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.nova-pasta",
+      "words": "new folder group nova pasta grupo escopo criar"
+    },
+    {
+      "title": "jsmd-herdr: janela Git",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.janela:git",
+      "words": "window painel panel git diff commit alterações"
+    },
+    {
+      "title": "jsmd-herdr: janela Branches",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.janela:branches",
+      "words": "window painel panel branches ramos"
+    },
+    {
+      "title": "jsmd-herdr: janela Worktrees",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.janela:worktrees",
+      "words": "window painel panel worktrees árvores de trabalho"
+    },
+    {
+      "title": "jsmd-herdr: janela Arquivos",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.janela:arquivos",
+      "words": "window painel panel files arquivos árvore"
+    },
+    {
+      "title": "jsmd-herdr: janela Agentes",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.janela:contas",
+      "words": "window painel panel usage accounts agentes agents contas uso limite cota"
+    },
+    {
+      "title": "jsmd-herdr: Tickets",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.janela:entrada",
+      "words": "window painel panel inbox tickets entrada captura bandeja"
+    },
+    {
+      "title": "jsmd-herdr: Épicos",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.janela:epicos",
+      "words": "window painel panel epics epicos quadro"
+    },
+    {
+      "title": "jsmd-herdr: captura rápida",
+      "group": "jsmd-herdr",
+      "command": "jsmd-herdr.topo.capturar",
+      "words": "capture capturar captura rapida inbox entrada ideia"
+    }
+  ]
+}

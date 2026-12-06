@@ -8,12 +8,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FONTE, desinstalar, instalar, instalarPlugins, listarPlugins, pluginsDaFonte, pluginsUsados, removerPlugins } from "../instalar.ts";
-import { gerarIndice } from "../mod/agentshift/lib/plugins.js";
+import { FONTE, desinstalar, instalar, instalarPlugins, listarPlugins, migrarNomeAntigo, pluginsDaFonte, pluginsUsados, removerPlugins } from "../instalar.ts";
+import { gerarIndice } from "../mod/jsmd-herdr/lib/plugins.js";
 
 const RAIZ = process.env.XDG_RUNTIME_DIR || tmpdir();
-const REGISTRO_P = "data/agentshift-mod/plugins.json";
-const INDICE = "mods/agentshift/plugins/indice.js";
+const REGISTRO_P = "data/jsmd-herdr-mod/plugins.json";
+const INDICE = "mods/jsmd-herdr/plugins/indice.js";
 const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 
 let apagar: string[] = [];
@@ -44,17 +44,17 @@ const manifesto = (id: string, extra: Record<string, unknown> = {}) =>
 /** Uma fonte pequena, num repositório git: o núcleo, o índice vazio e dois plugins. */
 function fonteComPlugins(): string {
   const f = pasta("fonte");
-  escrever(f, "mod/agentshift/main.js", "main v1");
-  escrever(f, "mod/agentshift/lib/util.js", "util v1");
-  escrever(f, "mod/agentshift/lib/registro.js", "import '../plugins/indice.js';");
-  escrever(f, "mod/agentshift/plugins/alfa/plugin.json", manifesto("alfa", { delegate: true }));
-  escrever(f, "mod/agentshift/plugins/alfa/plugin.js", "export default { id: 'alfa' };\n");
-  escrever(f, "mod/agentshift/plugins/alfa/uso.js", "export const x = 1;\n");
-  escrever(f, "mod/agentshift/plugins/beta/plugin.json", manifesto("beta", { provedores: [], programas: ["beta"] }));
-  escrever(f, "mod/agentshift/plugins/beta/plugin.js", "export default { id: 'beta' };\n");
-  escrever(f, "mod/agentshift/plugins/esperas/plugin.json", manifesto("esperas", { provedores: [] }));
-  escrever(f, "mod/agentshift/plugins/esperas/plugin.js", "export default { id: 'esperas' };\n");
-  escrever(f, "layouts/agentshift-mod.json", '{"layout":1}');
+  escrever(f, "mod/jsmd-herdr/main.js", "main v1");
+  escrever(f, "mod/jsmd-herdr/lib/util.js", "util v1");
+  escrever(f, "mod/jsmd-herdr/lib/registro.js", "import '../plugins/indice.js';");
+  escrever(f, "mod/jsmd-herdr/plugins/alfa/plugin.json", manifesto("alfa", { delegate: true }));
+  escrever(f, "mod/jsmd-herdr/plugins/alfa/plugin.js", "export default { id: 'alfa' };\n");
+  escrever(f, "mod/jsmd-herdr/plugins/alfa/uso.js", "export const x = 1;\n");
+  escrever(f, "mod/jsmd-herdr/plugins/beta/plugin.json", manifesto("beta", { provedores: [], programas: ["beta"] }));
+  escrever(f, "mod/jsmd-herdr/plugins/beta/plugin.js", "export default { id: 'beta' };\n");
+  escrever(f, "mod/jsmd-herdr/plugins/esperas/plugin.json", manifesto("esperas", { provedores: [] }));
+  escrever(f, "mod/jsmd-herdr/plugins/esperas/plugin.js", "export default { id: 'esperas' };\n");
+  escrever(f, "layouts/jsmd-herdr-mod.json", '{"layout":1}');
   git(f, "init", "-q");
   git(f, "add", "-A");
   git(f, "commit", "-qm", "fonte");
@@ -74,7 +74,7 @@ afterEach(() => {
 describe("o núcleo sem os plugins", () => {
   it("instalar o mod não copia plugins/<id>/ e gera o índice vazio; o registro grava o caminho e o commit da cópia (D84)", () => {
     const r = instalar({ casa, fonte });
-    expect(arvore(join(casa, "mods/agentshift"))).toEqual(["lib/registro.js", "lib/util.js", "main.js", "plugins/indice.js"]);
+    expect(arvore(join(casa, "mods/jsmd-herdr"))).toEqual(["lib/registro.js", "lib/util.js", "main.js", "plugins/indice.js"]);
     expect(ler(casa, INDICE)).toBe(gerarIndice([]));
     expect(r.instalados.some((f) => f.includes("/plugins/"))).toBe(false);
     expect(r.plugins).toEqual({ instalados: [], atualizados: [], preservados: [], removidos: [], indice: "gravado" });
@@ -83,11 +83,11 @@ describe("o núcleo sem os plugins", () => {
     expect(reg.plugins).toEqual({});
     expect(reg.arquivos).toEqual({ [INDICE]: { dono: ":indice", hash: sha(gerarIndice([])) } });
     // o instalado.json do núcleo não fala de plugins
-    expect(Object.keys(JSON.parse(ler(casa, "data/agentshift-mod/instalado.json")).arquivos).some((k) => k.includes("/plugins/"))).toBe(false);
+    expect(Object.keys(JSON.parse(ler(casa, "data/jsmd-herdr-mod/instalado.json")).arquivos).some((k) => k.includes("/plugins/"))).toBe(false);
   });
 
   it("a cópia com mudança fora do commit fica marcada como alterada; fora do git, commit null", () => {
-    escrever(fonte, "mod/agentshift/main.js", "main v2");
+    escrever(fonte, "mod/jsmd-herdr/main.js", "main v2");
     instalar({ casa, fonte });
     expect(JSON.parse(ler(casa, REGISTRO_P)).origem).toMatchObject({ commit: git(fonte, "rev-parse", "HEAD"), alterada: true });
     rmSync(join(fonte, ".git"), { recursive: true });
@@ -103,14 +103,14 @@ describe("instalar e remover plugin", () => {
     const r = instalarPlugins({ casa, nomes: ["alfa"], fonte });
     expect(r).toEqual({
       // o plugin.js por último: ele importa os outros
-      instalados: ["mods/agentshift/plugins/alfa/plugin.json", "mods/agentshift/plugins/alfa/uso.js", "mods/agentshift/plugins/alfa/plugin.js"],
+      instalados: ["mods/jsmd-herdr/plugins/alfa/plugin.json", "mods/jsmd-herdr/plugins/alfa/uso.js", "mods/jsmd-herdr/plugins/alfa/plugin.js"],
       atualizados: [], preservados: [], removidos: [], indice: "gravado",
     });
     expect(ler(casa, INDICE)).toBe(gerarIndice(["alfa"]));
     expect(ler(casa, INDICE)).toContain('import p_alfa from "./alfa/plugin.js";');
     const reg = JSON.parse(ler(casa, REGISTRO_P));
     expect(reg.plugins.alfa).toMatchObject({ nome: "ALFA", forma: "embutido", origem: { tipo: "local", caminho: fonte, commit: git(fonte, "rev-parse", "HEAD") } });
-    expect(reg.arquivos["mods/agentshift/plugins/alfa/uso.js"]).toEqual({ dono: "alfa", hash: sha("export const x = 1;\n") });
+    expect(reg.arquivos["mods/jsmd-herdr/plugins/alfa/uso.js"]).toEqual({ dono: "alfa", hash: sha("export const x = 1;\n") });
     expect(reg.arquivos[INDICE]).toEqual({ dono: ":indice", hash: sha(gerarIndice(["alfa"])) });
   });
 
@@ -119,14 +119,14 @@ describe("instalar e remover plugin", () => {
     const antes = foto(casa);
     instalarPlugins({ casa, nomes: ["alfa", "beta"], fonte });
     expect(Object.keys(foto(casa)).filter((f) => !(f in antes)).sort()).toEqual([
-      "mods/agentshift/plugins/alfa/plugin.js", "mods/agentshift/plugins/alfa/plugin.json", "mods/agentshift/plugins/alfa/uso.js",
-      "mods/agentshift/plugins/beta/plugin.js", "mods/agentshift/plugins/beta/plugin.json",
+      "mods/jsmd-herdr/plugins/alfa/plugin.js", "mods/jsmd-herdr/plugins/alfa/plugin.json", "mods/jsmd-herdr/plugins/alfa/uso.js",
+      "mods/jsmd-herdr/plugins/beta/plugin.js", "mods/jsmd-herdr/plugins/beta/plugin.json",
     ]);
     const r = removerPlugins({ casa, nomes: ["alfa", "beta"] });
     expect(r.removidos).toHaveLength(5);
     expect(r.indice).toBe("gravado");
     expect(foto(casa)).toEqual(antes);
-    expect(existsSync(join(casa, "mods/agentshift/plugins/alfa"))).toBe(false);
+    expect(existsSync(join(casa, "mods/jsmd-herdr/plugins/alfa"))).toBe(false);
   });
 
   it("remover um só deixa o outro e o índice só com ele", () => {
@@ -134,7 +134,7 @@ describe("instalar e remover plugin", () => {
     instalarPlugins({ casa, nomes: ["alfa", "beta"], fonte });
     removerPlugins({ casa, nomes: ["alfa"] });
     expect(ler(casa, INDICE)).toBe(gerarIndice(["beta"]));
-    expect(arvore(join(casa, "mods/agentshift/plugins"))).toEqual(["beta/plugin.js", "beta/plugin.json", "indice.js"]);
+    expect(arvore(join(casa, "mods/jsmd-herdr/plugins"))).toEqual(["beta/plugin.js", "beta/plugin.json", "indice.js"]);
   });
 
   it("nome que a fonte não tem ou plugin não instalado: recusa com o motivo, sem gravar nada", () => {
@@ -150,22 +150,22 @@ describe("instalar e remover plugin", () => {
   it("arquivo do plugin editado fica: ao atualizar (sem forcar) e ao remover, sem sair do disco", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, nomes: ["alfa"], fonte });
-    escrever(casa, "mods/agentshift/plugins/alfa/uso.js", "minha edição");
-    escrever(fonte, "mod/agentshift/plugins/alfa/uso.js", "v2");
-    expect(instalarPlugins({ casa, nomes: ["alfa"], fonte }).preservados).toEqual(["mods/agentshift/plugins/alfa/uso.js"]);
-    expect(ler(casa, "mods/agentshift/plugins/alfa/uso.js")).toBe("minha edição");
+    escrever(casa, "mods/jsmd-herdr/plugins/alfa/uso.js", "minha edição");
+    escrever(fonte, "mod/jsmd-herdr/plugins/alfa/uso.js", "v2");
+    expect(instalarPlugins({ casa, nomes: ["alfa"], fonte }).preservados).toEqual(["mods/jsmd-herdr/plugins/alfa/uso.js"]);
+    expect(ler(casa, "mods/jsmd-herdr/plugins/alfa/uso.js")).toBe("minha edição");
     const r = removerPlugins({ casa, nomes: ["alfa"] });
-    expect(r.preservados).toEqual(["mods/agentshift/plugins/alfa/uso.js"]);
-    expect(ler(casa, "mods/agentshift/plugins/alfa/uso.js")).toBe("minha edição");
+    expect(r.preservados).toEqual(["mods/jsmd-herdr/plugins/alfa/uso.js"]);
+    expect(ler(casa, "mods/jsmd-herdr/plugins/alfa/uso.js")).toBe("minha edição");
     expect(ler(casa, INDICE)).toBe(gerarIndice([]));
   });
 
   it("o que sai da fonte do plugin sai da casa (intacto) ao atualizar", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, nomes: ["alfa"], fonte });
-    rmSync(join(fonte, "mod/agentshift/plugins/alfa/uso.js"));
-    expect(instalarPlugins({ casa, nomes: ["alfa"], fonte }).removidos).toEqual(["mods/agentshift/plugins/alfa/uso.js"]);
-    expect(JSON.parse(ler(casa, REGISTRO_P)).arquivos["mods/agentshift/plugins/alfa/uso.js"]).toBeUndefined();
+    rmSync(join(fonte, "mod/jsmd-herdr/plugins/alfa/uso.js"));
+    expect(instalarPlugins({ casa, nomes: ["alfa"], fonte }).removidos).toEqual(["mods/jsmd-herdr/plugins/alfa/uso.js"]);
+    expect(JSON.parse(ler(casa, REGISTRO_P)).arquivos["mods/jsmd-herdr/plugins/alfa/uso.js"]).toBeUndefined();
   });
 
   it("listar: o que a fonte oferece (com os arquivos) e o que está instalado", () => {
@@ -173,7 +173,7 @@ describe("instalar e remover plugin", () => {
     instalarPlugins({ casa, nomes: ["beta"], fonte });
     const l = listarPlugins({ casa, fonte, listaPermitida: [] });
     expect(l.disponiveis.map((p) => [p.id, p.instalado])).toEqual([["alfa", false], ["beta", true], ["esperas", false]]);
-    expect(l.disponiveis[0].arquivos).toContain("mods/agentshift/plugins/alfa/uso.js");
+    expect(l.disponiveis[0].arquivos).toContain("mods/jsmd-herdr/plugins/alfa/uso.js");
     expect(l.instalados.map((p) => p.id)).toEqual(["beta"]);
     expect(l.origem.commit).toBe(git(fonte, "rev-parse", "HEAD"));
   });
@@ -183,15 +183,15 @@ describe("correções da revisão", () => {
   it("1: pasta de um plugin apagada à mão + --plugins outro: o índice não importa o que falta, e o resumo avisa", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, nomes: ["alfa"], fonte });
-    rmSync(join(casa, "mods/agentshift/plugins/alfa"), { recursive: true });
+    rmSync(join(casa, "mods/jsmd-herdr/plugins/alfa"), { recursive: true });
     const r = instalarPlugins({ casa, nomes: ["beta"], fonte });
     expect(ler(casa, INDICE)).toBe(gerarIndice(["beta"]));
     expect(r.foraDoIndice).toEqual(["alfa"]);
   });
 
   it("3: um plugin chamado indice não apaga o índice ao ser removido nem ao ser atualizado", () => {
-    escrever(fonte, "mod/agentshift/plugins/indice/plugin.json", manifesto("indice"));
-    escrever(fonte, "mod/agentshift/plugins/indice/plugin.js", "export default { id: 'indice' };\n");
+    escrever(fonte, "mod/jsmd-herdr/plugins/indice/plugin.json", manifesto("indice"));
+    escrever(fonte, "mod/jsmd-herdr/plugins/indice/plugin.js", "export default { id: 'indice' };\n");
     instalar({ casa, fonte });
     instalarPlugins({ casa, nomes: ["indice", "alfa"], fonte });
     instalarPlugins({ casa, nomes: ["indice"], fonte });
@@ -223,9 +223,9 @@ describe("correções da revisão", () => {
     reg.arquivos[INDICE].hash = sha(gerarIndice([]));
     escrever(casa, REGISTRO_P, JSON.stringify(reg));
     expect(removerPlugins({ casa, nomes: ["alfa"] }).removidos).toHaveLength(3);
-    expect(existsSync(join(casa, "mods/agentshift/plugins/alfa"))).toBe(false);
+    expect(existsSync(join(casa, "mods/jsmd-herdr/plugins/alfa"))).toBe(false);
     const r = instalar({ casa, fonte });
-    expect(r.plugins.removidos.sort()).toEqual(["mods/agentshift/plugins/beta/plugin.js", "mods/agentshift/plugins/beta/plugin.json"]);
+    expect(r.plugins.removidos.sort()).toEqual(["mods/jsmd-herdr/plugins/beta/plugin.js", "mods/jsmd-herdr/plugins/beta/plugin.json"]);
     expect(Object.values(JSON.parse(ler(casa, REGISTRO_P)).arquivos).map((a: any) => a.dono)).toEqual([":indice"]);
   });
 
@@ -239,16 +239,16 @@ describe("correções da revisão", () => {
     expect(() => removerPlugins({ casa, nomes: ["beta"] })).toThrow(/índice/);
     expect(foto(casa)).toEqual(antes);
     removerPlugins({ casa, nomes: ["beta"], forcar: true });
-    expect(existsSync(join(casa, "mods/agentshift/plugins/beta"))).toBe(false);
+    expect(existsSync(join(casa, "mods/jsmd-herdr/plugins/beta"))).toBe(false);
     expect(ler(casa, INDICE)).not.toContain("./beta/plugin.js");
   });
 
   it("6: casa com o núcleo antigo (sem lib/registro.js): --plugins recusa e manda reinstalar o mod antes; a migração segue valendo", () => {
-    escrever(casa, "mods/agentshift/main.js", "main v0");
-    escrever(casa, "data/agentshift-mod/instalado.json", JSON.stringify({ versao: 1, arquivos: { "mods/agentshift/main.js": sha("main v0") } }));
+    escrever(casa, "mods/jsmd-herdr/main.js", "main v0");
+    escrever(casa, "data/jsmd-herdr-mod/instalado.json", JSON.stringify({ versao: 1, arquivos: { "mods/jsmd-herdr/main.js": sha("main v0") } }));
     expect(() => instalarPlugins({ casa, nomes: ["alfa"], fonte })).toThrow(/reinstale o mod/);
     expect(existsSync(join(casa, REGISTRO_P))).toBe(false);
-    escrever(fonte, "mod/agentshift/lib/registro.js", "registro");
+    escrever(fonte, "mod/jsmd-herdr/lib/registro.js", "registro");
     expect(instalar({ casa, fonte }).plugins.migrados).toEqual(["alfa", "esperas"]);
   });
 });
@@ -257,20 +257,20 @@ describe("reinstalar o mod preserva plugins/", () => {
   it("os plugins instalados ficam (e seguem a fonte), o índice continua com eles; um arquivo editado fica", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, nomes: ["alfa"], fonte });
-    escrever(casa, "mods/agentshift/plugins/alfa/plugin.json", "editado");
-    escrever(fonte, "mod/agentshift/main.js", "main v2");
-    escrever(fonte, "mod/agentshift/plugins/alfa/plugin.js", "export default { id: 'alfa', v: 2 };\n");
+    escrever(casa, "mods/jsmd-herdr/plugins/alfa/plugin.json", "editado");
+    escrever(fonte, "mod/jsmd-herdr/main.js", "main v2");
+    escrever(fonte, "mod/jsmd-herdr/plugins/alfa/plugin.js", "export default { id: 'alfa', v: 2 };\n");
     const r = instalar({ casa, fonte });
-    expect(r.atualizados).toEqual(["mods/agentshift/main.js"]);
-    expect(r.plugins.atualizados).toEqual(["mods/agentshift/plugins/alfa/plugin.js"]);
-    expect(r.plugins.preservados).toEqual(["mods/agentshift/plugins/alfa/plugin.json"]);
+    expect(r.atualizados).toEqual(["mods/jsmd-herdr/main.js"]);
+    expect(r.plugins.atualizados).toEqual(["mods/jsmd-herdr/plugins/alfa/plugin.js"]);
+    expect(r.plugins.preservados).toEqual(["mods/jsmd-herdr/plugins/alfa/plugin.json"]);
     expect(r.plugins.indice).toBe("igual");
-    expect(ler(casa, "mods/agentshift/plugins/alfa/uso.js")).toBe("export const x = 1;\n");
-    expect(ler(casa, "mods/agentshift/plugins/alfa/plugin.json")).toBe("editado");
+    expect(ler(casa, "mods/jsmd-herdr/plugins/alfa/uso.js")).toBe("export const x = 1;\n");
+    expect(ler(casa, "mods/jsmd-herdr/plugins/alfa/plugin.json")).toBe("editado");
     expect(ler(casa, INDICE)).toBe(gerarIndice(["alfa"]));
     // e rodar de novo não mexe em nada
     const r2 = instalar({ casa, fonte });
-    expect(r2.plugins).toEqual({ instalados: [], atualizados: [], preservados: ["mods/agentshift/plugins/alfa/plugin.json"], removidos: [], indice: "igual" });
+    expect(r2.plugins).toEqual({ instalados: [], atualizados: [], preservados: ["mods/jsmd-herdr/plugins/alfa/plugin.json"], removidos: [], indice: "igual" });
   });
 
   it("índice editado à mão fica (aviso); com forcar volta a ser o gerado, com a cópia antiga ao lado", () => {
@@ -279,7 +279,7 @@ describe("reinstalar o mod preserva plugins/", () => {
     expect(instalar({ casa, fonte }).plugins.indice).toBe("preservado");
     expect(instalar({ casa, fonte, forcar: true }).plugins.indice).toBe("gravado");
     expect(ler(casa, INDICE)).toBe(gerarIndice([]));
-    expect(arvore(join(casa, "mods/agentshift/plugins")).some((f) => f.startsWith("indice.js.antes-"))).toBe(true);
+    expect(arvore(join(casa, "mods/jsmd-herdr/plugins")).some((f) => f.startsWith("indice.js.antes-"))).toBe(true);
   });
 
   it("remover com o índice editado à mão: recusa sem tirar nada (o import ficaria pendente); com forcar, remove", () => {
@@ -296,20 +296,20 @@ describe("reinstalar o mod preserva plugins/", () => {
   it("desinstalar o mod tira os plugins (índice primeiro), o registro dos plugins e deixa só o editado", () => {
     instalar({ casa, fonte });
     instalarPlugins({ casa, nomes: ["alfa", "beta"], fonte });
-    escrever(casa, "mods/agentshift/plugins/beta/plugin.js", "editado");
+    escrever(casa, "mods/jsmd-herdr/plugins/beta/plugin.js", "editado");
     const d = desinstalar({ casa });
     expect(d.removidos).toContain(INDICE);
-    expect(d.removidos).toContain("mods/agentshift/plugins/alfa/uso.js");
-    expect(d.ficaram).toEqual(["mods/agentshift/plugins/beta/plugin.js"]);
-    expect(arvore(casa)).toEqual(["mods/agentshift/plugins/beta/plugin.js"]);
+    expect(d.removidos).toContain("mods/jsmd-herdr/plugins/alfa/uso.js");
+    expect(d.ficaram).toEqual(["mods/jsmd-herdr/plugins/beta/plugin.js"]);
+    expect(arvore(casa)).toEqual(["mods/jsmd-herdr/plugins/beta/plugin.js"]);
   });
 });
 
 describe("migração: a casa que já tinha o mod", () => {
   /** Uma casa com o mod de antes dos plugins: instalado.json, sem plugins.json, e o shared.json do herdr-app. */
   function casaAntiga(shared: Record<string, unknown> | null) {
-    escrever(casa, "mods/agentshift/main.js", "main v0");
-    escrever(casa, "data/agentshift-mod/instalado.json", JSON.stringify({ versao: 1, arquivos: { "mods/agentshift/main.js": sha("main v0") } }));
+    escrever(casa, "mods/jsmd-herdr/main.js", "main v0");
+    escrever(casa, "data/jsmd-herdr-mod/instalado.json", JSON.stringify({ versao: 1, arquivos: { "mods/jsmd-herdr/main.js": sha("main v0") } }));
     if (shared) escrever(casa, "shared.json", JSON.stringify(shared));
   }
 
@@ -323,8 +323,8 @@ describe("migração: a casa que já tinha o mod", () => {
   it("provedor escondido fica fora; programa na equipe entra; o shared.json não muda; rodar de novo não migra outra vez", () => {
     const shared = {
       "frame.welcomed": "skipped",
-      "agentshift.contas.config": { migrado: true, itens: { alfa: { visivel: false, quotas: [{ id: "q", nome: "Q", usado: 1, limite: 2 }] } }, personalizados: [] },
-      "agentshift.equipe": { v: 1, pastas: { p1: { provedores: ["claude", "beta"], trabalhadores: [{ programa: "beta", modelo: "m" }] } } },
+      "jsmd-herdr.contas.config": { migrado: true, itens: { alfa: { visivel: false, quotas: [{ id: "q", nome: "Q", usado: 1, limite: 2 }] } }, personalizados: [] },
+      "jsmd-herdr.equipe": { v: 1, pastas: { p1: { provedores: ["claude", "beta"], trabalhadores: [{ programa: "beta", modelo: "m" }] } } },
     };
     casaAntiga(shared);
     const antes = readFileSync(join(casa, "shared.json"));
@@ -353,12 +353,13 @@ describe("a fonte deste repositório", () => {
   it("oferece os plugins locais, inclusive os pets opcionais, cada um com plugin.json e plugin.js; o índice do repositório vem vazio", () => {
     const f = pluginsDaFonte(FONTE);
     expect([...f.keys()]).toEqual(["agy", "codex", "cursor", "deepseek", "editor", "escritorio", "esperas", "fireworks", "grok", "kiro", "pets", "portas"]);
-    for (const [id, p] of f) if (p.manifesto.forma === "embutido") expect([...p.arquivos!.keys()]).toContain(`mods/agentshift/plugins/${id}/plugin.js`);
-    expect(ler(FONTE, "mod/agentshift/plugins/indice.js")).toBe(gerarIndice([]));
+    for (const [id, p] of f) if (p.manifesto.forma === "embutido") expect([...p.arquivos!.keys()]).toContain(`mods/jsmd-herdr/plugins/${id}/plugin.js`);
+    expect(ler(FONTE, "mod/jsmd-herdr/plugins/indice.js")).toBe(gerarIndice([]));
   });
 
   // O mod como estava antes da MP (o pai do primeiro commit com plugins, ou HEAD enquanto a MP não foi commitada). O
   // repositório público começa num commit só, sem esse passado (scripts/publicar.ts): lá, o ensaio é pulado.
+  // O caminho no histórico: antes do renome (D88) o mod se chamava agentshift.
   const ARQ = "mod/agentshift/lib/contas/codex.js";
   let base = spawnSync("git", ["-C", FONTE, "log", "--format=%H", "-1", "--", ARQ], { encoding: "utf8" }).stdout.trim();
   // depois do commit da MP, o último commit que mexe nele é o que o tira: o de antes é o pai
@@ -370,6 +371,7 @@ describe("a fonte deste repositório", () => {
     // instalado pelo instalador de então, como na casa de quem já usa
     execFileSync(process.execPath, [join(antigo, "instalar.ts"), "--casa", casa], { encoding: "utf8" });
     expect(existsSync(join(casa, "mods/agentshift/plugins"))).toBe(false);
+    // o shared com o nome antigo: a casa ainda não subiu o mod com o nome novo
     const shared = {
       "agentshift.contas.config": { migrado: true, ordem: ["codex", "claude"], itens: { grok: { visivel: false }, fireworks: { visivel: false }, cursor: { visivel: false }, deepseek: { arquivo: "~/ds.key" } }, personalizados: [{ id: "openrouter", nome: "OpenRouter" }] },
       "agentshift.equipe": { v: 1, pastas: { p1: { provedores: ["claude", "cursor"], gestor: { programa: "cursor", modelo: "composer-2.5" } } } },
@@ -377,14 +379,16 @@ describe("a fonte deste repositório", () => {
     escrever(casa, "shared.json", JSON.stringify(shared));
     const antes = readFileSync(join(casa, "shared.json"));
 
+    // como o CLI faz antes de instalar: a casa passa ao nome novo
+    migrarNomeAntigo(casa);
     const r = instalar({ casa, fonte: FONTE });
     // grok e fireworks estavam escondidos; o cursor também, mas a equipe usa: entra. Portas e o editor eram do núcleo
     // antes da MP-b: viram plugins já instalados (os arquivos do editor ficam, agora do plugin).
     expect(r.plugins.migrados).toEqual(["agy", "codex", "cursor", "deepseek", "editor", "esperas", "kiro", "portas"]);
     // os leitores que viraram plugin saíram do núcleo da casa
-    expect(r.removidos).toContain("mods/agentshift/lib/contas/codex.js");
-    expect(existsSync(join(casa, "mods/agentshift/plugins/codex/uso.mjs"))).toBe(true);
-    expect(ler(casa, INDICE)).toBe(gerarIndice(["agy", "codex", "cursor", "deepseek", "esperas", "kiro", "portas"], ["agentshift-editor"]));
+    expect(r.removidos).toContain("mods/jsmd-herdr/lib/contas/codex.js");
+    expect(existsSync(join(casa, "mods/jsmd-herdr/plugins/codex/uso.mjs"))).toBe(true);
+    expect(ler(casa, INDICE)).toBe(gerarIndice(["agy", "codex", "cursor", "deepseek", "esperas", "kiro", "portas"], ["jsmd-herdr-editor"]));
     expect(readFileSync(join(casa, "shared.json")).equals(antes)).toBe(true);
 
     const depois = foto(casa);

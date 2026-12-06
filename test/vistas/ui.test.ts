@@ -1,6 +1,6 @@
 // As peças comuns de ui.js: toda peça clicável recusa montar sem dica; a pasta tem uma cara só.
 import { describe, expect, it } from "vitest";
-import { amostraDeCor, blocoDePasta, botao, botaoDeTexto, itemDeMenu, marcaDeEstado, translucida } from "../../mod/agentshift/vistas/ui.js";
+import { amostraDeCor, blocoDePasta, botao, botaoDeTexto, itemDeMenu, marcaDeEstado, translucida } from "../../mod/jsmd-herdr/vistas/ui.js";
 import { estilo, texto, todos } from "../calco/gpui-kit.js";
 import { fx, zerar } from "../calco/herdr.js";
 

@@ -1,5 +1,5 @@
 // Fumaça do mod de verdade: instala numa casa isolada pelo instalador, passa pelo `herdr-app check`, abre a janela
-// no layout `agentshift` (display virtual, core isolado) e confere que os terminais funcionam e que nada deu erro.
+// no layout `jsmd-herdr` (display virtual, core isolado) e confere que os terminais funcionam e que nada deu erro.
 // AS_CAPTURA=<arquivo.png> guarda a captura da janela.
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,15 +32,15 @@ describe.skipIf(!temBancadaDeJanela())("o mod na janela isolada", () => {
   });
 
   it("passa no herdr-app check", async () => {
-    const r = await j.conferirMod(join(j.casa, "mods", "agentshift"));
+    const r = await j.conferirMod(join(j.casa, "mods", "jsmd-herdr"));
     expect(r.stdout + r.stderr).toContain("check passed");
     expect(r.code).toBe(0);
   });
 
-  it("abre no layout agentshift com terminal vivo e sem erro", async () => {
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
+  it("abre no layout jsmd-herdr com terminal vivo e sem erro", async () => {
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
     const criado = JSON.parse(await j.fazer("space.new", { name: "fumaça", folder: temp }));
-    await ate(async () => (await j.status()).layout === "agentshift-mod");
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod");
     const st = await j.status();
     expect(st.errors).toEqual([]);
     expect(st.overlays).toEqual([]);

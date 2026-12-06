@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
-import { abrirMenuNovo } from "../../mod/agentshift/vistas/novo.js";
-import { esquecerNode } from "../../mod/agentshift/lib/node-do-mod.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
+import { abrirMenuNovo } from "../../mod/jsmd-herdr/vistas/novo.js";
+import { esquecerNode } from "../../mod/jsmd-herdr/lib/node-do-mod.js";
 import { achar, clicar, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { contagem, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -9,7 +9,7 @@ import { espaco } from "./cena.ts";
 
 const ESPACO: any = { id: "s1", folder: "/w/loja", machine: null };
 const PROPS: any = { view: "novo", overlay: "ov9", espaco: ESPACO };
-const SCRIPT = "/casa/.config/herdr-app/mods/agentshift/scripts/sessoes.mjs";
+const SCRIPT = "/casa/.config/herdr-app/mods/jsmd-herdr/scripts/sessoes.mjs";
 const agente = (key: string, name: string, extra = {}) => ({ key, name, icon: `icons/${key}.svg`, tint: false, tile: null, color: null, shell: false, agent: true, run: [key], installed: true, ...extra });
 const sessoes = (extra = {}) => JSON.stringify({
   claude: [{ id: "c-1", titulo: "Corrigir o login", quando: Date.now() - 5 * 60_000 }, { id: "c-0", titulo: "Antiga", quando: Date.now() - 3 * 86400_000 }],
@@ -23,7 +23,7 @@ const tecla = (m: any, key: string, modifiers = {}) => {
   return parou;
 };
 const abrir = async (props = PROPS) => {
-  const m = montar(AgentShift, { props });
+  const m = montar(JsmdHerdr, { props });
   await m.assentar();
   return m;
 };
@@ -44,7 +44,7 @@ beforeEach(() => {
 describe("abrirMenuNovo", () => {
   it("abre o popup 340x520 da vista novo com o espaço", () => {
     abrirMenuNovo({ id: "s1", folder: "/w/loja", machine: null, extra: 1 } as any);
-    expect(fx.overlays).toEqual([{ mod: "agentshift", kind: "popup", width: 340, height: 520, props: { view: "novo", espaco: ESPACO } }]);
+    expect(fx.overlays).toEqual([{ mod: "jsmd-herdr", kind: "popup", width: 340, height: 520, props: { view: "novo", espaco: ESPACO } }]);
   });
 });
 
@@ -114,7 +114,7 @@ describe("menu", () => {
     let m = await abrir();
     expect(texto(nos(m))).toContain("Nenhum agente instalado");
     zerar();
-    const t = montar(AgentShift, { props: PROPS });
+    const t = montar(JsmdHerdr, { props: PROPS });
     expect(texto(t.render())).toContain("Verificando agentes");
     await t.assentar();
   });
@@ -222,7 +222,7 @@ describe("retomar sessão", () => {
   });
 
   it("usa o Node que o instalador gravou (o app não herda o PATH do nvm)", async () => {
-    fx.arquivos["/casa/.config/herdr-app/data/agentshift-mod/node"] = "/casa/.nvm/versions/node/v22/bin/node\n";
+    fx.arquivos["/casa/.config/herdr-app/data/jsmd-herdr-mod/node"] = "/casa/.nvm/versions/node/v22/bin/node\n";
     const nvm = "/casa/.nvm/versions/node/v22/bin/node";
     fx.responder = (cmd: string, args: string[]) => (cmd === nvm && args[0] === SCRIPT ? { code: 0, stdout: sessoes(), stderr: "" } : { code: 127, stdout: "", stderr: "" });
     const m = await abrir();
@@ -275,7 +275,7 @@ describe("retomar sessão", () => {
 describe("em verificação do app", () => {
   it("não lê agentes nem roda o script", async () => {
     fx.checando = true;
-    const m = montar(AgentShift, { props: PROPS });
+    const m = montar(JsmdHerdr, { props: PROPS });
     await m.assentar();
     expect(contagem("exec")).toBe(0);
     expect(texto(m.render())).toContain("Terminal aqui");

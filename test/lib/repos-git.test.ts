@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { argsRaiz, argsRevParse, lerRaiz, lerRevParse } from "../../mod/agentshift/lib/repos.js";
+import { argsRaiz, argsRevParse, lerRaiz, lerRevParse } from "../../mod/jsmd-herdr/lib/repos.js";
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], {

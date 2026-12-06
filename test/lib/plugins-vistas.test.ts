@@ -2,7 +2,7 @@
 // de extensão da barra; os mods à parte no índice; e o layout instalado gerado a partir do layout base mais os blocos
 // dos plugins (o herdr mostra erro num bloco de mod ausente e mexe sozinho no `link_handlers`: pesquisa 6.15).
 import { describe, expect, it } from "vitest";
-import { canonicoDoLayout, gerarIndice, montarLayout, montarRegistro, validarBotoesDoPlugin, validarLayoutDoPlugin } from "../../mod/agentshift/lib/plugins.js";
+import { canonicoDoLayout, gerarIndice, montarLayout, montarRegistro, validarBotoesDoPlugin, validarLayoutDoPlugin } from "../../mod/jsmd-herdr/lib/plugins.js";
 
 class VistaX {
   render() {
@@ -11,13 +11,13 @@ class VistaX {
 }
 
 const BASE = {
-  id: "root", type: "row", toast: "agentshift",
+  id: "root", type: "row", toast: "jsmd-herdr",
   children: [
     { id: "centro", type: "stack", active: "main", children: [{ id: "main", type: "block" }, { id: "geral", type: "block" }] },
-    { id: "janelas", type: "stack", active: "git", children: [{ id: "git", type: "block", content: { mod: "agentshift", props: { view: "git" } } }] },
+    { id: "janelas", type: "stack", active: "git", children: [{ id: "git", type: "block", content: { mod: "jsmd-herdr", props: { view: "git" } } }] },
   ],
 };
-const bloco = (id: string, mod = "agentshift", view = id) => ({ id, type: "block", content: { mod, props: { view } } });
+const bloco = (id: string, mod = "jsmd-herdr", view = id) => ({ id, type: "block", content: { mod, props: { view } } });
 
 describe("montarRegistro: vistas, janelas e barra", () => {
   it("um plugin com tela contribui a vista, a janela do painel (com tecla e posição) e os ganchos da barra", () => {
@@ -53,15 +53,15 @@ describe("montarRegistro: vistas, janelas e barra", () => {
     expect(r.erros.join("\n")).toMatch(/b: vista ok repetida/);
   });
 
-  it("os mods à parte instalados vêm do índice (só nomes válidos, sem o próprio agentshift)", () => {
-    expect(montarRegistro([], { mods: ["agentshift-editor", "agentshift", "X", "skillshare-mod"] }).mods).toEqual(["agentshift-editor", "skillshare-mod"]);
+  it("os mods à parte instalados vêm do índice (só nomes válidos, sem o próprio jsmd-herdr)", () => {
+    expect(montarRegistro([], { mods: ["jsmd-herdr-editor", "jsmd-herdr", "X", "skillshare-mod"] }).mods).toEqual(["jsmd-herdr-editor", "skillshare-mod"]);
   });
 });
 
 describe("as vistas do núcleo", () => {
   it("VISTAS_DO_NUCLEO é a lista de main.js (um plugin não toma esses nomes), e a vista do plugin entra pelo registro", async () => {
-    const { VISTAS, vistasInstaladas } = await import("../../mod/agentshift/main.js");
-    const { VISTAS_DO_NUCLEO } = await import("../../mod/agentshift/lib/plugins.js");
+    const { VISTAS, vistasInstaladas } = await import("../../mod/jsmd-herdr/main.js");
+    const { VISTAS_DO_NUCLEO } = await import("../../mod/jsmd-herdr/lib/plugins.js");
     expect([...Object.keys(VISTAS), "desconhecida"].sort()).toEqual([...VISTAS_DO_NUCLEO].sort());
     expect(Object.keys(vistasInstaladas())).toContain("portas");
     expect(Object.keys(VISTAS)).not.toContain("portas");
@@ -70,10 +70,10 @@ describe("as vistas do núcleo", () => {
 
 describe("gerarIndice com os mods à parte", () => {
   it("exporta PLUGINS (imports estáticos) e MODS (os nomes dos mods à parte instalados)", () => {
-    const t = gerarIndice(["portas"], ["agentshift-editor"]);
+    const t = gerarIndice(["portas"], ["jsmd-herdr-editor"]);
     expect(t).toContain('import p_portas from "./portas/plugin.js";');
     expect(t).toContain("export const PLUGINS = [p_portas];");
-    expect(t).toContain('export const MODS = ["agentshift-editor"];');
+    expect(t).toContain('export const MODS = ["jsmd-herdr-editor"];');
     expect(gerarIndice([])).toContain("export const MODS = [];");
   });
 });
@@ -88,21 +88,21 @@ describe("montarLayout", () => {
   it("soma os blocos de cada plugin na pilha dele e os link_handlers, sem mexer no base", () => {
     const l = montarLayout(BASE, [
       { id: "portas", layout: { janelas: [bloco("portas")] } },
-      { id: "editor", layout: { link_handlers: ["agentshift-editor"] } },
-      { id: "escritorio", layout: { centro: [bloco("escritorio", "agentshift-escritorio", "sala")] } },
+      { id: "editor", layout: { link_handlers: ["jsmd-herdr-editor"] } },
+      { id: "escritorio", layout: { centro: [bloco("escritorio", "jsmd-herdr-escritorio", "sala")] } },
     ]);
     expect(l.children[1].children.map((c: any) => c.id)).toEqual(["git", "portas"]);
     expect(l.children[0].children.map((c: any) => c.id)).toEqual(["main", "geral", "escritorio"]);
-    expect(l.link_handlers).toEqual(["agentshift-editor"]);
+    expect(l.link_handlers).toEqual(["jsmd-herdr-editor"]);
     expect(BASE.children[1].children).toHaveLength(1);
   });
 
   it("link_handlers de fora (que o herdr ou a pessoa puseram) ficam, depois dos nossos; os de plugin fora saem", () => {
-    const l = montarLayout(BASE, [{ id: "editor", layout: { link_handlers: ["agentshift-editor"] } }], {
-      linksAtuais: ["outro-mod", "agentshift-editor", "skillshare-mod"], linksDosPlugins: ["agentshift-editor", "skillshare-mod"],
+    const l = montarLayout(BASE, [{ id: "editor", layout: { link_handlers: ["jsmd-herdr-editor"] } }], {
+      linksAtuais: ["outro-mod", "jsmd-herdr-editor", "skillshare-mod"], linksDosPlugins: ["jsmd-herdr-editor", "skillshare-mod"],
     });
-    expect(l.link_handlers).toEqual(["agentshift-editor", "outro-mod"]);
-    expect(montarLayout(BASE, [], { linksAtuais: ["agentshift-editor"], linksDosPlugins: ["agentshift-editor"] }).link_handlers).toBeUndefined();
+    expect(l.link_handlers).toEqual(["jsmd-herdr-editor", "outro-mod"]);
+    expect(montarLayout(BASE, [], { linksAtuais: ["jsmd-herdr-editor"], linksDosPlugins: ["jsmd-herdr-editor"] }).link_handlers).toBeUndefined();
   });
 });
 
@@ -112,7 +112,7 @@ describe("montarLayout: os encaixes de um mod à parte com painel próprio (M5, 
     id: "root", type: "row", titlebar: "none",
     children: [
       { id: "work", type: "column", children: [
-        { id: "topo", type: "block", size: { px: 44 }, window_drag: true, content: { mod: "agentshift", props: { view: "topo" } } },
+        { id: "topo", type: "block", size: { px: 44 }, window_drag: true, content: { mod: "jsmd-herdr", props: { view: "topo" } } },
         { id: "work-body", type: "row", children: [
           { id: "centro", type: "stack", active: "main", children: [{ id: "main", type: "block" }] },
           { id: "painel", type: "column", size: { px: 380 }, children: [{ id: "janelas", type: "stack", children: [bloco("git")] }] },
@@ -144,9 +144,9 @@ describe("montarLayout: os encaixes de um mod à parte com painel próprio (M5, 
     expect(validarLayoutDoPlugin({ lado: [COLUNA] }, { mod: "ss", ids })).toEqual([]);
     expect(validarLayoutDoPlugin({ topo: [TOGGLE] }, { mod: "ss", ids }).join("\n")).toMatch(/layout\.topo: pilha desconhecida/);
     const erros = validarLayoutDoPlugin({
-      lado: [{ ...COLUNA, children: [{ id: "intruso", type: "block", content: { mod: "agentshift" } }] }, { ...COLUNA, id: "ss-panel-2", children: [{ id: "git", type: "block", content: { mod: "ss" } }] }],
+      lado: [{ ...COLUNA, children: [{ id: "intruso", type: "block", content: { mod: "jsmd-herdr" } }] }, { ...COLUNA, id: "ss-panel-2", children: [{ id: "git", type: "block", content: { mod: "ss" } }] }],
     }, { mod: "ss", ids }).join("\n");
-    expect(erros).toMatch(/intruso.*agentshift/);
+    expect(erros).toMatch(/intruso.*jsmd-herdr/);
     expect(erros).toMatch(/git.*já existe/);
   });
 });
@@ -161,7 +161,7 @@ describe("o botão de um mod à parte nas ferramentas do topo (botoes, ajustes d
     expect(validarBotoesDoPlugin({ forma: "mod", mod: "x" })).toEqual([]);
     const erros = (botoes: any, extra: any = {}) => validarBotoesDoPlugin(m({ botoes, ...extra })).join("\n");
     expect(erros([{ ...BOTAO, coluna: "painel" }])).toMatch(/coluna/);
-    expect(erros([{ ...BOTAO, icone: "../agentshift/icones/gear.svg" }])).toMatch(/ícone/);
+    expect(erros([{ ...BOTAO, icone: "../jsmd-herdr/icones/gear.svg" }])).toMatch(/ícone/);
     expect(erros([{ ...BOTAO, icone: "/etc/x.svg" }])).toMatch(/ícone/);
     expect(erros([{ ...BOTAO, icone: "mark.png" }])).toMatch(/ícone/);
     expect(erros([{ ...BOTAO, dica: "" }])).toMatch(/dica/);
@@ -176,7 +176,7 @@ describe("o botão de um mod à parte nas ferramentas do topo (botoes, ajustes d
     expect(gerarIndice([], ["ss"], [b])).toContain(`export const BOTOES = ${JSON.stringify([b])};`);
     const r = montarRegistro([], {
       mods: ["ss"],
-      botoes: [b, { ...b, mod: "outro" }, { ...b, icone: "mods/outro/mark.svg" }, { ...b, icone: "mods/ss/../agentshift/x.svg" }, { ...b, coluna: "X" }, null, { ...b, dica: 3 }],
+      botoes: [b, { ...b, mod: "outro" }, { ...b, icone: "mods/outro/mark.svg" }, { ...b, icone: "mods/ss/../jsmd-herdr/x.svg" }, { ...b, coluna: "X" }, null, { ...b, dica: 3 }],
     });
     expect(r.botoes).toEqual([b]);
     expect(montarRegistro([]).botoes).toEqual([]);
@@ -184,17 +184,17 @@ describe("o botão de um mod à parte nas ferramentas do topo (botoes, ajustes d
 });
 
 describe("validarLayoutDoPlugin", () => {
-  it("aceita bloco do agentshift (embutido) ou do mod do próprio plugin, e o link do próprio mod", () => {
-    expect(validarLayoutDoPlugin({ janelas: [bloco("portas")] }, { mod: "agentshift", ids: ["git"] })).toEqual([]);
-    expect(validarLayoutDoPlugin({ link_handlers: ["agentshift-editor"] }, { mod: "agentshift-editor", ids: [] })).toEqual([]);
+  it("aceita bloco do jsmd-herdr (embutido) ou do mod do próprio plugin, e o link do próprio mod", () => {
+    expect(validarLayoutDoPlugin({ janelas: [bloco("portas")] }, { mod: "jsmd-herdr", ids: ["git"] })).toEqual([]);
+    expect(validarLayoutDoPlugin({ link_handlers: ["jsmd-herdr-editor"] }, { mod: "jsmd-herdr-editor", ids: [] })).toEqual([]);
   });
 
   it("recusa id que já existe, mod de outro, pilha desconhecida, link de outro mod e tipo que não é bloco", () => {
     const erros = validarLayoutDoPlugin({
       janelas: [bloco("git"), bloco("x", "outro-mod"), { id: "y", type: "row" }],
       lateral: [bloco("z")],
-      link_handlers: ["agentshift"],
-    }, { mod: "agentshift", ids: ["git"] });
+      link_handlers: ["jsmd-herdr"],
+    }, { mod: "jsmd-herdr", ids: ["git"] });
     expect(erros.join("\n")).toMatch(/git/);
     expect(erros.join("\n")).toMatch(/outro-mod/);
     expect(erros.join("\n")).toMatch(/y/);
@@ -206,7 +206,7 @@ describe("validarLayoutDoPlugin", () => {
 describe("canonicoDoLayout", () => {
   it("ignora a ordem das chaves, o espaçamento e o link_handlers da raiz (o herdr regrava e acrescenta)", () => {
     const a = JSON.stringify({ id: "root", type: "row", children: [{ id: "x", type: "block" }] }, null, 2);
-    const b = JSON.stringify({ children: [{ type: "block", id: "x" }], link_handlers: ["agentshift-editor"], type: "row", id: "root" });
+    const b = JSON.stringify({ children: [{ type: "block", id: "x" }], link_handlers: ["jsmd-herdr-editor"], type: "row", id: "root" });
     expect(canonicoDoLayout(a)).toBe(canonicoDoLayout(b));
     expect(canonicoDoLayout(JSON.stringify({ id: "root", children: [{ id: "y" }] }))).not.toBe(canonicoDoLayout(a));
     expect(canonicoDoLayout("{ quebrado")).toBeNull();

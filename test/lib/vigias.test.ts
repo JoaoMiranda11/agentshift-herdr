@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { criarAlocador } from "../../mod/agentshift/lib/vigias.js";
+import { criarAlocador } from "../../mod/jsmd-herdr/lib/vigias.js";
 
 // vigia falsa: uma promessa por chamada, com disparar(lote) e cancel() que resolve []
 function bancada(opcoes: { rejeitar?: boolean } = {}) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ehPara, escolherVista, lerComando } from "../../mod/agentshift/lib/roteador.js";
+import { ehPara, escolherVista, lerComando } from "../../mod/jsmd-herdr/lib/roteador.js";
 
 const nomes = ["git", "arquivos"];
 describe("escolherVista", () => {

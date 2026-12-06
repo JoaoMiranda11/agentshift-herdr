@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import * as modelo from "../../mod/agentshift/lib/epico.js";
+import * as modelo from "../../mod/jsmd-herdr/lib/epico.js";
 
 // O módulo é JS sem tipos: as funções recebem opções parciais nos testes.
 const {
@@ -261,7 +261,7 @@ describe("lib/epico: reconciliação", () => {
     const e = base();
     const sujo = { ...e, tickets: e.tickets.map((x: any) => (x.id === "t2" ? { ...x, execucao: "x9", terminal: "w9" } : x)) };
     const r = reconciliar(sujo, {
-      terminais: [{ address: "t7", name: "w9", state: "live", labels: { "agentshift.epico": "login", "agentshift.ticket": "t2", "agentshift.execucao": "x9" } }],
+      terminais: [{ address: "t7", name: "w9", state: "live", labels: { "jsmd-herdr.epico": "login", "jsmd-herdr.ticket": "t2", "jsmd-herdr.execucao": "x9" } }],
       relatosGravados: new Set(),
       agora: DEPOIS,
     });

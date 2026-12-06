@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { contagem, definirChecando, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
-import { LANCAR } from "../../mod/agentshift/vistas/abrir-com.js";
+import { LANCAR } from "../../mod/jsmd-herdr/vistas/abrir-com.js";
 import { espaco } from "./cena.ts";
 
-const CHAVE = "agentshift.editor-externo";
+const CHAVE = "jsmd-herdr.editor-externo";
 // O lançamento é `sh -c LANCAR <programa> <args...>` (solto, sem esperar a saída); a busca é `sh -c 'command -v "$1"' sh <bin>`.
 const lancou = (e: any) => e.comando === "sh" && e.args[1] === LANCAR;
 const instaladosSao = (...bins: string[]) => {
@@ -23,7 +23,7 @@ const abertos = () => fx.chamadas.exec.filter((e: any) => e.comando !== "sh" || 
 const LANCADO = { timeout: 5000 };
 const montadas: any[] = [];
 const abrir = (props: any) => {
-  const m = montar(AgentShift, { props });
+  const m = montar(JsmdHerdr, { props });
   montadas.push(m);
   return m;
 };
@@ -197,7 +197,7 @@ describe("menu Git", () => {
 describe("configurações: Editor externo", () => {
   const cfg = (props = {}) => abrir({ view: "config", overlay: "o1", secao: "editor", ...props });
 
-  it("escolher o padrão publica em agentshift.editor-externo; salvar grava o comando", () => {
+  it("escolher o padrão publica em jsmd-herdr.editor-externo; salvar grava o comando", () => {
     const m = cfg();
     clicar(m.render(), "editor-zed", m.cx);
     expect(fx.compartilhado[CHAVE]).toEqual({ v: 1, padrao: "zed", comando: "" });

@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { clicar, texto } from "../calco/gpui-kit.js";
 import { CORES_DO_TEMA, definirChecando, definirJanela, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
 import { cena } from "./cena.ts";
 
 const PROPS = { title: "Claude Code needs you", body: "api · servidor", level: "warning", overlay: "o1" };
-const notificar = (props: object = PROPS) => montar(AgentShift, { props });
+const notificar = (props: object = PROPS) => montar(JsmdHerdr, { props });
 // `montar` reativa a janela antes do `init`; para a cópia nascer com a janela em segundo plano, o `init` desta
 // subclasse a desativa primeiro.
 const montarSemJanela = (props: object = PROPS) =>
-  montar(class extends AgentShift {
+  montar(class extends JsmdHerdr {
     init(d: unknown, cx: unknown) {
       definirJanela({ active: false });
       return super.init(d, cx);
@@ -42,7 +42,7 @@ describe("aviso", () => {
     const m = montarSemJanela();
     await m.assentar();
     expect(fx.chamadas.exec).toEqual([
-      { comando: "notify-send", args: ["--app-name=AgentShift", "--urgency=normal", "Claude Code needs you", "api · servidor"], opcoes: { timeout: 10_000 } },
+      { comando: "notify-send", args: ["--app-name=jsmd-herdr", "--urgency=normal", "Claude Code needs you", "api · servidor"], opcoes: { timeout: 10_000 } },
     ]);
     expect(fx.fechados).toEqual(["o1"]);
   });
@@ -68,7 +68,7 @@ describe("aviso", () => {
     const m = montarSemJanela();
     await m.assentar();
     expect(fx.chamadas.exec).toEqual([]);
-    expect(fx.compartilhado["agentshift.fila"]).toBeUndefined();
+    expect(fx.compartilhado["jsmd-herdr.fila"]).toBeUndefined();
   });
 
   it("o clique roda a ação e fecha o overlay", () => {
@@ -89,7 +89,7 @@ describe("aviso", () => {
     fx.agentes = [{ address: "t1", space: "s1", status: "blocked" }];
     const m = notificar();
     await m.assentar();
-    expect(fx.compartilhado["agentshift.fila"]).toMatchObject({ itens: [{ terminal: "t1", espaco: "s1", tipo: "bloqueio" }] });
+    expect(fx.compartilhado["jsmd-herdr.fila"]).toMatchObject({ itens: [{ terminal: "t1", espaco: "s1", tipo: "bloqueio" }] });
   });
 
   it("usa o ícone quando vem, a bolinha da level quando não, e só a cor do tema", () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, estilo, texto } from "../calco/gpui-kit.js";
 import { fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -10,8 +10,8 @@ const T0 = 1_800_000_000_000;
 
 const agente = (address: string, space: string, tab: string, status: string, extra = {}) =>
   ({ address, space, tab, status, program: { name: "codex", key: "codex" }, title: "", pane_name: "", focused: false, ...extra });
-const fila = (itens: unknown[], vistos: string[] = []) => void (fx.compartilhado["agentshift.fila"] = { v: 1, itens, vistos });
-const geral = () => montar(AgentShift, { props: { view: "geral" } });
+const fila = (itens: unknown[], vistos: string[] = []) => void (fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens, vistos });
+const geral = () => montar(JsmdHerdr, { props: { view: "geral" } });
 
 // Todos os elementos da árvore.
 const todos = (el: any): any[] => (el && typeof el === "object" && el.filhos ? [el, ...el.filhos.flatMap(todos)] : []);
@@ -26,7 +26,7 @@ beforeEach(() => {
     espaco("s3", "tres", { index: 3, folder: "/a/2", tabs: [aba("t4", "build", { index: 1, active: true })] }),
     espaco("s4", "quatro", { index: 4, folder: "/c", tabs: [aba("t5", "solto", { index: 1, active: true })] }),
   ];
-  fx.compartilhado["agentshift.pastas"] = { v: 1, atribuicoes: {}, migrados: [], pastas: [
+  fx.compartilhado["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, migrados: [], pastas: [
     { id: P, nome: "Pa", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: "/a", maquina: null }] },
     { id: Q, nome: "Qb", cor: "ansi5", dobrada: false, regras: [{ tipo: "caminho", caminho: "/b", maquina: null }] },
   ] };
@@ -62,7 +62,7 @@ describe("geral: cartões", () => {
   });
 
   it("empilhado (por pasta ou estreito), a grade tem colunas iguais: a última linha ganha vagas vazias", () => {
-    fx.compartilhado["agentshift.geral"] = { v: 1, por: "pasta" };
+    fx.compartilhado["jsmd-herdr.geral"] = { v: 1, por: "pasta" };
     const a = geral().render();
     const linhas = todos(a).filter((e) => e.filhos.some((f: any) => f?.elId?.startsWith("cartao-")));
     expect(linhas.length).toBeGreaterThan(0);
@@ -135,7 +135,7 @@ describe("geral: agrupamentos", () => {
   it("por estado, estreito: as seções empilham e as vazias somem; por pasta nunca é quadro", () => {
     const m = geral();
     expect(raias(largura(m, 700))).toEqual([]);
-    fx.compartilhado["agentshift.geral"] = { v: 1, por: "pasta" };
+    fx.compartilhado["jsmd-herdr.geral"] = { v: 1, por: "pasta" };
     expect(raias(largura(m, 1240))).toEqual([]);
   });
 
@@ -167,7 +167,7 @@ describe("geral: agrupamentos", () => {
   });
 
   it("por pasta: grupos na ordem desenhada, com a pasta e as abas dentro", () => {
-    fx.compartilhado["agentshift.geral"] = { v: 1, por: "pasta" };
+    fx.compartilhado["jsmd-herdr.geral"] = { v: 1, por: "pasta" };
     const t = texto(geral().render());
     const i = ordem(t, ["Pa", "servidor", "testes", "build", "Qb", "docs", "Fora de pasta", "solto"]);
     expect(i.every((x) => x >= 0)).toBe(true);
@@ -175,14 +175,14 @@ describe("geral: agrupamentos", () => {
   });
 
   it("por pasta, o bloco da pasta leva o ícone de pasta na cor dela", () => {
-    fx.compartilhado["agentshift.geral"] = { v: 1, por: "pasta" };
+    fx.compartilhado["jsmd-herdr.geral"] = { v: 1, por: "pasta" };
     const bloco = todos(geral().render()).find((e) => e.tipo === "svg" && e.arg.endsWith("/folder.svg"));
     expect(bloco).toBeTruthy();
   });
 
   it("só o escopo: abas de fora e grupos vazios não aparecem", () => {
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: P, ultimo: {} };
-    fx.compartilhado["agentshift.geral"] = { v: 1, por: "pasta" };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: P, ultimo: {} };
+    fx.compartilhado["jsmd-herdr.geral"] = { v: 1, por: "pasta" };
     const a = geral().render();
     const t = texto(a);
     expect(t).toContain("servidor");
@@ -192,26 +192,26 @@ describe("geral: agrupamentos", () => {
     expect(t).not.toContain("Qb");
     expect(t).not.toContain("Fora de pasta");
     expect(() => achar(a, "cartao-t3")).toThrow();
-    fx.compartilhado["agentshift.geral"] = { v: 1, por: "estado" };
+    fx.compartilhado["jsmd-herdr.geral"] = { v: 1, por: "estado" };
     expect(() => achar(geral().render(), "cartao-t5")).toThrow();
   });
 
   it("a alternância grava a escolha em shared e redesenha", () => {
     const m = geral();
     clicar(m.render(), "por-pasta", m.cx);
-    expect(fx.compartilhado["agentshift.geral"]).toEqual({ v: 1, por: "pasta" });
+    expect(fx.compartilhado["jsmd-herdr.geral"]).toEqual({ v: 1, por: "pasta" });
     expect(texto(m.render())).toContain("Qb");
     clicar(m.render(), "por-estado", m.cx);
-    expect(fx.compartilhado["agentshift.geral"]).toEqual({ v: 1, por: "estado" });
+    expect(fx.compartilhado["jsmd-herdr.geral"]).toEqual({ v: 1, por: "estado" });
   });
 
   it("valor estranho no shared vale por estado", () => {
-    fx.compartilhado["agentshift.geral"] = "lixo";
+    fx.compartilhado["jsmd-herdr.geral"] = "lixo";
     expect(texto(geral().render())).toContain("Espera você");
   });
 
   it("sem aba no escopo, diz isso numa frase", () => {
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: Q, ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: Q, ultimo: {} };
     fx.espacos = fx.espacos.filter((s: any) => s.id !== "s2");
     expect(texto(geral().render())).toContain("Nenhuma aba");
   });
@@ -243,7 +243,7 @@ describe("geral: cliques", () => {
 
   it("todo elemento clicável tem dica", () => {
     for (const por of ["estado", "pasta"]) {
-      fx.compartilhado["agentshift.geral"] = { v: 1, por };
+      fx.compartilhado["jsmd-herdr.geral"] = { v: 1, por };
       const sem = todos(geral().render()).filter((e) => e.tratadores.on_click && !e.estilos.some(([n]: string[]) => n === "tooltip"));
       expect(sem.map((e) => e.elId)).toEqual([]);
     }

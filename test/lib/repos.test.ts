@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   chaveDaPasta, criarLeitorDeRepos, esquecerPasta, faltaLer, lerRepos, lerRevParse, reassociar, recusarSugestao, registrar, repoDaPasta,
-} from "../../mod/agentshift/lib/repos.js";
+} from "../../mod/jsmd-herdr/lib/repos.js";
 
 const seq = () => { let n = 0; return () => `id${String(++n).padStart(6, "0")}`; };
 const vivo = () => true;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, clicarDireito, texto } from "../calco/gpui-kit.js";
 import { contagem, definirChecando, definirJanela, dispararVigia, fx, recusarVigia, vigiasPendentes, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -30,7 +30,7 @@ function git(extra: (a: string[], cwd?: string) => any = () => null) {
 const folga = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); }; // assentar espera a chamada presa
 const gits = () => fx.chamadas.exec.filter((c: any) => c.comando === "git");
 const abertas: any[] = [];
-const ligar = () => { const m = montar(AgentShift, { props: { view: "worktrees" } }); abertas.push(m); return m; };
+const ligar = () => { const m = montar(JsmdHerdr, { props: { view: "worktrees" } }); abertas.push(m); return m; };
 const todos = (el: any): any[] => [el, ...(el.filhos ?? []).flatMap((f: any) => (f && typeof f === "object" ? todos(f) : []))];
 
 afterEach(async () => { for (const m of abertas.splice(0)) await m.fechar(); }); // solta as vigias do alocador

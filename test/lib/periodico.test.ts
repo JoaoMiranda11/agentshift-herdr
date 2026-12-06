@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { criarPeriodico } from "../../mod/agentshift/lib/periodico.js";
+import { criarPeriodico } from "../../mod/jsmd-herdr/lib/periodico.js";
 
 function fakeCx() {
   const tarefas: ((cx: any) => Promise<void>)[] = [];

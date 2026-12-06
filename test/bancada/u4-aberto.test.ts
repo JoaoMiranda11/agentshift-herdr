@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { instalar } from "../../instalar.ts";
-import { chaveDoEspaco } from "../../mod/agentshift/lib/pastas.js";
+import { chaveDoEspaco } from "../../mod/jsmd-herdr/lib/pastas.js";
 import { abrirJanela, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
@@ -24,8 +24,8 @@ const preparar = (casa: string) => {
   mkdirSync(sonda);
   writeFileSync(join(sonda, "mod.json"), JSON.stringify({ place: "none", title: "Sonda" }));
   copyFileSync(join(fixtures, "sonda.js"), join(sonda, "main.js"));
-  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/agentshift/lib", lib), join(sonda, lib));
-  const layout = join(casa, "layouts/agentshift-mod.json");
+  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/jsmd-herdr/lib", lib), join(sonda, lib));
+  const layout = join(casa, "layouts/jsmd-herdr-mod.json");
   const arvore = JSON.parse(readFileSync(layout, "utf8"));
   arvore.children.push({ id: "sonda-u0", type: "block", size: { px: 1 }, content: { mod: "sonda-u0" } });
   writeFileSync(layout, JSON.stringify(arvore));
@@ -51,8 +51,8 @@ it.skipIf(!temBancadaDeJanela())("guardar aba, espaço guardado ao fechar a últ
     mkdirSync(api);
     nucleo = await nucleoIsolado({});
     j = await abrirJanela({ nucleo, preparar });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await expect.poll(async () => (await j!.status()).layout, { timeout: 10_000 }).toBe("agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await expect.poll(async () => (await j!.status()).layout, { timeout: 10_000 }).toBe("jsmd-herdr-mod");
     await j.fazer("space.new", { name: "loja", folder: loja, argv: falso("[U4-A] Um", "--resume", "sessao-u4-a") });
     await j.fazer("tab.new", { focus: false, argv: falso("[U4-B] Dois") });
     await j.fazer("space.new", { name: "api", folder: api, focus: false, argv: falso("[U4-C] Tres") });
@@ -78,13 +78,13 @@ it.skipIf(!temBancadaDeJanela())("guardar aba, espaço guardado ao fechar a últ
     const chaveApi = chaveDoEspaco({ folder: api, machine: null });
     await j.fazer("tab.close", { id: (await espaco("api")).tabs[0].id, confirmed: true });
     await expect.poll(async () => Boolean(await espaco("api")), { timeout: 5000 }).toBe(false);
-    await expect.poll(() => (guardado(j!)["agentshift.pastas"]?.guardados ?? []).map((g: any) => g.chave), { timeout: 5000 }).toEqual([chaveApi]);
+    await expect.poll(() => (guardado(j!)["jsmd-herdr.pastas"]?.guardados ?? []).map((g: any) => g.chave), { timeout: 5000 }).toEqual([chaveApi]);
     await dorme(600);
     await j.captura(join(capturas, "u4-espaco-guardado.png"));
     if (P.apiY) {
       await j.clicarEm(110, P.apiY);
       await expect.poll(async () => Boolean(await espaco("api")), { timeout: 5000 }).toBe(true);
-      await expect.poll(() => guardado(j!)["agentshift.pastas"]?.guardados ?? [], { timeout: 5000 }).toEqual([]);
+      await expect.poll(() => guardado(j!)["jsmd-herdr.pastas"]?.guardados ?? [], { timeout: 5000 }).toEqual([]);
     }
 
     // 3. arquivar a sessão do primeiro agente da loja pelo botão direito
@@ -94,7 +94,7 @@ it.skipIf(!temBancadaDeJanela())("guardar aba, espaço guardado ao fechar a últ
       await j.captura(join(capturas, "u4-menu-agente.png"));
       await j.clicarEm(P.arquivarX, P.arquivarY);
       const chaveLoja = chaveDoEspaco({ folder: loja, machine: null });
-      await expect.poll(() => guardado(j!)["agentshift.arquivadas"]?.porEspaco?.[chaveLoja], { timeout: 5000 })
+      await expect.poll(() => guardado(j!)["jsmd-herdr.arquivadas"]?.porEspaco?.[chaveLoja], { timeout: 5000 })
         .toMatchObject([{ programa: "claude", id: "sessao-u4-a", titulo: "[U4-A] Um" }]);
       await expect.poll(async () => (await espaco("loja")).tabs.length, { timeout: 5000 }).toBe(1);
       await dorme(800);

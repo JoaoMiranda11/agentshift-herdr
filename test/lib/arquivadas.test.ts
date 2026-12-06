@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   alternarSecao, arquivar, esquecer, lerArquivadas, listaNoEspaco, secaoAberta, visiveisNoEspaco, argvDeEntrada,
-} from "../../mod/agentshift/lib/arquivadas.js";
+} from "../../mod/jsmd-herdr/lib/arquivadas.js";
 
 describe("arquivadas", () => {
   const vazio = () => lerArquivadas(null);

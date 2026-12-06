@@ -2,16 +2,16 @@
 // `claude` falso da M3 (bancada do gestor), sem rede nem custo. Roda num terminal do core isolado e segue as
 // ORIENTAÇÕES que o mod gravou, lendo-as do arquivo como o de verdade faria: se o texto estiver errado (caminho, comando,
 // limite), o falso falha junto. O papel sai dos rótulos do próprio terminal (`hc get $HC_TERMINAL_ID`):
-//   - `agentshift.papel=gestor`: espera a primeira mensagem (caminho das orientações + id do épico), reconcilia, lista
+//   - `jsmd-herdr.papel=gestor`: espera a primeira mensagem (caminho das orientações + id do épico), reconcilia, lista
 //     os tickets "a fazer" e os delega respeitando o limite de simultâneos e o teto de uso: worktree nova por ticket,
 //     `iniciar` ANTES de lançar, `hc run --bg` com os rótulos, `hc wait` da subida, `hc send` só com ids, `hc wait
 //     --children any`, `hc get` (turn > 0), relato por arquivo e `mover --estado pronto`. Ticket com "sobrevive" no título
 //     é lançado com `--outlive-parent`. Com a regra de dependência nas orientações (M7), só lança ticket cujas
 //     dependências (`depende`) estão em pronto e sem `dependePendente`, e relê a lista a cada ticket que termina.
-//   - com `agentshift.ticket`: o trabalhador. Lê as orientações dele e o ticket (`ver`), trava enquanto existir
+//   - com `jsmd-herdr.ticket`: o trabalhador. Lê as orientações dele e o ticket (`ver`), trava enquanto existir
 //     `$FALSO_DIR/travar` se o título tiver "trava" ou "sobrevive" (e enquanto existir `$FALSO_DIR/travar-<ticket>`),
 //     escreve um arquivo e commita na worktree, grava o relato, `relatar`, avisa o gestor (`hc send`) e sai.
-//   - `agentshift.papel=planejador` (M7): espera a primeira mensagem (caminho das orientações dele + id do épico), lê as
+//   - `jsmd-herdr.papel=planejador` (M7): espera a primeira mensagem (caminho das orientações dele + id do épico), lê as
 //     orientações, lê as instruções pelo `listar` e faz `$FALSO_PROPOSTAS` (padrão 3) propostas pelo `proposta-nova`, uma
 //     por linha "- " das instruções (ou "Parte n"), a descrição num arquivo da pasta que as orientações dão; a 2ª depende
 //     da 1ª e a 3ª das duas. Fica vivo (o chat segue aberto): uma mensagem depois disso só vai ao log.
@@ -42,6 +42,8 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const hc = (args) => execFileSync("hc", args, { encoding: "utf8" });
 const hcJson = (args) => JSON.parse(hc([...args, "--json"]));
 const rotulos = () => hcJson(["get", eu]).labels ?? {};
+// Como as orientações mandam: a lista toda e a do épico (`hc ls --json` não traz rótulos; o filtro por rótulo funciona).
+const terminaisParaReconciliar = (epico) => ["--terminais", hc(["ls", "--json"]), "--terminais-do-epico", hc(["ls", "--json", "--label", `jsmd-herdr.epico=${epico}`])];
 
 function comandoDeTickets(texto, sub) {
   const m = new RegExp("`(\\S+) (\\S+tickets\\.mjs) " + sub + " --casa (\\S+)").exec(texto);
@@ -76,7 +78,7 @@ async function gestor(msg) {
   log({ tipo: "orientacoes", epico, limite, argvs, teto, worktreeNova, trabalhador, relatos, usoCmd });
 
   const respeitaDependencias = /Não lance ticket com dependência fora de `pronto`/.test(texto);
-  const rec = tickets(["reconciliar", "--epico", epico, "--terminais", hc(["ls", "--json"])]);
+  const rec = tickets(["reconciliar", "--epico", epico, ...terminaisParaReconciliar(epico)]);
   log({ tipo: "reconciliou", rec });
   const lista = tickets(["listar", "--epico", epico]);
   log({ tipo: "instrucoes-do-epico", instrucoes: lista.epicos?.[0]?.instrucoes ?? null, respeitaDependencias });
@@ -116,7 +118,7 @@ async function gestor(msg) {
       const exec = `x-${Math.random().toString(36).slice(2, 8)}`;
       const nome = `w-${t.id}-${exec}`.toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 32);
       const pasta = worktreeNova ? `${cwd}-wt-${t.id}-${exec}` : cwd;
-      const branch = `agentshift/${t.id}-${exec}`;
+      const branch = `jsmd-herdr/${t.id}-${exec}`;
       if (worktreeNova) execFileSync("git", ["-C", cwd, "worktree", "add", "-q", pasta, "-b", branch]);
       const ini = tickets(["iniciar", "--epico", epico, "--ticket", t.id, "--execucao", exec, "--terminal", nome, ...(worktreeNova ? ["--worktree", pasta, "--branch", branch] : [])]);
       if (!ini.ok) {
@@ -124,7 +126,7 @@ async function gestor(msg) {
         continue;
       }
       const sobrevive = /sobrevive/.test(t.titulo);
-      hc(["run", "--bg", "--name", nome, "--label", `agentshift.epico=${epico}`, "--label", `agentshift.ticket=${t.id}`, "--label", `agentshift.execucao=${exec}`,
+      hc(["run", "--bg", "--name", nome, "--label", `jsmd-herdr.epico=${epico}`, "--label", `jsmd-herdr.ticket=${t.id}`, "--label", `jsmd-herdr.execucao=${exec}`,
         ...(sobrevive ? ["--outlive-parent"] : []), "--cwd", pasta, "--", ...argvDoTrabalhador]);
       hc(["wait", nome, "--timeout", "20"]);
       hc(["send", nome, `Ticket ${t.id} do épico ${epico}, execução ${exec}. Leia ${trabalhador}. Gestor: ${eu}`]);
@@ -154,7 +156,7 @@ async function gestor(msg) {
         const mv = tickets(["mover", "--epico", epico, "--ticket", r.ticket, "--estado", "pronto", "--execucao", r.exec]);
         log({ tipo: "pronto", ticket: r.ticket, exec: r.exec, ok: mv.ok });
       } else {
-        const rec2 = tickets(["reconciliar", "--epico", epico, "--terminais", hc(["ls", "--json"])]);
+        const rec2 = tickets(["reconciliar", "--epico", epico, ...terminaisParaReconciliar(epico)]);
         log({ tipo: "sem-relato", ticket: r.ticket, rec: rec2 });
       }
     }
@@ -233,7 +235,7 @@ let fila = Promise.resolve();
 async function turno(msg) {
   osc("working");
   try {
-    papel ??= ["gestor", "planejador"].includes(rotulos()["agentshift.papel"]) ? rotulos()["agentshift.papel"] : "trabalhador";
+    papel ??= ["gestor", "planejador"].includes(rotulos()["jsmd-herdr.papel"]) ? rotulos()["jsmd-herdr.papel"] : "trabalhador";
     if (papel === "gestor") await gestor(msg);
     else if (papel === "planejador") await planejador(msg);
     else await trabalhadorFaz(msg);
@@ -299,7 +301,7 @@ process.stdin.on("data", (d) => {
   }
 });
 tela(`claude falso (M3) · ${argv.join(" ")}`);
-if (existsSync(join(process.env.FALSO_DIR ?? "/nao", "pedir-confianca")) && rotulos()["agentshift.papel"] === "gestor") {
+if (existsSync(join(process.env.FALSO_DIR ?? "/nao", "pedir-confianca")) && rotulos()["jsmd-herdr.papel"] === "gestor") {
   confianca = "aberto";
   log({ tipo: "confianca", resposta: "pedida" });
   tela("Do you trust the files in this folder?\n> 1. No, exit\n  2. Yes, I trust this folder");

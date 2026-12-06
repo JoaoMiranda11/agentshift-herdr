@@ -2,9 +2,9 @@
 // ícone de uma janela não aparece em botão nenhum de outra coisa.
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
-import { todasAsJanelas } from "../../mod/agentshift/lib/janela.js";
-import { registro } from "../../mod/agentshift/lib/registro.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
+import { todasAsJanelas } from "../../mod/jsmd-herdr/lib/janela.js";
+import { registro } from "../../mod/jsmd-herdr/lib/registro.js";
 
 // As do núcleo e as dos plugins (o test/setup.ts liga todos, Portas inclusive).
 const JANELAS = todasAsJanelas(registro().janelas);
@@ -26,18 +26,19 @@ beforeEach(() => {
 });
 
 describe("ícones", () => {
-  it("janelas, botões do topo e o da faixa do painel: um ícone cada, sem repetir", () => {
-    const topo = montar(AgentShift, { props: { view: "topo" } }).render();
-    const faixa = montar(AgentShift, { props: { view: "painel" } }).render();
+  it("janelas, botões do topo e a engrenagem da barra: um ícone cada, sem repetir", () => {
+    const topo = montar(JsmdHerdr, { props: { view: "topo" } }).render();
+    const faixa = montar(JsmdHerdr, { props: { view: "painel" } }).render();
+    const barra = montar(JsmdHerdr, { props: { view: "barra" } }).render();
     const usados: Record<string, string> = {};
     for (const j of JANELAS) usados[`janela ${j.id}`] = j.icone;
-    for (const id of ["alternar-barra", "nova-aba", "alternar-geral", "alternar-painel", "plugins", "configuracoes"]) usados[`topo ${id}`] = iconeDe(achar(topo, id));
-    usados["faixa esconder-painel"] = iconeDe(achar(faixa, "esconder-painel"));
+    for (const id of ["alternar-barra", "nova-aba", "alternar-geral", "alternar-painel", "plugins"]) usados[`topo ${id}`] = iconeDe(achar(topo, id));
+    usados["barra configuracoes"] = iconeDe(achar(barra, "configuracoes"));
     for (const j of JANELAS) expect(iconeDe(achar(faixa, `janela-${j.id}`)), j.id).toBe(j.icone);
     expect(usados).toMatchObject({
       "janela git": "file-text", "janela branches": "branch", "janela worktrees": "copy", "janela arquivos": "doc",
       "janela contas": "sliders", "janela portas": "globe", "topo alternar-painel": "split", "topo alternar-barra": "sidebar",
-      "faixa esconder-painel": "chevron-right",
+      "barra configuracoes": "gear",
     });
     const repetidos = Object.entries(usados).filter(([, i]) => Object.values(usados).filter((x) => x === i).length > 1);
     expect(repetidos).toEqual([]);
@@ -45,7 +46,7 @@ describe("ícones", () => {
 
   it("o ícone de uma janela e o da pasta não servem a outro botão em vista nenhuma do mod", () => {
     // Varredura do código: `icone: "<nome>"` de botão. Ícone de janela só em JANELAS; `folder` só para pasta.
-    const dir = new URL("../../mod/agentshift/vistas/", import.meta.url);
+    const dir = new URL("../../mod/jsmd-herdr/vistas/", import.meta.url);
     const deJanela = new Set(JANELAS.map((j) => j.icone).filter((i) => i !== "branch")); // branch: a branch, nas vistas Git
     const achados: string[] = [];
     for (const f of readdirSync(dir).filter((n) => n.endsWith(".js"))) {

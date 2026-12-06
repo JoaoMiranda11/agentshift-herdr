@@ -1,4 +1,4 @@
-// Arrasta de verdade na janela isolada (XTEST): uma aba do topo e um agente da barra. Mede o que o calço não mede: o
+// Arrasta de verdade na janela isolada (XTEST): uma aba do topo, um agente da barra e uma aba do painel. Mede o que o calço não mede: o
 // `tab.move` com a posição da fila, a ordem dos agentes gravada no `shared`, e que mexer menos que o limiar continua
 // sendo clique. AS_CAPTURAS guarda as capturas com o arrasto no meio (a marca de onde cai). As coordenadas saem da
 // captura `u2-antes.png` (janela sem gerenciador, em 0,0); AS_U2=<json> troca sem editar o teste.
@@ -7,12 +7,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { instalar } from "../../instalar.ts";
-import { chaveDoEspaco } from "../../mod/agentshift/lib/pastas.js";
+import { chaveDoEspaco } from "../../mod/jsmd-herdr/lib/pastas.js";
 import { abrirJanela, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
 const fixtures = join(import.meta.dirname, "../fixtures/u0");
-const P = { abaX: [420, 580, 735], abaY: 21, agenteX: 110, agenteY: [162, 189, 216], ...JSON.parse(process.env.AS_U2 ?? "{}") };
+// painelX: Arquivos, Git (a mostrada, mais larga) e Worktrees na faixa do painel, na ordem padrão (sem o plugin Portas)
+const P = { abaX: [420, 580, 735], abaY: 21, agenteX: 110, agenteY: [162, 189, 216], painelX: [912, 958, 996], painelY: 71, ...JSON.parse(process.env.AS_U2 ?? "{}") };
 
 const preparar = (casa: string) => {
   instalar({ casa });
@@ -20,8 +21,8 @@ const preparar = (casa: string) => {
   mkdirSync(sonda);
   writeFileSync(join(sonda, "mod.json"), JSON.stringify({ place: "none", title: "Sonda" }));
   copyFileSync(join(fixtures, "sonda.js"), join(sonda, "main.js"));
-  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/agentshift/lib", lib), join(sonda, lib));
-  const layout = join(casa, "layouts/agentshift-mod.json");
+  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/jsmd-herdr/lib", lib), join(sonda, lib));
+  const layout = join(casa, "layouts/jsmd-herdr-mod.json");
   const arvore = JSON.parse(readFileSync(layout, "utf8"));
   arvore.children.push({ id: "sonda-u0", type: "block", size: { px: 1 }, content: { mod: "sonda-u0" } });
   writeFileSync(layout, JSON.stringify(arvore));
@@ -33,7 +34,7 @@ const falso = (titulo: string) => [
 ];
 const dorme = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
-it.skipIf(!temBancadaDeJanela())("arrastar uma aba e um agente reordena; mexer menos que o limiar é clique", async () => {
+it.skipIf(!temBancadaDeJanela())("arrastar uma aba, um agente e uma aba do painel reordena; mexer menos que o limiar é clique", async () => {
   const raiz = mkdtempSync(join(process.env.XDG_RUNTIME_DIR || tmpdir(), "as-u2-"));
   const capturas = process.env.AS_CAPTURAS || join(raiz, "capturas");
   mkdirSync(capturas, { recursive: true });
@@ -44,8 +45,8 @@ it.skipIf(!temBancadaDeJanela())("arrastar uma aba e um agente reordena; mexer m
     mkdirSync(pasta);
     nucleo = await nucleoIsolado({});
     j = await abrirJanela({ nucleo, preparar });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await expect.poll(async () => (await j!.status()).layout, { timeout: 10_000 }).toBe("agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await expect.poll(async () => (await j!.status()).layout, { timeout: 10_000 }).toBe("jsmd-herdr-mod");
     await j.fazer("space.new", { name: "loja", folder: pasta, argv: falso("[U2-A] Um") });
     await j.fazer("tab.new", { focus: false, argv: falso("[U2-B] Dois") });
     await j.fazer("tab.new", { focus: false, argv: falso("[U2-C] Tres") });
@@ -83,7 +84,15 @@ it.skipIf(!temBancadaDeJanela())("arrastar uma aba e um agente reordena; mexer m
     await dorme(700);
     await j.captura(join(capturas, "u2-arrasto-agente.png"));
     await indo2;
-    await expect.poll(() => guardado(j!)["agentshift.ordemAgentes"]?.porEspaco?.[chave], { timeout: 5000 }).toEqual([a, c, b]);
+    await expect.poll(() => guardado(j!)["jsmd-herdr.ordemAgentes"]?.porEspaco?.[chave], { timeout: 5000 }).toEqual([a, c, b]);
+
+    // 4. a aba Arquivos do painel sobre a Worktrees (2026-12-06): a ordem da faixa fica gravada e a janela mostrada não muda
+    const indo3 = j.arrastarEm(P.painelX[0], P.painelY, P.painelX[2], P.painelY, 900);
+    await dorme(700);
+    await j.captura(join(capturas, "u2-arrasto-painel.png"));
+    await indo3;
+    await expect.poll(() => guardado(j!)["jsmd-herdr.ordemJanelas"], { timeout: 5000 })
+      .toEqual({ v: 1, ordem: ["git", "worktrees", "arquivos", "branches", "epicos", "entrada", "contas"] });
     await dorme(600);
     await j.captura(join(capturas, "u2-depois.png"));
     expect((await j.status()).errors).toEqual([]);

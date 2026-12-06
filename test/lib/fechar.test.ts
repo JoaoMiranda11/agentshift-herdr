@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alcancados, precisaConfirmar, textoDaConfirmacao } from "../../mod/agentshift/lib/fechar.js";
+import { alcancados, precisaConfirmar, textoDaConfirmacao } from "../../mod/jsmd-herdr/lib/fechar.js";
 
 const ag = (address: string, tab: string, space: string, status: string) => ({ address, tab, space, status });
 const agentes = [ag("a1", "t1", "s1", "working"), ag("a2", "t1", "s1", "idle"), ag("a3", "t2", "s1", "blocked"), ag("a4", "t3", "s2", "done"), ag("a5", "t4", "s2", "idle")];

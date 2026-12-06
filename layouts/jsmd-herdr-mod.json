@@ -1,0 +1,241 @@
+{
+  "id": "root",
+  "type": "row",
+  "titlebar": "none",
+  "traffic_lights": [
+    12,
+    16
+  ],
+  "toast": "jsmd-herdr",
+  "background": "canvas",
+  "terminal_padding": [
+    14,
+    12
+  ],
+  "divider": {
+    "width": 1,
+    "color": "border"
+  },
+  "children": [
+    {
+      "id": "borda",
+      "type": "block",
+      "size": {
+        "px": 5
+      },
+      "resizable": false,
+      "content": {
+        "mod": "jsmd-herdr",
+        "props": {
+          "view": "borda"
+        }
+      }
+    },
+    {
+      "id": "sidebar",
+      "type": "column",
+      "size": {
+        "px": 240
+      },
+      "min": 44,
+      "max": 480,
+      "background": "chrome",
+      "resizable": false,
+      "children": [
+        {
+          "id": "barra",
+          "type": "block",
+          "content": {
+            "mod": "jsmd-herdr",
+            "props": {
+              "view": "barra"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "type": "column",
+      "resizable": false,
+      "children": [
+        {
+          "id": "topo",
+          "type": "block",
+          "size": {
+            "px": 44
+          },
+          "window_drag": true,
+          "content": {
+            "mod": "jsmd-herdr",
+            "props": {
+              "view": "topo"
+            }
+          }
+        },
+        {
+          "id": "work-body",
+          "type": "row",
+          "padding": 8,
+          "gap": 8,
+          "children": [
+            {
+              "id": "centro",
+              "type": "stack",
+              "active": "main",
+              "children": [
+                {
+                  "id": "main",
+                  "type": "block",
+                  "content": {
+                    "tab": "active",
+                    "pane": {
+                      "gap": 8,
+                      "radius": 10,
+                      "background": "background",
+                      "lone": true,
+                      "border": {
+                        "width": 1,
+                        "color": "border"
+                      },
+                      "focus": {
+                        "width": 1,
+                        "color": "accent"
+                      },
+                      "header": {
+                        "content": {
+                          "mod": "pane"
+                        },
+                        "height": 30,
+                        "position": "top",
+                        "reveal": "always"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "geral",
+                  "type": "block",
+                  "content": {
+                    "mod": "jsmd-herdr",
+                    "props": {
+                      "view": "geral"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "painel",
+              "type": "column",
+              "size": {
+                "px": 380
+              },
+              "min": 260,
+              "max": 720,
+              "radius": 10,
+              "background": "chrome",
+              "border": {
+                "width": 1,
+                "color": "border"
+              },
+              "children": [
+                {
+                  "id": "painel-abas",
+                  "type": "block",
+                  "size": {
+                    "px": 36
+                  },
+                  "content": {
+                    "mod": "jsmd-herdr",
+                    "props": {
+                      "view": "painel"
+                    }
+                  }
+                },
+                {
+                  "id": "janelas",
+                  "type": "stack",
+                  "active": "git",
+                  "children": [
+                    {
+                      "id": "git",
+                      "type": "block",
+                      "content": {
+                        "mod": "jsmd-herdr",
+                        "props": {
+                          "view": "git"
+                        }
+                      }
+                    },
+                    {
+                      "id": "branches",
+                      "type": "block",
+                      "content": {
+                        "mod": "jsmd-herdr",
+                        "props": {
+                          "view": "branches"
+                        }
+                      }
+                    },
+                    {
+                      "id": "worktrees",
+                      "type": "block",
+                      "content": {
+                        "mod": "jsmd-herdr",
+                        "props": {
+                          "view": "worktrees"
+                        }
+                      }
+                    },
+                    {
+                      "id": "arquivos",
+                      "type": "block",
+                      "content": {
+                        "mod": "jsmd-herdr",
+                        "props": {
+                          "view": "arquivos"
+                        }
+                      }
+                    },
+                    {
+                      "id": "contas",
+                      "type": "block",
+                      "content": {
+                        "mod": "jsmd-herdr",
+                        "props": {
+                          "view": "contas"
+                        }
+                      }
+                    },
+                    {
+                      "id": "entrada",
+                      "type": "block",
+                      "content": {
+                        "mod": "jsmd-herdr",
+                        "props": {
+                          "view": "entrada"
+                        }
+                      }
+                    },
+                    {
+                      "id": "epicos",
+                      "type": "block",
+                      "content": {
+                        "mod": "jsmd-herdr",
+                        "props": {
+                          "view": "epicos"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "resizable": true
+        }
+      ]
+    }
+  ]
+}

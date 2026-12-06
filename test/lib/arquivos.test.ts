@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   LIMITES, alturaDoMenu, caminhoCurto, caminhoDoIcone, criarFs, ehIgnorado, iconeDoArquivo, itensDoMenu, juntarPedidos, lerListagem,
   lerStatus, linguagemDe, linhasDaArvore, ordenarEntradas, pastaDe, pastasAfetadas, pedidoVale, pedidoVazio, validarNomeItem,
-} from "../../mod/agentshift/lib/arquivos.js";
+} from "../../mod/jsmd-herdr/lib/arquivos.js";
 
 describe("nomes", () => {
   it("valida nome de item", () => {
@@ -29,7 +29,7 @@ describe("ícone por nome", () => {
     expect(iconeDoArquivo("tsconfig.app.json")).toBe("typescript");
     expect(iconeDoArquivo("notas.txt")).toBeNull();
     expect(iconeDoArquivo("semextensao")).toBeNull();
-    expect(caminhoDoIcone("python")).toBe("mods/agentshift/icones/arquivos/python.svg");
+    expect(caminhoDoIcone("python")).toBe("mods/jsmd-herdr/icones/arquivos/python.svg");
   });
   it("linguagem da prévia", () => {
     expect(linguagemDe("/a/x.ts")).toBe("js");

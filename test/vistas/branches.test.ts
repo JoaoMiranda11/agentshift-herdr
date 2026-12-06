@@ -5,7 +5,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, apertar, clicar, texto } from "../calco/gpui-kit.js";
 import { contagem, dispararVigia, fx, recusarVigia, vigiasPendentes, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -19,7 +19,7 @@ let base: string, repo: string, remota: string, wt: string;
 const leituras = () => fx.chamadas.exec.filter((c: any) => c.args.includes("--show-toplevel")).length;
 const abertas: any[] = [];
 const montada = (props: any = { view: "branches" }) => {
-  const m = montar(AgentShift, { props });
+  const m = montar(JsmdHerdr, { props });
   abertas.push(m);
   return m;
 };
@@ -77,7 +77,7 @@ describe("branches: o painel", () => {
     await m.assentar();
     await m.assentar();
     expect(g(repo, "branch", "--show-current").trim()).toBe("nova");
-    expect(fx.compartilhado["agentshift.git.versao"]).toBeTypeOf("number");
+    expect(fx.compartilhado["jsmd-herdr.git.versao"]).toBeTypeOf("number");
     await m.assentar();
     expect(texto(achar(m.render(), "br-l-nova"))).toMatch(/^✓ nova/); // releu depois de trocar
     doisCliques(m, "br-l-na-wt");
@@ -105,7 +105,7 @@ describe("branches: o painel", () => {
     doisCliques(m, "br-l-nova");
     await m.assentar();
     expect(g(repo, "branch", "--show-current").trim()).toBe("main");
-    expect(fx.overlays[0]).toMatchObject({ mod: "agentshift", kind: "dialog", props: { view: "branches", role: "acao", acao: "trocar", agentes: ["Revisar (repo)"] } });
+    expect(fx.overlays[0]).toMatchObject({ mod: "jsmd-herdr", kind: "dialog", props: { view: "branches", role: "acao", acao: "trocar", agentes: ["Revisar (repo)"] } });
     const d = montada({ ...fx.overlays[0].props, overlay: "ov1" });
     const a = d.render();
     expect(texto(a)).toContain("• Revisar (repo)");

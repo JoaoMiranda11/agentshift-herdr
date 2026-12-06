@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arvoreDoGrupo, ehPrincipal, estadoDaAba, estadoNosso, maisUrgente, nomeDaAba, nomeDoAgente } from "../../mod/agentshift/lib/arvore.js";
+import { arvoreDoGrupo, ehPrincipal, estadoDaAba, estadoNosso, maisUrgente, nomeDaAba, nomeDoAgente } from "../../mod/jsmd-herdr/lib/arvore.js";
 
 describe("nomeDaAba", () => {
   const nomeada = { id: "t1", name: "servidor", named: true };
@@ -31,7 +31,7 @@ describe("nomeDaAba", () => {
     expect(nomeDaAba(semNome("t3"), [painel("t3", { program: { name: "Neovim" } })], [])).toBe("Neovim");
   });
   it("aba de mod (o editor): o título do painel do mod; sem nada, Terminal", () => {
-    const editor = { pane: "p-ed", terminal: null, mod: "agentshift-editor", tab: "t4", title: "main.js", focused: true };
+    const editor = { pane: "p-ed", terminal: null, mod: "jsmd-herdr-editor", tab: "t4", title: "main.js", focused: true };
     expect(nomeDaAba(semNome("t4"), [editor], [])).toBe("main.js");
     expect(nomeDaAba(semNome("t5"), [], [])).toBe("Terminal");
   });

@@ -44,12 +44,12 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
   mkdirSync(capturas, { recursive: true });
   const capturar = (nome: string) => j.captura(join(capturas, `${nome}.png`));
   const semErro = async () => expect((await j.status()).errors).toEqual([]);
-  const textoDoLayout = () => readFileSync(join(j.casa, "layouts/agentshift-mod.json"), "utf8");
-  const registroP = () => JSON.parse(readFileSync(join(j.casa, "data/agentshift-mod/plugins.json"), "utf8"));
+  const textoDoLayout = () => readFileSync(join(j.casa, "layouts/jsmd-herdr-mod.json"), "utf8");
+  const registroP = () => JSON.parse(readFileSync(join(j.casa, "data/jsmd-herdr-mod/plugins.json"), "utf8"));
   const temOverlay = async () => (await j.status()).overlays.length > 0;
   const centro = (): string | null => {
     try {
-      const a = JSON.parse(readFileSync(join(j.casa, "layouts/.state/agentshift-mod.json"), "utf8"))?.nodes?.centro?.active;
+      const a = JSON.parse(readFileSync(join(j.casa, "layouts/.state/jsmd-herdr-mod.json"), "utf8"))?.nodes?.centro?.active;
       if (typeof a === "string") return a;
     } catch {
       // sem clique ainda
@@ -61,7 +61,7 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
     return Object.fromEntries(readdirSync(base, { recursive: true, withFileTypes: true }).filter((d) => d.isFile() && !/\.d\.ts$|jsconfig\.json$/.test(d.name))
       .map((d) => [join(d.parentPath, d.name).slice(base.length + 1), sha(readFileSync(join(d.parentPath, d.name)))]));
   };
-  const teclas = () => JSON.parse(readFileSync(join(j.casa, "keys.json"), "utf8"))["layout:agentshift-mod"];
+  const teclas = () => JSON.parse(readFileSync(join(j.casa, "keys.json"), "utf8"))["layout:jsmd-herdr-mod"];
   let antes: { layout: string; teclas: any; mods: Record<string, string> };
   let primeiro = ""; // o terminal do primeiro agente (api, esperando você)
   const medida: string[] = [];
@@ -82,18 +82,18 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
         instalar({ casa });
         // o herdr-app acha o `claude` pelo PATH dele (o da janela tem um falso que sai com 127): o agente falso vai lá também
         writeFileSync(join(casa, "bin-falso", "claude"), readFileSync(join(bin, "claude")));
-        writeFileSync(join(casa, "keys.json"), JSON.stringify({ "layout:agentshift-mod": { "ctrl-,": "agentshift.topo.config" } }, null, 2) + "\n");
+        writeFileSync(join(casa, "keys.json"), JSON.stringify({ "layout:jsmd-herdr-mod": { "ctrl-,": "jsmd-herdr.topo.config" } }, null, 2) + "\n");
         const sh = JSON.parse(readFileSync(join(casa, "shared.json"), "utf8"));
-        sh["agentshift.pastas"] = { v: 1, atribuicoes: {}, pastas: [
+        sh["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, pastas: [
           { id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: join(raiz, "loja"), maquina: null }] },
           { id: "p-blog", nome: "Blog", cor: "ansi4", dobrada: false, regras: [{ tipo: "caminho", caminho: join(raiz, "blog"), maquina: null }] },
         ] };
-        sh["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+        sh["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
         writeFileSync(join(casa, "shared.json"), JSON.stringify(sh));
       },
     });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     // dez agentes: api (4), site (3), docs (3)
     const plano: [string, string, string[]][] = [
       ["api", "loja/api", ["blocked", "working", "done", "idle"]],
@@ -130,14 +130,14 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
   it("sem o plugin: nem botão no topo, nem bloco no centro, nem tecla, nem mod na casa", async () => {
     expect(antes.layout).not.toContain("escritorio");
     expect(antes.teclas["ctrl-alt-o"]).toBeUndefined();
-    expect(existsSync(join(j.casa, "mods/agentshift-escritorio"))).toBe(false);
+    expect(existsSync(join(j.casa, "mods/jsmd-herdr-escritorio"))).toBe(false);
     await expect(j.fazer("layout.select", { stack: "centro", child: "escritorio" })).rejects.toThrow();
     await capturar("m6e-1-sem-plugin");
     await semErro();
   });
 
   it("o gerenciador mostra o escritório (mod à parte) e o plano antes de gravar", async () => {
-    await j.fazer("agentshift.topo.config:plugins");
+    await j.fazer("jsmd-herdr.topo.config:plugins");
     await ate(temOverlay, 5000, "as configurações");
     await dorme(2500);
     await capturar("m6e-2-gerenciador");
@@ -160,13 +160,13 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
     await ate(async () => Boolean(registroP().plugins.escritorio) && textoDoLayout().includes("escritorio"), 30_000, "o escritório instalado");
     await dorme(2500);
     await semErro();
-    expect(JSON.parse(readFileSync(join(j.casa, "shared.json"), "utf8"))["agentshift.plugins.ultimo"]).toMatchObject({ acao: "instalar", ids: ["escritorio"] });
-    expect(readFileSync(join(j.casa, "mods/agentshift/plugins/indice.js"), "utf8")).toContain('export const MODS = ["agentshift-escritorio"];');
-    expect(teclas()["ctrl-alt-o"]).toBe("agentshift.topo.centro:escritorio");
+    expect(JSON.parse(readFileSync(join(j.casa, "shared.json"), "utf8"))["jsmd-herdr.plugins.ultimo"]).toMatchObject({ acao: "instalar", ids: ["escritorio"] });
+    expect(readFileSync(join(j.casa, "mods/jsmd-herdr/plugins/indice.js"), "utf8")).toContain('export const MODS = ["jsmd-herdr-escritorio"];');
+    expect(teclas()["ctrl-alt-o"]).toBe("jsmd-herdr.topo.centro:escritorio");
     await capturar("m6e-5-gerenciador-instalado");
     await j.teclar("escape");
     await ate(async () => !(await temOverlay()), 5000, "as configurações fecharem");
-    const r = await j.conferirMod(join(j.casa, "mods", "agentshift-escritorio"));
+    const r = await j.conferirMod(join(j.casa, "mods", "jsmd-herdr-escritorio"));
     expect(r.stdout + r.stderr).toContain("check passed");
     await capturar("m6e-6-topo-com-botao");
   });
@@ -179,12 +179,12 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
     await semErro();
     // as dez pessoas, cada uma com a sua mesa (a mesa dura enquanto o agente vive, 5.12b): o mapa que o escritório
     // guarda no shared; os do mesmo espaço na mesma ilha (api 4, site 3, docs 3: ilhas 0, 1 e 2)
-    const mesas = compartilhado()["agentshift-escritorio.assentos"]?.desk ?? {};
+    const mesas = compartilhado()["jsmd-herdr-escritorio.assentos"]?.desk ?? {};
     expect(Object.keys(mesas).sort()).toEqual(terminais().sort());
     expect(new Set(Object.values(mesas).map((n: any) => Math.floor(n / 4)))).toEqual(new Set([0, 1, 2]));
     await j.teclar("ctrl-alt-o");
     await ate(() => centro() === "main", 5000, "o centro de volta ao main");
-    await j.fazer("agentshift.topo.centro:escritorio");
+    await j.fazer("jsmd-herdr.topo.centro:escritorio");
     await ate(() => centro() === "escritorio", 5000, "o centro no escritório pelo comando");
     await dorme(800);
   });
@@ -201,7 +201,7 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
     await capturar("m6e-8b-terminal-aberto");
     const st = await j.status();
     expect(st.agent).toBe(primeiro);
-    await j.fazer("agentshift.topo.centro:escritorio");
+    await j.fazer("jsmd-herdr.topo.centro:escritorio");
     await ate(() => centro() === "escritorio", 5000, "o centro no escritório");
     await dorme(800);
   });
@@ -212,12 +212,12 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
     await ate(() => centro() === "main", 5000, "o centro de volta ao main");
     await dorme(1200);
     await capturar("m6e-9-janela-flutuante");
-    expect((await j.status()).overlays).toEqual(["agentshift-escritorio"]);
+    expect((await j.status()).overlays).toEqual(["jsmd-herdr-escritorio"]);
     for (let vez = 1; vez <= 2; vez++) {
       await j.clicarEm(856, 279); // o × da janela (tamanho M, no meio da janela do app)
       await ate(async () => !(await temOverlay()), 5000, `a janela fechar (vez ${vez})`);
-      expect(compartilhado()["agentshift-escritorio.modo"]).toBe("centro");
-      await j.fazer("agentshift.topo.centro:escritorio");
+      expect(compartilhado()["jsmd-herdr-escritorio.modo"]).toBe("centro");
+      await j.fazer("jsmd-herdr.topo.centro:escritorio");
       await ate(() => centro() === "escritorio", 5000, "o centro no escritório");
       await dorme(800);
       await j.clicarEm(829, 73);
@@ -228,7 +228,7 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
   });
 
   it("com a janela aberta, o clique no botão do topo prende a sala de volta no centro: a janela se fecha", async () => {
-    expect((await j.status()).overlays).toEqual(["agentshift-escritorio"]);
+    expect((await j.status()).overlays).toEqual(["jsmd-herdr-escritorio"]);
     await j.clicarEm(1168, 21); // o botão do escritório no topo, entre a visão geral e o painel
     await ate(() => centro() === "escritorio", 5000, "o centro no escritório");
     await ate(async () => !(await temOverlay()), 5000, "a janela fechar");
@@ -245,16 +245,16 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
     await ate(async () => (await j.status()).layout === "main", 5000, "o layout main");
     await dorme(800);
     expect((await j.status()).overlays).toEqual([]);
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 5000, "a volta");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 5000, "a volta");
     await dorme(1500);
-    expect((await j.status()).overlays).toEqual(["agentshift-escritorio"]);
+    expect((await j.status()).overlays).toEqual(["jsmd-herdr-escritorio"]);
     await semErro();
   });
 
   it("Remover… pelo gerenciador com a janela aberta (keep): layout, tecla e mods voltam; depois de reiniciar, nada dele (revisão 7)", async () => {
-    expect((await j.status()).overlays).toEqual(["agentshift-escritorio"]);
-    await j.fazer("agentshift.topo.config:plugins");
+    expect((await j.status()).overlays).toEqual(["jsmd-herdr-escritorio"]);
+    await j.fazer("jsmd-herdr.topo.config:plugins");
     await ate(async () => (await j.status()).overlays.length > 1, 5000, "as configurações");
     await dorme(2500);
     await capturar("m6e-10-gerenciador-instalados");
@@ -270,14 +270,14 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
     medida.push(`remover com a janela aberta: overlays ${JSON.stringify((await j.status()).overlays)}, erros ${JSON.stringify((await j.status()).errors)}`);
     await capturar("m6e-12-removido-com-janela");
     await semErro();
-    expect((await j.status()).overlays).not.toContain("agentshift-escritorio");
+    expect((await j.status()).overlays).not.toContain("jsmd-herdr-escritorio");
     expect(textoDoLayout()).toBe(antes.layout);
     expect(teclas()).toEqual(antes.teclas);
     expect(fotoDosMods()).toEqual(antes.mods);
     await j.teclar("escape");
-    await ate(async () => !(await j.status()).overlays.includes("agentshift"), 5000, "as configurações fecharem");
+    await ate(async () => !(await j.status()).overlays.includes("jsmd-herdr"), 5000, "as configurações fecharem");
     await j.reiniciar();
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout depois de reiniciar");
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout depois de reiniciar");
     await dorme(2500);
     medida.push(`reiniciado depois: overlays ${JSON.stringify((await j.status()).overlays)}, erros ${JSON.stringify((await j.status()).errors)}, centro ${centro()}`);
     await capturar("m6e-13-reiniciado-sem-plugin");
@@ -289,7 +289,7 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
     instalarPlugins({ casa: j.casa, nomes: ["escritorio"] });
     await ate(() => textoDoLayout().includes("escritorio"), 10_000, "o escritório de volta");
     await dorme(2000);
-    await j.fazer("agentshift.topo.centro:escritorio");
+    await j.fazer("jsmd-herdr.topo.centro:escritorio");
     await ate(() => centro() === "escritorio", 5000, "o centro no escritório");
     await dorme(1000);
     removerPlugins({ casa: j.casa, nomes: ["escritorio"] });
@@ -299,7 +299,7 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
     await capturar("m6e-14-removido-no-centro");
     await semErro();
     await j.reiniciar();
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout depois de reiniciar");
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout depois de reiniciar");
     await dorme(2500);
     medida.push(`reiniciado depois: centro ${centro()}, overlays ${JSON.stringify((await j.status()).overlays)}, erros ${JSON.stringify((await j.status()).errors)}`);
     await capturar("m6e-15-reiniciado");

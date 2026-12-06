@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const SCRIPT = join(import.meta.dirname, "../../mod/agentshift/scripts/sessoes.mjs");
+const SCRIPT = join(import.meta.dirname, "../../mod/jsmd-herdr/scripts/sessoes.mjs");
 const PASTA = "/w/loja";
 const OUTRA = "/w/outra";
 let casa = "";

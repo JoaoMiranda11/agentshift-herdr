@@ -11,8 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { instalar, instalarPlugins } from "../../instalar.ts";
-import { lerDialogo } from "../../mod/agentshift/plugins/codex/confianca.js";
-import { mesclarTeclas, TECLAS } from "../../mod/agentshift/lib/teclas.js";
+import { lerDialogo } from "../../mod/jsmd-herdr/plugins/codex/confianca.js";
+import { mesclarTeclas, TECLAS } from "../../mod/jsmd-herdr/lib/teclas.js";
 import { abrirJanela, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
@@ -104,13 +104,13 @@ describe.skipIf(!temBancadaDeJanela())("o codex no diálogo de confiança na jan
         instalarPlugins({ casa, nomes: ["codex"] }); // o codex e a confiança dele vêm do plugin (D79)
         writeFileSync(join(casa, "keys.json"), mesclarTeclas(null, TECLAS).texto);
         const sh = JSON.parse(readFileSync(join(casa, "shared.json"), "utf8"));
-        sh["agentshift.pastas"] = { v: 1, atribuicoes: {}, pastas: [{ id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: b.raiz, maquina: null }] }] };
-        sh["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+        sh["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, pastas: [{ id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: b.raiz, maquina: null }] }] };
+        sh["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
         writeFileSync(join(casa, "shared.json"), JSON.stringify(sh));
       },
     });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     await j.fazer("space.new", { name: "loja", folder: loja });
     await dorme(800);
   });
@@ -124,9 +124,9 @@ describe.skipIf(!temBancadaDeJanela())("o codex no diálogo de confiança na jan
     // pelo caminho inteiro: o `codex` do PATH da janela é o da bancada que sai 127 (app.ts, para a vista Contas)
     await j.fazer("terminal.open", { argv: [join(b.bin, "codex")], folder: loja, name: "codex" });
     await ate(() => pedidas() === 1, 10_000, "o diálogo do codex");
-    await ate(() => Object.keys(compartilhado("agentshift.confianca")?.terminais ?? {}).length === 1, 15_000, "o mod achar o diálogo");
-    const [terminal] = Object.keys(compartilhado("agentshift.confianca").terminais);
-    await ate(() => (compartilhado("agentshift.fila")?.itens ?? []).some((i: any) => i.terminal === terminal && i.tipo === "confianca"), 5000, "o item na fila");
+    await ate(() => Object.keys(compartilhado("jsmd-herdr.confianca")?.terminais ?? {}).length === 1, 15_000, "o mod achar o diálogo");
+    const [terminal] = Object.keys(compartilhado("jsmd-herdr.confianca").terminais);
+    await ate(() => (compartilhado("jsmd-herdr.fila")?.itens ?? []).some((i: any) => i.terminal === terminal && i.tipo === "confianca"), 5000, "o item na fila");
     await dorme(800);
     await j.captura(join(capturas, "confianca-fila.png"));
     expect((await j.status()).errors).toEqual([]);
@@ -134,8 +134,8 @@ describe.skipIf(!temBancadaDeJanela())("o codex no diálogo de confiança na jan
     await j.clicarEm(Number(process.env.AS_X ?? 169), Number(process.env.AS_Y ?? 799));
     await ate(() => confiadas() === 1, 10_000, "o Enter do Confiar chegar ao codex");
     await ate(async () => palavra((await get(terminal)).status) === "idle", 10_000, "o codex informar estado");
-    await ate(() => !(compartilhado("agentshift.fila")?.itens ?? []).some((i: any) => i.terminal === terminal), 10_000, "o item sair da fila");
-    expect(compartilhado("agentshift.confianca").terminais).toEqual({});
+    await ate(() => !(compartilhado("jsmd-herdr.fila")?.itens ?? []).some((i: any) => i.terminal === terminal), 10_000, "o item sair da fila");
+    expect(compartilhado("jsmd-herdr.confianca").terminais).toEqual({});
     await dorme(800);
     await j.captura(join(capturas, "confianca-depois.png"));
     expect(b.eventos().some((e) => e.tipo === "msg-no-dialogo")).toBe(false);
@@ -144,11 +144,11 @@ describe.skipIf(!temBancadaDeJanela())("o codex no diálogo de confiança na jan
 
   it("trabalhador em segundo plano (o do gestor): aparece com o ticket e o épico; o teste, no papel do gestor, lê a tela e responde pelo hc keys", async () => {
     const wt = b.pasta("loja-wt-t1");
-    await nucleo.hc(["run", "--bg", "--json", "--name", "w-t1-x-abc", "--label", "agentshift.epico=login", "--label", "agentshift.ticket=t1", "--label", "agentshift.pasta=p-loja", "--cwd", wt, "--", "codex", "--no-daemon"]);
+    await nucleo.hc(["run", "--bg", "--json", "--name", "w-t1-x-abc", "--label", "jsmd-herdr.epico=login", "--label", "jsmd-herdr.ticket=t1", "--label", "jsmd-herdr.pasta=p-loja", "--cwd", wt, "--", "codex", "--no-daemon"]);
     await ate(() => pedidas() === 2, 10_000, "o diálogo do trabalhador");
-    await ate(() => (compartilhado("agentshift.fila")?.itens ?? []).some((i: any) => i.tipo === "confianca" && i.espaco === null), 15_000, "o item do trabalhador na fila");
+    await ate(() => (compartilhado("jsmd-herdr.fila")?.itens ?? []).some((i: any) => i.tipo === "confianca" && i.espaco === null), 15_000, "o item do trabalhador na fila");
     // sem espaço, o item leva a pasta do épico (o rótulo): com a pasta em foco ele aparece nela (fatia P)
-    expect((compartilhado("agentshift.fila")?.itens ?? []).find((i: any) => i.tipo === "confianca")?.pasta).toBe("p-loja");
+    expect((compartilhado("jsmd-herdr.fila")?.itens ?? []).find((i: any) => i.tipo === "confianca")?.pasta).toBe("p-loja");
     await dorme(800);
     await j.captura(join(capturas, "confianca-segundo-plano.png"));
     // o teste faz o que as orientações mandam o gestor fazer (o gestor de verdade não roda aqui): lê a tela uma vez e
@@ -158,7 +158,7 @@ describe.skipIf(!temBancadaDeJanela())("o codex no diálogo de confiança na jan
     expect(d?.teclas).toEqual(["enter"]);
     await nucleo.hc(["keys", "w-t1-x-abc", ...d!.teclas]);
     await ate(() => confiadas() === 2, 10_000, "o Enter do gestor");
-    await ate(() => !(compartilhado("agentshift.fila")?.itens ?? []).some((i: any) => i.tipo === "confianca"), 10_000, "o item sair da fila");
+    await ate(() => !(compartilhado("jsmd-herdr.fila")?.itens ?? []).some((i: any) => i.tipo === "confianca"), 10_000, "o item sair da fila");
     expect((await j.status()).errors).toEqual([]);
   });
 
@@ -170,21 +170,21 @@ describe.skipIf(!temBancadaDeJanela())("o codex no diálogo de confiança na jan
     writeFileSync(claude, `#!/bin/sh\ncat '${tela}'\nprintf '\\033]7501;state=blocked:kind=permission:app=claude-code\\007'\nwhile :; do sleep 1; done\n`);
     chmodSync(claude, 0o755);
     await j.fazer("terminal.open", { argv: [claude], folder: loja, name: "claude" });
-    await ate(() => (compartilhado("agentshift.fila")?.itens ?? []).some((i: any) => i.tipo === "confianca" && i.espaco), 20_000, "o claude como confiança na fila");
+    await ate(() => (compartilhado("jsmd-herdr.fila")?.itens ?? []).some((i: any) => i.tipo === "confianca" && i.espaco), 20_000, "o claude como confiança na fila");
     await dorme(800);
     await j.captura(join(capturas, "confianca-claude.png"));
     expect((await j.status()).errors).toEqual([]);
     // sai sem confiar (o falso não lê tecla): o terminal fecha e o item sai da fila
-    const item = (compartilhado("agentshift.fila")?.itens ?? []).find((i: any) => i.tipo === "confianca" && i.espaco);
+    const item = (compartilhado("jsmd-herdr.fila")?.itens ?? []).find((i: any) => i.tipo === "confianca" && i.espaco);
     await nucleo.hc(["kill", item.terminal, "--json"]);
-    await ate(() => Object.keys(compartilhado("agentshift.confianca")?.terminais ?? {}).length === 0, 10_000, "a confiança do claude sair");
+    await ate(() => Object.keys(compartilhado("jsmd-herdr.confianca")?.terminais ?? {}).length === 0, 10_000, "a confiança do claude sair");
   });
 
   it("codex numa pasta já confiada sobe direto: nada na fila", async () => {
     await nucleo.hc(["run", "--bg", "--json", "--name", "cx-ok", "--cwd", loja, "--", "codex"]);
     await ate(async () => palavra((await get("cx-ok")).status) === "idle", 10_000, "o idle do codex confiado");
     await dorme(3000);
-    expect(compartilhado("agentshift.confianca")?.terminais ?? {}).toEqual({});
-    expect((compartilhado("agentshift.fila")?.itens ?? []).filter((i: any) => i.tipo === "confianca")).toEqual([]);
+    expect(compartilhado("jsmd-herdr.confianca")?.terminais ?? {}).toEqual({});
+    expect((compartilhado("jsmd-herdr.fila")?.itens ?? []).filter((i: any) => i.tipo === "confianca")).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
-import { abrirTrocar, LIGACOES, seletorAberto, selecaoInicial } from "../../mod/agentshift/vistas/trocar.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
+import { abrirTrocar, LIGACOES, seletorAberto, selecaoInicial } from "../../mod/jsmd-herdr/vistas/trocar.js";
 import { achar, clicar, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { fx, zerar } from "../calco/herdr.js";
 import { montar, type Montada } from "../calco/montar.ts";
@@ -19,7 +19,7 @@ function cena() {
   ];
   fx.agentes = [agente("a1", "s1", "t1"), agente("a2", "s1", "t2"), agente("b1", "s2", "t3", "working")];
   fx.focado = { space: "s1", tab: "t2", pane: "p", terminal: "a2", agent: "a2", cwd: null };
-  fx.compartilhado["agentshift.historico"] = { v: 1, lista: ["a2", "b1"], cursor: 0 };
+  fx.compartilhado["jsmd-herdr.historico"] = { v: 1, lista: ["a2", "b1"], cursor: 0 };
 }
 
 const PROPS = { view: "trocar", overlay: "ov7" };
@@ -41,7 +41,7 @@ const modificadores = (m: Montada, mods: Record<string, boolean>) =>
 
 let abertas: Montada[] = [];
 const abrir = (props: Record<string, unknown> = PROPS) => {
-  const m = montar(AgentShift, { props });
+  const m = montar(JsmdHerdr, { props });
   abertas.push(m);
   return m;
 };
@@ -74,11 +74,11 @@ describe("trocar", () => {
   });
 
   it("só os agentes do escopo", () => {
-    fx.compartilhado["agentshift.pastas"] = { v: 1, atribuicoes: {}, migrados: [], pastas: [
+    fx.compartilhado["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, migrados: [], pastas: [
       { id: "p-aaaaaaaa", nome: "Pa", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: "/a", maquina: null }] },
     ] };
     fx.espacos[0].folder = "/a/1";
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-aaaaaaaa", ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-aaaaaaaa", ultimo: {} };
     expect(ordem(abrir().render())).toEqual(["a2", "a1"]);
   });
 
@@ -95,15 +95,15 @@ describe("trocar", () => {
     const m = abrir();
     // ligadas uma vez por carga do módulo (o keymap é do app), só no contexto do seletor
     expect(LIGACOES).toEqual([
-      { keystroke: "tab", action: "agentshift.trocar-seguinte", context: "AgentShiftTrocar" },
-      { keystroke: "shift-tab", action: "agentshift.trocar-anterior", context: "AgentShiftTrocar" },
+      { keystroke: "tab", action: "jsmd-herdr.trocar-seguinte", context: "JsmdHerdrTrocar" },
+      { keystroke: "shift-tab", action: "jsmd-herdr.trocar-anterior", context: "JsmdHerdrTrocar" },
     ]);
-    expect(estilo(achar(m.render(), "trocar"), "key_context")).toBe("AgentShiftTrocar");
-    acao(m, "agentshift.trocar-seguinte");
+    expect(estilo(achar(m.render(), "trocar"), "key_context")).toBe("JsmdHerdrTrocar");
+    acao(m, "jsmd-herdr.trocar-seguinte");
     expect(escolhida(m.render())).toEqual(["a1"]);
-    acao(m, "agentshift.trocar-seguinte");
+    acao(m, "jsmd-herdr.trocar-seguinte");
     expect(escolhida(m.render())).toEqual(["a2"]);
-    acao(m, "agentshift.trocar-anterior");
+    acao(m, "jsmd-herdr.trocar-anterior");
     expect(escolhida(m.render())).toEqual(["a1"]);
     expect(tecla(m, "up")).toBe(true);
     expect(escolhida(m.render())).toEqual(["b1"]);
@@ -159,7 +159,7 @@ describe("trocar", () => {
     expect(escolhida(m.ultimo())).toEqual(["b1"]);
     tecla(m, "escape");
     abrirTrocar(1);
-    expect(fx.overlays.at(-1)).toMatchObject({ mod: "agentshift", kind: "dialog", width: 460, props: { view: "trocar", passo: 1 } });
+    expect(fx.overlays.at(-1)).toMatchObject({ mod: "jsmd-herdr", kind: "dialog", width: 460, props: { view: "trocar", passo: 1 } });
     expect(fx.overlays.at(-1).height).toBe(14 + 34 * 3);
   });
 

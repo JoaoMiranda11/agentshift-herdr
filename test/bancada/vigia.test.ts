@@ -77,8 +77,8 @@ describe.skipIf(!temBancadaDeJanela())("vigia de pasta na janela isolada: a vist
   beforeAll(async () => {
     nucleo = await nucleoIsolado();
     j = await abrirJanela({ nucleo, preparar: (casa) => void instalar({ casa }) });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    for (let i = 0; i < 100 && (await j.status()).layout !== "agentshift-mod"; i++) await dorme(100);
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    for (let i = 0; i < 100 && (await j.status()).layout !== "jsmd-herdr-mod"; i++) await dorme(100);
     await j.fazer("space.new", { name: "projeto", folder: pasta });
   });
   afterAll(async () => {

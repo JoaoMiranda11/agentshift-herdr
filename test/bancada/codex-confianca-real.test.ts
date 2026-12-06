@@ -17,9 +17,9 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, sy
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { argvDe } from "../../mod/agentshift/lib/equipe.js";
-import { candidato } from "../../mod/agentshift/lib/confianca.js";
-import { lerDialogo } from "../../mod/agentshift/plugins/codex/confianca.js";
+import { argvDe } from "../../mod/jsmd-herdr/lib/equipe.js";
+import { candidato } from "../../mod/jsmd-herdr/lib/confianca.js";
+import { lerDialogo } from "../../mod/jsmd-herdr/plugins/codex/confianca.js";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
 const dorme = (ms: number) => new Promise((ok) => setTimeout(ok, ms));

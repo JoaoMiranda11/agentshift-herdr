@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aplicarOrdemGravada, lerOrdem, limparOrdem, ordemNoEspaco, reordenar } from "../../mod/agentshift/lib/ordem.js";
+import { aplicarOrdemGravada, lerOrdem, limparOrdem, ordemNoEspaco, reordenar } from "../../mod/jsmd-herdr/lib/ordem.js";
 
 describe("lerOrdem", () => {
   it("normaliza e recusa lixo", () => {

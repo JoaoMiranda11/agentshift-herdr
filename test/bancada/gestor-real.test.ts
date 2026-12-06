@@ -20,11 +20,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { instalar, instalarPlugins } from "../../instalar.ts";
-import { equipeDaPasta, lerEquipe } from "../../mod/agentshift/lib/equipe.js";
-import { DADOS, argsDoInicio, caminhosDoGestor, nomeDoGestor, orientacoesEfetivas, primeiraMensagem } from "../../mod/agentshift/lib/gestor.js";
+import { equipeDaPasta, lerEquipe } from "../../mod/jsmd-herdr/lib/equipe.js";
+import { DADOS, argsDoInicio, caminhosDoGestor, nomeDoGestor, orientacoesEfetivas, primeiraMensagem } from "../../mod/jsmd-herdr/lib/gestor.js";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
-const TICKETS = join(import.meta.dirname, "../../mod/agentshift/scripts/tickets.mjs");
+const TICKETS = join(import.meta.dirname, "../../mod/jsmd-herdr/scripts/tickets.mjs");
 const PASTA = "p-real";
 const EPICO = "real";
 const LIMITE_MS = 7.5 * 60_000;
@@ -62,7 +62,7 @@ describe.skipIf(!process.env.REAL)("M3 com o claude de verdade: gestor Haiku del
         for (const t of (await hcJson(["ls"]))?.terminals ?? []) {
           const g = await hcJson(["get", t.address]);
           if (!g) continue;
-          if (g.labels?.["agentshift.ticket"]) vistos.add(g.address);
+          if (g.labels?.["jsmd-herdr.ticket"]) vistos.add(g.address);
           const st = g.status;
           const trava = st?.state === "blocked" && /trust/i.test(JSON.stringify(st));
           if (trava && Date.now() - (confiados.get(g.address) ?? 0) > 4000) {
@@ -116,7 +116,7 @@ describe.skipIf(!process.env.REAL)("M3 com o claude de verdade: gestor Haiku del
     git(repo, "commit", "-qm", "início");
     instalar({ casa });
     instalarPlugins({ casa, nomes: ["codex"] }); // o codex vem do plugin (D79);
-    // o programa de tickets em <casa>/mods/agentshift/scripts e o node em data/agentshift-mod/node
+    // o programa de tickets em <casa>/mods/jsmd-herdr/scripts e o node em data/jsmd-herdr-mod/node
     nucleo = await nucleoIsolado();
   }, 120_000);
 

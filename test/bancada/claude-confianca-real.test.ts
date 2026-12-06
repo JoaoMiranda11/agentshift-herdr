@@ -15,7 +15,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, writeFileSync }
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { lerDialogoDoClaude as lerDialogo } from "../../mod/agentshift/lib/dialogo-de-confianca.js";
+import { lerDialogoDoClaude as lerDialogo } from "../../mod/jsmd-herdr/lib/dialogo-de-confianca.js";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
 const dorme = (ms: number) => new Promise((ok) => setTimeout(ok, ms));

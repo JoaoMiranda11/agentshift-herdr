@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { clicar, texto } from "../calco/gpui-kit.js";
 import { contagem, definirChecando, definirJanela, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -16,7 +16,7 @@ const PS = [
 ].join("\n");
 const ok = (stdout: string) => ({ code: 0, stdout, stderr: "" });
 const DEZ_MIN = 10 * 60_000;
-const ligar = () => montar(AgentShift, { props: { view: "portas" } });
+const ligar = () => montar(JsmdHerdr, { props: { view: "portas" } });
 const todos = (el: any): any[] => [el, ...(el.filhos ?? []).flatMap((f: any) => (f && typeof f === "object" ? todos(f) : []))];
 
 beforeEach(() => {

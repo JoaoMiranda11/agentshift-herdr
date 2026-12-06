@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   agentesNaWorktree, contarMudancasPorcelain, espacoDaWorktree, itensDoMenu, lerWorktrees, limparPrunable, localizacaoAtual,
   parseWorktreesPorcelain, pastaCurta, pastasDosEspacos, repoDe,
-} from "../../mod/agentshift/lib/worktrees.js";
+} from "../../mod/jsmd-herdr/lib/worktrees.js";
 
 const z = (entradas: string[][]) => entradas.map((f) => f.join("\0")).join("\0\0") + "\0\0";
 const ok = (stdout = "") => ({ code: 0, stdout, stderr: "" });

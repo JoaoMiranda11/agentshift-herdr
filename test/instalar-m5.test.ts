@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { canonicoDoLayout } from "../mod/agentshift/lib/plugins.js";
+import { canonicoDoLayout } from "../mod/jsmd-herdr/lib/plugins.js";
 import {
   FONTE, LISTA_PERMITIDA, hashDaArvore, instalar, instalarPlugins, listarPlugins, ordemDeGravacao, planejarPlugins, removerPlugins, type Terceiro,
 } from "../instalar.ts";
@@ -18,8 +18,8 @@ import {
 const REAL = process.env.REAL === "1";
 const RAIZ = process.env.XDG_RUNTIME_DIR || tmpdir();
 const FIXTURE = fileURLToPath(new URL("./fixtures/skillshare-mod", import.meta.url));
-const LAYOUT = "layouts/agentshift-mod.json";
-const INDICE = "mods/agentshift/plugins/indice.js";
+const LAYOUT = "layouts/jsmd-herdr-mod.json";
+const INDICE = "mods/jsmd-herdr/plugins/indice.js";
 const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const ENV_GIT = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
 const git = (dir: string, ...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", env: ENV_GIT }).trim();
@@ -118,7 +118,7 @@ describe("sem o plugin, nada dele existe (L14)", () => {
     expect(ler(casa, LAYOUT)).toBe(ler(FONTE, LAYOUT));
     expect(existsSync(join(casa, "mods/skillshare"))).toBe(false);
     expect(ler(casa, INDICE)).toContain("export const MODS = [];");
-    const nucleo = arquivosDe(join(FONTE, "mod/agentshift"));
+    const nucleo = arquivosDe(join(FONTE, "mod/jsmd-herdr"));
     expect([...nucleo].filter(([rel, c]) => !rel.endsWith(".d.ts") && c.toString("utf8").toLowerCase().includes("skillshare")).map(([rel]) => rel)).toEqual([]);
   });
 });
@@ -147,7 +147,7 @@ describe("instalar e remover pelo gerenciador (remoto local, sem rede)", () => {
     expect(corpo(l).children.map((c: any) => c.id)).toEqual(["centro", "painel", "skillshare-panel"]);
     expect(ler(casa, INDICE)).toContain('export const MODS = ["skillshare"];');
     expect(ler(casa, INDICE)).toContain(`export const BOTOES = ${JSON.stringify([{ mod: "skillshare", coluna: "skillshare-panel", icone: "mods/skillshare/mark.svg", dica: ENTRADA.botoes![0].dica }])};`);
-    expect(JSON.parse(ler(casa, "data/agentshift-mod/plugins.json")).plugins.skillshare).toMatchObject({ forma: "terceiro", mod: "skillshare", origem: { tipo: "terceiro", commit: r.commit, hash: ENTRADA.hash } });
+    expect(JSON.parse(ler(casa, "data/jsmd-herdr-mod/plugins.json")).plugins.skillshare).toMatchObject({ forma: "terceiro", mod: "skillshare", origem: { tipo: "terceiro", commit: r.commit, hash: ENTRADA.hash } });
   });
 
   it("remover devolve a casa inteira byte a byte, inclusive o layout (com e sem outro plugin de tela instalado)", () => {
@@ -200,7 +200,7 @@ describe("correções da revisão (M5)", () => {
     const p = planejarPlugins({ casa, acao: "instalar", nomes: ["skillshare"], listaPermitida: local(r), forcar: true });
     expect(p.arquivos.filter((a) => a.marca === "=")).toEqual([]);
     instalarPlugins({ casa, nomes: ["skillshare"], listaPermitida: local(r), forcar: true });
-    expect(Object.keys(JSON.parse(ler(casa, "data/agentshift-mod/plugins.json")).arquivos).filter((k) => k.startsWith("mods/skillshare/"))).toHaveLength(26);
+    expect(Object.keys(JSON.parse(ler(casa, "data/jsmd-herdr-mod/plugins.json")).arquivos).filter((k) => k.startsWith("mods/skillshare/"))).toHaveLength(26);
   });
 
   it("1: o marcador do gerenciador do skillshare (.skillshare-skillshare.json na casa) também é recusa, mesmo sem a pasta", () => {
@@ -230,7 +230,7 @@ describe("correções da revisão (M5)", () => {
     const r = remoto();
     instalarPlugins({ casa, nomes: ["skillshare"], listaPermitida: local(r) });
     const l = JSON.parse(ler(casa, LAYOUT));
-    l.children.push({ id: "meu", type: "block", content: { mod: "agentshift", props: { view: "geral" } } }); // edição da pessoa
+    l.children.push({ id: "meu", type: "block", content: { mod: "jsmd-herdr", props: { view: "geral" } } }); // edição da pessoa
     writeFileSync(join(casa, LAYOUT), JSON.stringify(l, null, 2) + "\n");
     const antes = foto(casa);
     expect(() => planejarPlugins({ casa, acao: "remover", nomes: ["skillshare"], listaPermitida: local(r) })).toThrow(/editado à mão.*skillshare/s);
@@ -246,7 +246,7 @@ describe("correções da revisão (M5)", () => {
     const rels = ["mods/skillshare/version.js", "mods/skillshare/main.js", "mods/skillshare/model.js", "mods/skillshare/icons/a.svg"];
     expect(ordemDeGravacao(rels, "skillshare", "skillshare")).toEqual(["mods/skillshare/icons/a.svg", "mods/skillshare/model.js", "mods/skillshare/main.js", "mods/skillshare/version.js"]);
     // o embutido segue com o plugin.js por último
-    expect(ordemDeGravacao(["mods/agentshift/plugins/p/plugin.js", "mods/agentshift/plugins/p/vista.js"], "p")).toEqual(["mods/agentshift/plugins/p/vista.js", "mods/agentshift/plugins/p/plugin.js"]);
+    expect(ordemDeGravacao(["mods/jsmd-herdr/plugins/p/plugin.js", "mods/jsmd-herdr/plugins/p/vista.js"], "p")).toEqual(["mods/jsmd-herdr/plugins/p/vista.js", "mods/jsmd-herdr/plugins/p/plugin.js"]);
   });
 
   it("5: a busca não herda GIT_DIR e afins de quem roda o instalador (o outro repositório fica intacto)", () => {
@@ -275,9 +275,9 @@ describe("correções da revisão (M5)", () => {
     instalarPlugins({ casa, nomes: ["portas"] });
     removerPlugins({ casa, nomes: ["skillshare"], listaPermitida: local(r) });
     expect(ler(casa, LAYOUT)).toBe(ler(so, LAYOUT));
-    const semData = (f: Record<string, string>) => Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith("data/agentshift-mod/plugins.json") && !k.startsWith("data/agentshift-mod/instalado.json")));
+    const semData = (f: Record<string, string>) => Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith("data/jsmd-herdr-mod/plugins.json") && !k.startsWith("data/jsmd-herdr-mod/instalado.json")));
     expect(semData(foto(casa))).toEqual(semData(foto(so)));
-    const reg = (c: string) => Object.keys(JSON.parse(ler(c, "data/agentshift-mod/plugins.json")).arquivos).sort();
+    const reg = (c: string) => Object.keys(JSON.parse(ler(c, "data/jsmd-herdr-mod/plugins.json")).arquivos).sort();
     expect(reg(casa)).toEqual(reg(so));
   });
 });
@@ -361,7 +361,7 @@ describe("migração do encaixe antigo (o botão deles no topo-linha, M5) para o
   function instalarComoNaM5(r: { nu: string; commit: string }) {
     instalarPlugins({ casa, nomes: ["skillshare"], listaPermitida: local(r) });
     const toggle = { id: "skillshare-toggle", type: "block", content: { mod: "skillshare", props: { role: "toggle", side: "left" } }, size: { px: 118 } };
-    const regP = JSON.parse(ler(casa, "data/agentshift-mod/plugins.json"));
+    const regP = JSON.parse(ler(casa, "data/jsmd-herdr-mod/plugins.json"));
     regP.plugins.skillshare.layout = { topo: [toggle], ...regP.plugins.skillshare.layout };
     delete regP.plugins.skillshare.botoes;
     const l = JSON.parse(ler(casa, LAYOUT));
@@ -374,10 +374,10 @@ describe("migração do encaixe antigo (o botão deles no topo-linha, M5) para o
     const textoI = ler(casa, INDICE).split("\n").filter((x) => !/BOTOES|botões deles/.test(x)).join("\n");
     writeFileSync(join(casa, INDICE), textoI);
     regP.arquivos[INDICE].hash = sha(textoI);
-    writeFileSync(join(casa, "data/agentshift-mod/plugins.json"), JSON.stringify(regP, null, 2) + "\n");
-    const nucleo = JSON.parse(ler(casa, "data/agentshift-mod/instalado.json"));
+    writeFileSync(join(casa, "data/jsmd-herdr-mod/plugins.json"), JSON.stringify(regP, null, 2) + "\n");
+    const nucleo = JSON.parse(ler(casa, "data/jsmd-herdr-mod/instalado.json"));
     nucleo.arquivos[LAYOUT] = sha(textoL);
-    writeFileSync(join(casa, "data/agentshift-mod/instalado.json"), JSON.stringify(nucleo, null, 2) + "\n");
+    writeFileSync(join(casa, "data/jsmd-herdr-mod/instalado.json"), JSON.stringify(nucleo, null, 2) + "\n");
     expect(ler(casa, LAYOUT)).toContain("topo-linha");
     expect(ler(casa, INDICE)).not.toContain("BOTOES");
   }
@@ -386,7 +386,7 @@ describe("migração do encaixe antigo (o botão deles no topo-linha, M5) para o
     const r = remoto();
     instalarComoNaM5(r);
     instalar({ casa, listaPermitida: local(r) });
-    const reg = JSON.parse(ler(casa, "data/agentshift-mod/plugins.json"));
+    const reg = JSON.parse(ler(casa, "data/jsmd-herdr-mod/plugins.json"));
     expect(reg.plugins.skillshare.layout.topo).toBeUndefined();
     expect(reg.plugins.skillshare.botoes).toEqual(ENTRADA.botoes);
     expect(ler(casa, LAYOUT)).not.toMatch(/topo-linha|skillshare-toggle/);
@@ -399,7 +399,7 @@ describe("migração do encaixe antigo (o botão deles no topo-linha, M5) para o
     instalarComoNaM5(r);
     instalarPlugins({ casa, nomes: ["portas"], listaPermitida: local(r) });
     expect(ler(casa, INDICE)).toContain('"coluna":"skillshare-panel"');
-    expect(JSON.parse(ler(casa, "data/agentshift-mod/plugins.json")).plugins.skillshare.layout.topo).toBeUndefined();
+    expect(JSON.parse(ler(casa, "data/jsmd-herdr-mod/plugins.json")).plugins.skillshare.layout.topo).toBeUndefined();
   });
 
   it("revisão 1: com outro commit na lista (reinstalar o núcleo antes de atualizar), o encaixe migra igual: layout, índice e nada pendente", () => {
@@ -411,7 +411,7 @@ describe("migração do encaixe antigo (o botão deles no topo-linha, M5) para o
     expect(ler(casa, LAYOUT)).not.toMatch(/topo-linha|skillshare-toggle/);
     expect(ler(casa, LAYOUT)).toContain("skillshare-panel");
     expect(ler(casa, INDICE)).toContain('"coluna":"skillshare-panel"');
-    const reg = JSON.parse(ler(casa, "data/agentshift-mod/plugins.json"));
+    const reg = JSON.parse(ler(casa, "data/jsmd-herdr-mod/plugins.json"));
     expect(reg.plugins.skillshare.layout.topo).toBeUndefined();
     expect(reg.plugins.skillshare.origem.commit).toBe(r2.commit); // os arquivos seguem os do commit instalado
     const item: any = listarPlugins({ casa, listaPermitida: local(r), env: { PATH: pasta("vazia"), HOME: pasta("home") } }).disponiveis.find((p: any) => p.id === "skillshare");
@@ -423,14 +423,14 @@ describe("migração do encaixe antigo (o botão deles no topo-linha, M5) para o
     instalarComoNaM5(r);
     const outraColuna = [{ ...ENTRADA, repositorio: r.nu, commit: r.commit, layout: { lado: [{ ...ENTRADA.layout.lado[0], id: "outra-coluna" }] }, botoes: [{ ...ENTRADA.botoes![0], coluna: "outra-coluna" }] }];
     instalar({ casa, listaPermitida: outraColuna });
-    expect(JSON.parse(ler(casa, "data/agentshift-mod/plugins.json")).plugins.skillshare.layout.topo).toHaveLength(1);
+    expect(JSON.parse(ler(casa, "data/jsmd-herdr-mod/plugins.json")).plugins.skillshare.layout.topo).toHaveLength(1);
   });
 
   it("revisão 2: o layout da M5 editado à mão fica, e o resumo avisa que o botão antigo continua nele (tire à mão ou --forcar)", () => {
     const r = remoto();
     instalarComoNaM5(r);
     const l = JSON.parse(ler(casa, LAYOUT));
-    l.children.push({ id: "meu", type: "block", content: { mod: "agentshift", props: { view: "geral" } } }); // edição da pessoa
+    l.children.push({ id: "meu", type: "block", content: { mod: "jsmd-herdr", props: { view: "geral" } } }); // edição da pessoa
     writeFileSync(join(casa, LAYOUT), JSON.stringify(l, null, 2) + "\n");
     const res = instalar({ casa, listaPermitida: local(r) });
     expect(ler(casa, LAYOUT)).toContain("skillshare-toggle");

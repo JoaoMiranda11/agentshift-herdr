@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JANELAS, filhoAtivo, janelaAtiva, noDoLayout, visivel, todasAsJanelas } from "../../mod/agentshift/lib/janela.js";
+import { JANELAS, filhoAtivo, janelaAtiva, lerOrdemDasJanelas, noDoLayout, ordenarJanelas, visivel, todasAsJanelas } from "../../mod/jsmd-herdr/lib/janela.js";
 
 const arvore = { id: "root", children: [{ id: "work", children: [
   { id: "centro", type: "stack", active: "geral", children: [] },
@@ -30,15 +30,44 @@ describe("layout", () => {
     expect(visivel(arvore, "nada")).toBe(false);
   });
 
-  it("JANELAS: as sete do núcleo, na ordem, com ícones distintos e tecla fixa (Portas é plugin, MP-b)", () => {
-    expect(JANELAS.map((j) => j.id)).toEqual(["git", "branches", "worktrees", "arquivos", "contas", "entrada", "epicos"]);
+  it("JANELAS: as sete do núcleo, na ordem padrão, com ícones distintos e tecla fixa (Portas é plugin, MP-b)", () => {
+    expect(JANELAS.map((j) => j.id)).toEqual(["arquivos", "git", "worktrees", "branches", "epicos", "entrada", "contas"]);
     expect(new Set(JANELAS.map((j) => j.icone)).size).toBe(JANELAS.length);
-    expect(JANELAS.map((j) => j.tecla)).toEqual(["ctrl-alt-1", "ctrl-alt-2", "ctrl-alt-3", "ctrl-alt-4", "ctrl-alt-5", "ctrl-alt-7", "ctrl-alt-8"]);
+    // a tecla não muda com a ordem: quem já usa ctrl-alt-1 para o Git continua
+    expect(Object.fromEntries(JANELAS.map((j) => [j.id, j.tecla]))).toEqual({
+      git: "ctrl-alt-1", branches: "ctrl-alt-2", worktrees: "ctrl-alt-3", arquivos: "ctrl-alt-4", contas: "ctrl-alt-5", entrada: "ctrl-alt-7", epicos: "ctrl-alt-8",
+    });
+  });
+
+  it("os nomes à mostra: Contas é Agentes e Entrada é Tickets (o id fica)", () => {
+    const nome = (id: string) => JANELAS.find((j) => j.id === id)?.nome;
+    expect(nome("contas")).toBe("Agentes");
+    expect(nome("entrada")).toBe("Tickets");
   });
 
   it("todasAsJanelas: as do núcleo e as dos plugins, pela posição", () => {
     const portas = { id: "portas", nome: "Portas", icone: "globe", vista: "portas", tecla: "ctrl-alt-6", posicao: 55, plugin: "portas" };
-    expect(todasAsJanelas([portas]).map((j) => j.id)).toEqual(["git", "branches", "worktrees", "arquivos", "contas", "portas", "entrada", "epicos"]);
+    expect(todasAsJanelas([portas]).map((j) => j.id)).toEqual(["arquivos", "git", "worktrees", "branches", "portas", "epicos", "entrada", "contas"]);
     expect(todasAsJanelas([]).map((j) => j.id)).toEqual(JANELAS.map((j) => j.id));
+  });
+});
+
+describe("a ordem que o usuário escolheu (arrastando as abas)", () => {
+  const lista = ["arquivos", "git", "worktrees", "branches", "portas"].map((id) => ({ id }));
+  const ids = (l: { id: string }[]) => l.map((j) => j.id);
+
+  it("as da ordem salva vêm primeiro, nessa ordem; as que ela não cita seguem na padrão, no fim", () => {
+    expect(ids(ordenarJanelas(lista, ["portas", "git"]))).toEqual(["portas", "git", "arquivos", "worktrees", "branches"]);
+  });
+
+  it("id que não existe mais (plugin removido) é ignorado; sem ordem, a padrão", () => {
+    expect(ids(ordenarJanelas(lista, ["sumiu", "branches"]))).toEqual(["branches", "arquivos", "git", "worktrees", "portas"]);
+    expect(ids(ordenarJanelas(lista, []))).toEqual(ids(lista));
+  });
+
+  it("lerOrdemDasJanelas aceita só a forma gravada e tolera o resto", () => {
+    expect(lerOrdemDasJanelas({ v: 1, ordem: ["git", "arquivos"] })).toEqual(["git", "arquivos"]);
+    expect(lerOrdemDasJanelas({ v: 1, ordem: ["git", 3, "", "git"] })).toEqual(["git"]);
+    for (const torto of [undefined, null, "git", ["git"], { v: 2, ordem: ["git"] }, { v: 1 }]) expect(lerOrdemDasJanelas(torto)).toEqual([]);
   });
 });

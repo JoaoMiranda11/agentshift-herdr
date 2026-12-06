@@ -2,12 +2,12 @@
 // estão em test/fixtures/contas, sem caminhos pessoais nem ids de conta.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { lerSaidaDoAgy, lerUsoDoAgy, nomeDoGrupo } from "../../../mod/agentshift/plugins/agy/uso.js";
-import { lerRenovacao, lerSaidaDoClaude, lerUsoDoClaude } from "../../../mod/agentshift/lib/contas/claude.js";
-import { lerSaidaDoCodex, limiteDaLinha } from "../../../mod/agentshift/plugins/codex/uso.js";
-import { lerEspera } from "../../../mod/agentshift/plugins/esperas/esperas.js";
-import { lerCaudaDoGrok, limiteDaLinhaDoGrok } from "../../../mod/agentshift/plugins/grok/uso.js";
-import { lerSaidaDoKiro, lerUsoDoKiro } from "../../../mod/agentshift/plugins/kiro/uso.js";
+import { lerSaidaDoAgy, lerUsoDoAgy, nomeDoGrupo } from "../../../mod/jsmd-herdr/plugins/agy/uso.js";
+import { lerRenovacao, lerSaidaDoClaude, lerUsoDoClaude } from "../../../mod/jsmd-herdr/lib/contas/claude.js";
+import { lerSaidaDoCodex, limiteDaLinha } from "../../../mod/jsmd-herdr/plugins/codex/uso.js";
+import { lerEspera } from "../../../mod/jsmd-herdr/plugins/esperas/esperas.js";
+import { lerCaudaDoGrok, limiteDaLinhaDoGrok } from "../../../mod/jsmd-herdr/plugins/grok/uso.js";
+import { lerSaidaDoKiro, lerUsoDoKiro } from "../../../mod/jsmd-herdr/plugins/kiro/uso.js";
 
 const amostra = (rel: string) => readFileSync(new URL(`../../fixtures/contas/${rel}`, import.meta.url), "utf8");
 const AGORA = Date.parse("2026-11-12T20:00:00Z");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { argsDoNotifySend, comoAvisar } from "../../mod/agentshift/lib/aviso.js";
+import { argsDoNotifySend, comoAvisar } from "../../mod/jsmd-herdr/lib/aviso.js";
 
 describe("comoAvisar", () => {
   it("sem janela, ativa ou minimizada-ativa: na janela", () => {
@@ -26,11 +26,11 @@ describe("argsDoNotifySend", () => {
   });
   it("monta os argumentos com corpo", () => {
     expect(argsDoNotifySend({ title: "Oi", body: "texto", level: "error" })).toEqual([
-      "--app-name=AgentShift", "--urgency=critical", "Oi", "texto",
+      "--app-name=jsmd-herdr", "--urgency=critical", "Oi", "texto",
     ]);
   });
   it("sem corpo, omite o argumento", () => {
-    expect(argsDoNotifySend({ title: "Oi", level: "info" })).toEqual(["--app-name=AgentShift", "--urgency=low", "Oi"]);
+    expect(argsDoNotifySend({ title: "Oi", level: "info" })).toEqual(["--app-name=jsmd-herdr", "--urgency=low", "Oi"]);
     expect(argsDoNotifySend({ title: "Oi", body: "", level: "info" })).toHaveLength(3);
   });
   it("corta título e corpo em 200 letras", () => {

@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ErroGit, agentesNaPasta, chaveDoAlvo, criarGit, idade, itensDoMenu, linhasDoDiff, parseDirs, parseLog, parseRefs, parseStatus, parseWorktrees } from "../../mod/agentshift/lib/git.js";
+import { ErroGit, agentesNaPasta, chaveDoAlvo, criarGit, idade, itensDoMenu, linhasDoDiff, parseDirs, parseLog, parseRefs, parseStatus, parseWorktrees } from "../../mod/jsmd-herdr/lib/git.js";
 
 const ENV = {
   ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null",

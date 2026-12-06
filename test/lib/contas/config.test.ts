@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   adicionarProvedor, alternarVisivel, definirArquivoDaChave, definirFonte, definirLinha, moverProvedor, normalizarConfig, provedores, removerProvedor, removerQuota, salvarQuota,
-} from "../../../mod/agentshift/lib/contas/config.js";
-import { criarLeitorDeContas } from "../../../mod/agentshift/lib/contas/leitor.js";
-import { migrar, origemDaMigracao } from "../../../mod/agentshift/lib/contas/migracao.js";
+} from "../../../mod/jsmd-herdr/lib/contas/config.js";
+import { criarLeitorDeContas } from "../../../mod/jsmd-herdr/lib/contas/leitor.js";
+import { migrar, origemDaMigracao } from "../../../mod/jsmd-herdr/lib/contas/migracao.js";
 
 const ANTIGO = readFileSync(new URL("../../fixtures/contas/provedores.json", import.meta.url), "utf8");
 

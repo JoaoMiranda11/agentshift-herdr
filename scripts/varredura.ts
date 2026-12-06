@@ -82,11 +82,11 @@ function mascarar(texto: string): string {
   return out.join("");
 }
 
-// Cada mod tem a sua ponte (um mod não importa arquivo de outro): a do `agentshift`, a do editor e a do escritório.
-const DONOS_SETSHARED = ["mod/agentshift/lib/publicar.js", "mod/agentshift-editor/lib/publicar.js", "mod/agentshift-escritorio/lib/publicar.js"];
-const DONOS_WATCHFOLDER = ["mod/agentshift/lib/vigias-do-mod.js", "mod/agentshift-editor/lib/vigias-do-mod.js"];
+// Cada mod tem a sua ponte (um mod não importa arquivo de outro): a do `jsmd-herdr`, a do editor e a do escritório.
+const DONOS_SETSHARED = ["mod/jsmd-herdr/lib/publicar.js", "mod/jsmd-herdr-editor/lib/publicar.js", "mod/jsmd-herdr-escritorio/lib/publicar.js"];
+const DONOS_WATCHFOLDER = ["mod/jsmd-herdr/lib/vigias-do-mod.js", "mod/jsmd-herdr-editor/lib/vigias-do-mod.js"];
 // O periódico e a presença armam o timer com o intervalo que receberam e recusam, ao serem criados, menos de 1 s.
-const DONOS_DO_TIMER_SEM_NUMERO = ["mod/agentshift/lib/periodico.js", "mod/agentshift/lib/presenca.js", "mod/agentshift-editor/lib/presenca.js"];
+const DONOS_DO_TIMER_SEM_NUMERO = ["mod/jsmd-herdr/lib/periodico.js", "mod/jsmd-herdr/lib/presenca.js", "mod/jsmd-herdr-editor/lib/presenca.js"];
 // Uma espera curta que não se repete (juntar uma rajada de teclas) é permitida se a linha disser isto.
 const ESPERA_UNICA = "varredura: espera única";
 

@@ -4,12 +4,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { contagem, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
-import { vigiarConfianca, zerarConfianca } from "../../mod/agentshift/lib/confianca-do-mod.js";
-import { reconciliarFila } from "../../mod/agentshift/vistas/estado.js";
+import { vigiarConfianca, zerarConfianca } from "../../mod/jsmd-herdr/lib/confianca-do-mod.js";
+import { reconciliarFila } from "../../mod/jsmd-herdr/vistas/estado.js";
 import { aba, espaco } from "./cena.ts";
 
 const TELA = readFileSync(join(import.meta.dirname, "../fixtures/codex/confianca-0.173.0.txt"), "utf8");
@@ -32,7 +32,7 @@ beforeEach(() => {
   telas = {};
   fx.espacos = [espaco("s1", "api", { active: true, folder: "/w/api", tabs: [aba("tb1", "servidor", { active: true }), aba("tb2", "codex")] })];
   fx.paineis = [{ pane: "p2", terminal: "t5", tab: "tb2", title: "", name: null, cwd: "/w/api-wt", status: null, program: CODEX, focused: false }];
-  fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+  fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
   fx.responder = (cmd: string, args: string[]) => {
     if (cmd === "hc" && args[0] === "read") return { code: 0, stdout: JSON.stringify({ complete: true, how: "screen", text: telas[args[1]] ?? "" }), stderr: "" };
     if (cmd === "hc" && args[0] === "keys") return { code: 0, stdout: "{}", stderr: "" };
@@ -48,8 +48,8 @@ async function andar(m: any, ms: number) {
     await m.avancar(1000);
   }
 }
-const topo = () => montar(AgentShift, { props: { view: "topo" } });
-const barra = () => montar(AgentShift, { props: { view: "barra" } });
+const topo = () => montar(JsmdHerdr, { props: { view: "topo" } });
+const barra = () => montar(JsmdHerdr, { props: { view: "barra" } });
 
 describe("topo: lê a tela do codex só na subida", () => {
   it("parado (nenhum codex na subida): 10 min à mostra, nenhum hc", async () => {
@@ -67,13 +67,13 @@ describe("topo: lê a tela do codex só na subida", () => {
     m.render();
     await m.assentar();
     expect(leituras()).toHaveLength(1);
-    expect(fx.compartilhado["agentshift.confianca"]).toBeUndefined();
+    expect(fx.compartilhado["jsmd-herdr.confianca"]).toBeUndefined();
     telas.t5 = TELA;
     await andar(m, 2000);
     expect(leituras()).toHaveLength(2);
-    expect(fx.compartilhado["agentshift.confianca"]).toEqual({ v: 1, terminais: { t5: { desde: T0 - 2000 } } });
+    expect(fx.compartilhado["jsmd-herdr.confianca"]).toEqual({ v: 1, terminais: { t5: { desde: T0 - 2000 } } });
     m.render();
-    expect(fx.compartilhado["agentshift.fila"].itens).toEqual([{ terminal: "t5", espaco: "s1", tipo: "confianca", desde: T0 - 2000 }]);
+    expect(fx.compartilhado["jsmd-herdr.fila"].itens).toEqual([{ terminal: "t5", espaco: "s1", tipo: "confianca", desde: T0 - 2000 }]);
     await andar(m, 60_000);
     expect(leituras()).toHaveLength(2); // achado: não lê mais
   });
@@ -85,11 +85,11 @@ describe("topo: lê a tela do codex só na subida", () => {
     m.render();
     await m.assentar();
     m.render();
-    expect(fx.compartilhado["agentshift.fila"].itens).toHaveLength(1);
+    expect(fx.compartilhado["jsmd-herdr.fila"].itens).toHaveLength(1);
     fx.terminais = [codex("t5", { reported: true, status: "working" })];
     m.render();
-    expect(fx.compartilhado["agentshift.confianca"].terminais).toEqual({});
-    expect(fx.compartilhado["agentshift.fila"].itens).toEqual([]);
+    expect(fx.compartilhado["jsmd-herdr.confianca"].terminais).toEqual({});
+    expect(fx.compartilhado["jsmd-herdr.fila"].itens).toEqual([]);
     expect(leituras()).toHaveLength(1);
   });
 
@@ -157,7 +157,7 @@ describe("topo: lê a tela do codex só na subida", () => {
     expect(leituras()).toHaveLength(0); // ainda "lendo"
     await andar(m, 4000);
     expect(leituras()).toHaveLength(1);
-    expect(fx.compartilhado["agentshift.confianca"].terminais).toEqual({ t5: { desde: T0 } });
+    expect(fx.compartilhado["jsmd-herdr.confianca"].terminais).toEqual({ t5: { desde: T0 } });
   });
 
   it("não lê claude, terminal comum, nem codex que já andou um turno", async () => {
@@ -176,8 +176,8 @@ describe("topo: lê a tela do codex só na subida", () => {
 describe("barra: o item de confiança e o Confiar", () => {
   const comItem = (extra: Record<string, any> = {}, espacoDoItem: string | null = "s1") => {
     fx.terminais = [codex("t5", extra)];
-    fx.compartilhado["agentshift.confianca"] = { v: 1, terminais: { t5: { desde: T0 - 120_000 } } };
-    fx.compartilhado["agentshift.fila"] = { v: 1, vistos: [], itens: [{ terminal: "t5", espaco: espacoDoItem, tipo: "confianca", desde: T0 - 120_000 }] };
+    fx.compartilhado["jsmd-herdr.confianca"] = { v: 1, terminais: { t5: { desde: T0 - 120_000 } } };
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, vistos: [], itens: [{ terminal: "t5", espaco: espacoDoItem, tipo: "confianca", desde: T0 - 120_000 }] };
   };
 
   it("num espaço: ícone e nome do codex, a palavra, a origem, a idade e o botão; o clique na linha leva ao painel", () => {
@@ -194,7 +194,7 @@ describe("barra: o item de confiança e o Confiar", () => {
   });
 
   it("trabalhador do gestor em segundo plano: origem pelo ticket e pelo épico, e o clique espia o terminal", () => {
-    comItem({ name: "w-t1-x-abc", labels: { "agentshift.epico": "login", "agentshift.ticket": "t1" } }, null);
+    comItem({ name: "w-t1-x-abc", labels: { "jsmd-herdr.epico": "login", "jsmd-herdr.ticket": "t1" } }, null);
     const m = barra();
     const a = m.render();
     expect(texto(achar(a, "precisa-t5"))).toBe("w-t1-x-abc confiar na pasta? ticket t1 · épico login Confiar 2 min");
@@ -220,9 +220,9 @@ describe("barra: o item de confiança e o Confiar", () => {
     clicar(m.render(), "confiar-t5", m.cx);
     await m.assentar();
     expect(teclas()).toEqual([]);
-    expect(fx.compartilhado["agentshift.confianca"].terminais).toEqual({});
+    expect(fx.compartilhado["jsmd-herdr.confianca"].terminais).toEqual({});
     topo().render(); // o desenho seguinte do topo reconcilia a fila
-    expect(fx.compartilhado["agentshift.fila"].itens).toEqual([]);
+    expect(fx.compartilhado["jsmd-herdr.fila"].itens).toEqual([]);
   });
 
   it("Confiar com o codex que já saiu do diálogo (informou estado) e a tela ainda velha: nenhuma tecla", async () => {
@@ -241,7 +241,7 @@ describe("barra: o item de confiança e o Confiar", () => {
     clicar(m.render(), "confiar-t5", m.cx);
     await m.assentar();
     expect(teclas()).toEqual([]);
-    expect(fx.compartilhado["agentshift.confianca"].terminais).toEqual({ t5: { desde: T0 - 120_000 } });
+    expect(fx.compartilhado["jsmd-herdr.confianca"].terminais).toEqual({ t5: { desde: T0 - 120_000 } });
     const a = m.ultimo();
     expect(texto(achar(a, "precisa-t5"))).toContain("o hc não leu a tela (socket fechado)");
     expect(estilo(achar(a, "erro-t5"), "text_color")).toBe(fx.tema.ansi1);
@@ -252,12 +252,12 @@ describe("barra: o item de confiança e o Confiar", () => {
 
 describe("fila: item velho no shared não ganha do estado de agora (a cópia aviso, com a janela minimizada)", () => {
   it("o codex virou agente bloqueado: a fila traz o bloqueio, não a confiança", () => {
-    fx.compartilhado["agentshift.confianca"] = { v: 1, terminais: { t5: { desde: T0 - 120_000 } } };
+    fx.compartilhado["jsmd-herdr.confianca"] = { v: 1, terminais: { t5: { desde: T0 - 120_000 } } };
     fx.terminais = [codex("t5", { reported: true, status: "blocked" })];
     fx.agentes = [{ address: "t5", space: "s1", status: "blocked", since: T0 - 1000, program: CODEX }];
     reconciliarFila(T0);
-    expect(fx.compartilhado["agentshift.fila"].itens).toEqual([{ terminal: "t5", espaco: "s1", tipo: "bloqueio", desde: T0 - 1000 }]);
-    expect(fx.chamadas.setShared.filter((c: any) => c.chave === "agentshift.confianca")).toEqual([]); // não publica
+    expect(fx.compartilhado["jsmd-herdr.fila"].itens).toEqual([{ terminal: "t5", espaco: "s1", tipo: "bloqueio", desde: T0 - 1000 }]);
+    expect(fx.chamadas.setShared.filter((c: any) => c.chave === "jsmd-herdr.confianca")).toEqual([]); // não publica
   });
 });
 
@@ -283,8 +283,8 @@ describe("claude no diálogo de confiança (regra do núcleo; tela medida, fatia
   let estadoNoCore: any = null;
 
   it("Confiar no claude confere no core que o bloqueio é o da confiança (kind e msg); outro bloqueio, nenhuma tecla", async () => {
-    fx.compartilhado["agentshift.confianca"] = { v: 1, terminais: { t9: { desde: T0 - 1000 } } };
-    fx.compartilhado["agentshift.fila"] = { v: 1, vistos: [], itens: [{ terminal: "t9", espaco: "s1", tipo: "confianca", desde: T0 - 1000 }] };
+    fx.compartilhado["jsmd-herdr.confianca"] = { v: 1, terminais: { t9: { desde: T0 - 1000 } } };
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, vistos: [], itens: [{ terminal: "t9", espaco: "s1", tipo: "confianca", desde: T0 - 1000 }] };
     estadoNoCore = { state: "blocked", kind: "permission", msg: "Claude needs your permission to use Bash", app: "claude-code" };
     const m = barra();
     clicar(m.render(), "confiar-t9", m.cx);
@@ -299,8 +299,8 @@ describe("claude no diálogo de confiança (regra do núcleo; tela medida, fatia
     await m.assentar();
     m.render();
     expect(leituras().map((c: any) => c.args[1])).toEqual(["t9"]);
-    expect(fx.compartilhado["agentshift.confianca"].terminais).toEqual({ t9: { desde: T0 - 1000 } });
-    expect(fx.compartilhado["agentshift.fila"].itens).toEqual([{ terminal: "t9", espaco: "s1", tipo: "confianca", desde: T0 - 1000 }]);
+    expect(fx.compartilhado["jsmd-herdr.confianca"].terminais).toEqual({ t9: { desde: T0 - 1000 } });
+    expect(fx.compartilhado["jsmd-herdr.fila"].itens).toEqual([{ terminal: "t9", espaco: "s1", tipo: "confianca", desde: T0 - 1000 }]);
     await andar(m, 60_000);
     expect(leituras()).toHaveLength(1); // achado: não lê mais
     const b = barra();
@@ -319,7 +319,7 @@ describe("claude no diálogo de confiança (regra do núcleo; tela medida, fatia
     m.render();
     await m.assentar();
     m.render();
-    expect(fx.compartilhado["agentshift.fila"].itens).toEqual([{ terminal: "t9", espaco: "s1", tipo: "bloqueio", desde: T0 - 900 }]);
+    expect(fx.compartilhado["jsmd-herdr.fila"].itens).toEqual([{ terminal: "t9", espaco: "s1", tipo: "bloqueio", desde: T0 - 900 }]);
     zerarConfianca();
     fx.chamadas.hc.length = 0;
     fx.terminais = [claude({ turn: 2 })];
@@ -330,25 +330,25 @@ describe("claude no diálogo de confiança (regra do núcleo; tela medida, fatia
   });
 });
 
-describe("trabalhador em segundo plano no diálogo: o item leva a pasta do épico (rótulo agentshift.pasta)", () => {
+describe("trabalhador em segundo plano no diálogo: o item leva a pasta do épico (rótulo jsmd-herdr.pasta)", () => {
   beforeEach(() => {
-    fx.compartilhado["agentshift.pastas"] = { v: 1, atribuicoes: {}, pastas: [
+    fx.compartilhado["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, pastas: [
       { id: "p-api", nome: "API", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: "/w/api", maquina: null }] },
       { id: "p-site", nome: "Site", cor: "ansi4", dobrada: false, regras: [] },
     ] };
     fx.paineis = []; // em segundo plano: nenhum painel o mostra
-    fx.terminais = [codex("t5", { name: "w-t1-x-abc", labels: { "agentshift.epico": "login", "agentshift.ticket": "t1", "agentshift.pasta": "p-api" } })];
-    fx.compartilhado["agentshift.confianca"] = { v: 1, terminais: { t5: { desde: T0 - 120_000 } } };
+    fx.terminais = [codex("t5", { name: "w-t1-x-abc", labels: { "jsmd-herdr.epico": "login", "jsmd-herdr.ticket": "t1", "jsmd-herdr.pasta": "p-api" } })];
+    fx.compartilhado["jsmd-herdr.confianca"] = { v: 1, terminais: { t5: { desde: T0 - 120_000 } } };
   });
 
   it("a fila guarda a pasta; com a pasta em foco ele aparece nela e não no \"esperando em outras pastas\"", () => {
     reconciliarFila(T0);
-    expect(fx.compartilhado["agentshift.fila"].itens).toEqual([{ terminal: "t5", espaco: null, pasta: "p-api", tipo: "confianca", desde: T0 - 120_000 }]);
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-api", ultimo: {} };
+    expect(fx.compartilhado["jsmd-herdr.fila"].itens).toEqual([{ terminal: "t5", espaco: null, pasta: "p-api", tipo: "confianca", desde: T0 - 120_000 }]);
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-api", ultimo: {} };
     expect(texto(achar(barra().render(), "precisa-t5"))).toContain("confiar na pasta?");
     expect(() => achar(topo().render(), "fora-do-escopo")).toThrow();
     // noutra pasta em foco, ele é de fora
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-site", ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-site", ultimo: {} };
     expect(() => achar(barra().render(), "precisa-t5")).toThrow();
     expect(texto(achar(topo().render(), "fora-do-escopo"))).toContain("1");
   });
@@ -357,8 +357,8 @@ describe("trabalhador em segundo plano no diálogo: o item leva a pasta do épic
 describe("codex no diálogo num painel: a pílula da aba e a linha na barra também marcam (o item da fila é a fonte)", () => {
   beforeEach(() => {
     fx.terminais = [codex("t5")];
-    fx.compartilhado["agentshift.confianca"] = { v: 1, terminais: { t5: { desde: T0 - 120_000 } } };
-    fx.compartilhado["agentshift.fila"] = { v: 1, vistos: [], itens: [{ terminal: "t5", espaco: "s1", tipo: "confianca", desde: T0 - 120_000 }] };
+    fx.compartilhado["jsmd-herdr.confianca"] = { v: 1, terminais: { t5: { desde: T0 - 120_000 } } };
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, vistos: [], itens: [{ terminal: "t5", espaco: "s1", tipo: "confianca", desde: T0 - 120_000 }] };
   });
 
   it("a pílula da aba do codex leva a marca de \"espera você\"", () => {

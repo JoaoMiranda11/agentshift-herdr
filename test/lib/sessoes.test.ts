@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { argvDeRetomada, idade, lerSessoes, MAX_POR_PROGRAMA, tituloCurto } from "../../mod/agentshift/lib/sessoes.js";
+import { argvDeRetomada, idade, lerSessoes, MAX_POR_PROGRAMA, tituloCurto } from "../../mod/jsmd-herdr/lib/sessoes.js";
 
 const sessao = (id: string, quando: number, titulo = "t") => ({ id, titulo, quando });
 

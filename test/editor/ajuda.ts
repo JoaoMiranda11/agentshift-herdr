@@ -3,10 +3,10 @@
 import { afterEach, beforeEach } from "vitest";
 import { fx, zerar } from "../calco/herdr.js";
 import { montar, type Montada } from "../calco/montar.ts";
-import EditorDoAgentShift from "../../mod/agentshift-editor/main.js";
+import EditorDoJsmdHerdr from "../../mod/jsmd-herdr-editor/main.js";
 
 export const CASA = "/casa/.config/herdr-app";
-export const estadoDe = (id: string) => `${CASA}/data/agentshift-editor/${id}.json`;
+export const estadoDe = (id: string) => `${CASA}/data/jsmd-herdr-editor/${id}.json`;
 export const PNG_1600x900 = "137 80 78 71 13 10 26 10 0 0 0 13 73 72 68 82 0 0 6 64 0 0 3 132";
 
 /** Ferramentas de prévia "instaladas" (as outras faltam: o `exec` rejeita, como na plataforma). */
@@ -58,7 +58,7 @@ afterEach(async () => {
 
 /** Monta o editor à mostra, desenha uma vez e deixa a restauração e as leituras assentarem. */
 export async function abrirEditor(props: Record<string, unknown> = {}, { aMostra = true } = {}) {
-  const m = montar(EditorDoAgentShift as any, { props, aMostra });
+  const m = montar(EditorDoJsmdHerdr as any, { props, aMostra });
   montadas.push(m);
   if (aMostra) {
     m.render();

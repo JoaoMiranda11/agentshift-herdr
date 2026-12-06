@@ -10,12 +10,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { instalar } from "../../instalar.ts";
-import { mesclarTeclas, TECLAS } from "../../mod/agentshift/lib/teclas.js";
+import { mesclarTeclas, TECLAS } from "../../mod/jsmd-herdr/lib/teclas.js";
 import { abrirJanela, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
 const FALSO = join(import.meta.dirname, "../fixtures/m3/claude-falso.mjs");
-const TICKETS = join(import.meta.dirname, "../../mod/agentshift/scripts/tickets.mjs");
+const TICKETS = join(import.meta.dirname, "../../mod/jsmd-herdr/scripts/tickets.mjs");
 const dorme = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const ate = async (f: () => Promise<boolean> | boolean, ms = 30_000, oQue = "a condição") => {
   const limite = Date.now() + ms;
@@ -41,7 +41,7 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
 
   const tk = (args: string[]) => JSON.parse(execFileSync("node", [TICKETS, ...args, "--casa", j.casa], { encoding: "utf8" }).trim());
   const eventos = () => (existsSync(LOG) ? readFileSync(LOG, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
-  const doEpico = async (epico: string) => JSON.parse((await nucleo.hc(["ls", "--json", "--label", `agentshift.epico=${epico}`])).stdout).terminals as any[];
+  const doEpico = async (epico: string) => JSON.parse((await nucleo.hc(["ls", "--json", "--label", `jsmd-herdr.epico=${epico}`])).stdout).terminals as any[];
   const propostas = (epico: string) => (tk(["propostas", "--epico", epico]).epicos[0]?.propostas ?? []) as any[];
 
   beforeAll(async () => {
@@ -56,16 +56,16 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
         instalar({ casa });
         writeFileSync(join(casa, "keys.json"), mesclarTeclas(null, TECLAS).texto);
         const sh = JSON.parse(readFileSync(join(casa, "shared.json"), "utf8"));
-        sh["agentshift.pastas"] = {
+        sh["jsmd-herdr.pastas"] = {
           v: 1, atribuicoes: {},
           pastas: [{ id: "p-loja", nome: "Livraria", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: loja, maquina: null }] }],
         };
-        sh["agentshift.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
+        sh["jsmd-herdr.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
         writeFileSync(join(casa, "shared.json"), JSON.stringify(sh));
       },
     });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     await j.fazer("space.new", { name: "livros", folder: loja });
     await j.fazer("layout.select", { stack: "janelas", child: "epicos" });
     await dorme(800);
@@ -84,7 +84,7 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
   const APROVAR = [868, 622] as const;
   const DESCARTAR = [786, 622] as const;
   const abrirPrimeira = async () => {
-    await j.fazer("agentshift.epicos.atualizar"); // o aviso de sucesso sai e a lista volta ao lugar
+    await j.fazer("jsmd-herdr.epicos.atualizar"); // o aviso de sucesso sai e a lista volta ao lugar
     await dorme(600);
     await j.clicarEm(...PRIMEIRA_PROPOSTA);
     await ate(async () => (await j.status()).overlays.length > 0, 5000, "o diálogo da proposta");
@@ -98,14 +98,14 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
     tk(["epico-novo", "--pasta", "p-loja", "--id", "livros", "--titulo", "Livraria", "--instrucoes", arq]);
     await dorme(1200);
     await j.captura(join(capturas, "m7-planejar.png")); // o épico com instruções: "Planejar" ativo
-    await j.fazer("agentshift.epicos.planejar:p-loja|livros");
+    await j.fazer("jsmd-herdr.epicos.planejar:p-loja|livros");
     await ate(() => propostas("livros").length === 3, 30_000, "as três propostas");
     // o planejador seguiu as orientações gravadas pelo mod: leu as instruções, as proibições, e propôs com dependências
     const leu = eventos().find((e) => e.tipo === "planejador-leu");
-    expect(leu.caminho).toBe(join(j.casa, "data/agentshift-mod/orientacoes/p-loja/planejador.md"));
+    expect(leu.caminho).toBe(join(j.casa, "data/jsmd-herdr-mod/orientacoes/p-loja/planejador.md"));
     expect(leu.instrucoes).toContain("Uma livraria pequena");
     expect(leu.regras).toEqual({ semHc: true, semArquivo: true, semFilho: true });
-    expect(leu.rascunhos).toBe(join(j.casa, "data/agentshift-mod/tmp/planejador/livros"));
+    expect(leu.rascunhos).toBe(join(j.casa, "data/jsmd-herdr-mod/tmp/planejador/livros"));
     expect(propostas("livros").map((p) => [p.id, p.titulo, p.depende])).toEqual([
       ["p1", "Modelo de dados dos livros", []], ["p2", "Rota GET /livros", ["p1"]], ["p3", "Tela da lista de livros", ["p1", "p2"]],
     ]);
@@ -116,7 +116,7 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
     // nasceu com os rótulos, na pasta do repositório, e ganhou uma aba com o foco (o chat fica aberto)
     const [pl] = await planejadorVivo();
     const g = JSON.parse((await nucleo.hc(["get", pl.address, "--json"])).stdout);
-    expect(g.labels).toMatchObject({ "agentshift.epico": "livros", "agentshift.papel": "planejador", "agentshift.pasta": "p-loja" });
+    expect(g.labels).toMatchObject({ "jsmd-herdr.epico": "livros", "jsmd-herdr.papel": "planejador", "jsmd-herdr.pasta": "p-loja" });
     expect(g.cwd ?? loja).toBe(loja);
     // a aba vem do `terminal.keep`, pedido quando o planejador aparece nos `terminals()` da janela (pesquisa 6.28)
     const abaDoPlanejador = async () => (await j.ls()).spaces[0].tabs.find((t: any) => t.terminals.some((x: any) => x.terminal === pl.address));
@@ -125,7 +125,7 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
     expect(abaDele.name).toBe("plan-livros");
     await ate(async () => (await j.status()).tab === abaDele.id, 15_000, "o foco na aba do planejador");
     // a janela Épicos mostra as propostas (a vigia de epicos/<pasta> relê sozinha)
-    await j.fazer("agentshift.epicos.atualizar");
+    await j.fazer("jsmd-herdr.epicos.atualizar");
     await dorme(1200);
     await j.captura(join(capturas, "m7-propostas.png"));
     expect((await j.status()).errors).toEqual([]);
@@ -138,7 +138,7 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
     await j.fazer("tab.select", { id: outra.id });
     await ate(async () => (await j.status()).tab === outra.id, 5000, "o foco ir para a outra aba");
     expect((await j.status()).focused_pane).not.toBe(painelDele);
-    await j.fazer("agentshift.epicos.planejar:p-loja|livros");
+    await j.fazer("jsmd-herdr.epicos.planejar:p-loja|livros");
     await ate(async () => (await j.status()).tab === abaDele.id, 10_000, "o segundo Planejar focar o planejador");
     expect((await j.status()).focused_pane).toBe(painelDele);
     await dorme(1500);
@@ -148,7 +148,7 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
 
   it("abrir uma proposta mostra o texto e as dependências; Aprovar a torna ticket (a pendente liga depois); Descartar some", async () => {
     // p2 primeiro (ela depende de p1, que ainda é proposta)
-    await j.fazer("agentshift.epicos.atualizar");
+    await j.fazer("jsmd-herdr.epicos.atualizar");
     await dorme(600);
     await j.clicarEm(PRIMEIRA_PROPOSTA[0], PRIMEIRA_PROPOSTA[1] + 27);
     await ate(async () => (await j.status()).overlays.length > 0, 5000, "o diálogo da p2");
@@ -176,7 +176,7 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
     await fecharDialogo();
     await ate(() => propostas("livros").length === 0, 5000, "a p3 sumir");
     expect(ticketsDe("livros").map((t) => t.id)).toEqual(["t1", "t2"]);
-    await j.fazer("agentshift.epicos.atualizar");
+    await j.fazer("jsmd-herdr.epicos.atualizar");
     await dorme(1200);
     await j.captura(join(capturas, "m7-aprovadas.png"));
     expect((await j.status()).errors).toEqual([]);
@@ -184,13 +184,13 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
 
   it("o gestor falso não lança o ticket cuja dependência não está pronta; parar a árvore alcança o planejador", async () => {
     writeFileSync(join(raiz, "travar-t2"), "");
-    await j.fazer("agentshift.epicos.iniciar:p-loja|livros");
+    await j.fazer("jsmd-herdr.epicos.iniciar:p-loja|livros");
     await ate(() => tkDe("livros", "t2").estado === "andando", 30_000, "o t2 andar");
     await ate(() => eventos().some((e) => e.tipo === "espera-dependencia" && e.ticket === "t1"), 10_000, "o gestor ver a dependência do t1");
     await dorme(2500);
     expect(tkDe("livros", "t1").estado).toBe("a-fazer"); // t2 ainda andando: o t1 não foi lançado
     expect(eventos().some((e) => e.tipo === "lancou" && e.ticket === "t1")).toBe(false);
-    await j.fazer("agentshift.epicos.atualizar");
+    await j.fazer("jsmd-herdr.epicos.atualizar");
     await dorme(1000);
     await j.captura(join(capturas, "m7-dependencia.png"));
     rmSync(join(raiz, "travar-t2"));
@@ -200,7 +200,7 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
 
     // parar a árvore: o gestor e o planejador (os dois com o rótulo do épico) param
     expect((await planejadorVivo()).length).toBe(1);
-    await j.fazer("agentshift.epicos.parar-ja:p-loja|livros");
+    await j.fazer("jsmd-herdr.epicos.parar-ja:p-loja|livros");
     await ate(async () => (await doEpico("livros")).length === 0, 15_000, "a árvore parar (o planejador incluído)");
     expect((await j.status()).errors).toEqual([]);
   });

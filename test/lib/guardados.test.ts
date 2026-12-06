@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lerGuardados, normalizarGuardado, reconciliarGuardados, removerGuardado, snapshotDoEspaco } from "../../mod/agentshift/lib/guardados.js";
-import { lerPastas } from "../../mod/agentshift/lib/pastas.js";
+import { lerGuardados, normalizarGuardado, reconciliarGuardados, removerGuardado, snapshotDoEspaco } from "../../mod/jsmd-herdr/lib/guardados.js";
+import { lerPastas } from "../../mod/jsmd-herdr/lib/pastas.js";
 
 describe("guardados", () => {
   it("lerGuardados deduplica e normaliza", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { criarPublicador } from "../../mod/agentshift/lib/publicar.js";
+import { criarPublicador } from "../../mod/jsmd-herdr/lib/publicar.js";
 
 function falso() {
   const guardado = new Map<string, unknown>();

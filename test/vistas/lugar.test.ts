@@ -1,8 +1,8 @@
 // De onde as janelas do painel direito tiram a pasta (`lugarDoPainel`): o cwd do terminal em foco do espaço à frente,
 // senão o do primeiro terminal da aba ativa, senão a pasta do espaço. Arquivos mostra a raiz do repositório do cwd.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
-import { lugarDoPainel, cena as cenaReal } from "../../mod/agentshift/vistas/estado.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
+import { lugarDoPainel, cena as cenaReal } from "../../mod/jsmd-herdr/vistas/estado.js";
 import { achar, texto } from "../calco/gpui-kit.js";
 import { fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -56,7 +56,7 @@ describe("lugarDoPainel", () => {
 
 describe("janelas do painel direito", () => {
   const abrir = async (view: string) => {
-    const m = montar(AgentShift, { props: { view } });
+    const m = montar(JsmdHerdr, { props: { view } });
     montadas.push(m);
     m.render();
     await m.assentar();

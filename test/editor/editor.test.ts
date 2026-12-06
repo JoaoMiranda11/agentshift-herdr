@@ -3,9 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { comandar, contagem, dispararVigia, fx, vigiasPendentes } from "../calco/herdr.js";
 import { achar, clicar, texto, todos } from "../calco/gpui-kit.js";
-import { MAIOR } from "../../mod/agentshift-editor/main.js";
-import { MENSAGENS } from "../../mod/agentshift-editor/lib/previa.js";
-import { desserializar, serializar } from "../../mod/agentshift-editor/lib/estado.js";
+import { MAIOR } from "../../mod/jsmd-herdr-editor/main.js";
+import { MENSAGENS } from "../../mod/jsmd-herdr-editor/lib/previa.js";
+import { desserializar, serializar } from "../../mod/jsmd-herdr-editor/lib/estado.js";
 import { abrirEditor, assentarTudo, estadoDe, ferramentas, linhas, inicioDaLinha, noHead } from "./ajuda.ts";
 
 const MIN = 60_000;
@@ -22,7 +22,7 @@ describe("abrir", () => {
     expect(texto(m.render())).toContain("a.ts");
     const guardado = desserializar(fx.arquivos[estadoDe("ed-1")]);
     expect(guardado?.abas.map((a) => a.caminho)).toEqual(["/r/a.ts"]);
-    expect(fx.chamadas.exec.some((c: any) => c.comando === "mkdir" && c.args.includes(`${"/casa/.config/herdr-app"}/data/agentshift-editor`))).toBe(true);
+    expect(fx.chamadas.exec.some((c: any) => c.comando === "mkdir" && c.args.includes(`${"/casa/.config/herdr-app"}/data/jsmd-herdr-editor`))).toBe(true);
   });
 
   it("sem props (como no herdr-app check) desenha vazio, sem ler nada nem quebrar", async () => {
@@ -35,7 +35,7 @@ describe("abrir", () => {
   it("a aba e o painel levam o nome do arquivo à mostra; nome que alguém deu fica", async () => {
     fx.arquivos["/r/a.ts"] = "x\n";
     fx.focado = { space: "s1", tab: "t2", pane: "p9" };
-    fx.paineis = [{ pane: "p9", tab: "t2", mod: "agentshift-editor", name: null }];
+    fx.paineis = [{ pane: "p9", tab: "t2", mod: "jsmd-herdr-editor", name: null }];
     fx.espacos = [{ id: "s1", tabs: [{ id: "t2", name: "2", named: false }] }];
     const m = await abrirEditor({ id: "ed-n", caminho: "/r/a.ts" });
     expect(fx.chamadas.run).toEqual(expect.arrayContaining([
@@ -45,7 +45,7 @@ describe("abrir", () => {
     // alguém deu outro nome à aba: o painel segue o arquivo, a aba fica com o nome dela
     fx.chamadas.run.length = 0;
     fx.espacos = [{ id: "s1", tabs: [{ id: "t2", name: "meu nome", named: true }] }];
-    fx.paineis = [{ pane: "p9", tab: "t2", mod: "agentshift-editor", name: "a.ts" }];
+    fx.paineis = [{ pane: "p9", tab: "t2", mod: "jsmd-herdr-editor", name: "a.ts" }];
     fx.arquivos["/r/b.ts"] = "y\n";
     m.vista.pedir({ caminho: "/r/b.ts" }, m.cx);
     await assentarTudo(m);
@@ -207,7 +207,7 @@ describe("prévias", () => {
     fx.arquivos["/r/doc.pdf"] = "%PDF-1.7";
     const m = await abrirEditor({ id: "ed-p2", caminho: "/r/doc.pdf" });
     const img = () => todos(m.render()).find((e: any) => e.tipo === "image");
-    expect(img().arg).toMatch(/^data\/agentshift-editor\/previa\/pdf-\d+-1\.png$/);
+    expect(img().arg).toMatch(/^data\/jsmd-herdr-editor\/previa\/pdf-\d+-1\.png$/);
     expect(texto(m.render())).toContain("Página 1 de 3");
     clicar(m.render(), "ed-next-page", m.cx);
     await assentarTudo(m);
@@ -288,10 +288,10 @@ describe("comandos de texto", () => {
   });
 
   it("instala as teclas nos dois contextos do mod", async () => {
-    const { ligacoes } = await import("../../mod/agentshift-editor/lib/teclas.js");
-    const l = ligacoes("agentshift-editor");
-    expect(l).toContainEqual({ keystroke: "ctrl-s", action: "agentshift-editor.salvar", context: "mod == agentshift-editor > Input" });
-    expect(l).toContainEqual({ keystroke: "escape", action: "agentshift-editor.esc", context: "mod == agentshift-editor" });
+    const { ligacoes } = await import("../../mod/jsmd-herdr-editor/lib/teclas.js");
+    const l = ligacoes("jsmd-herdr-editor");
+    expect(l).toContainEqual({ keystroke: "ctrl-s", action: "jsmd-herdr-editor.salvar", context: "mod == jsmd-herdr-editor > Input" });
+    expect(l).toContainEqual({ keystroke: "escape", action: "jsmd-herdr-editor.esc", context: "mod == jsmd-herdr-editor" });
     expect(l.some((b: any) => b.keystroke === "escape" && b.context.endsWith("Input"))).toBe(false);
   });
 });

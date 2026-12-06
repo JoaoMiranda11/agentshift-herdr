@@ -1,28 +1,28 @@
 // M7 (D85): as orientações do planejador, a regra de dependência nas do gestor, e o planejador no ciclo do épico
 // (argv com rótulos, um por épico, parar a árvore, pendência à parte, reconciliação sozinha).
 import { describe, expect, it } from "vitest";
-import { definirLimites, equipeDaPasta, lerEquipe } from "../../mod/agentshift/lib/equipe.js";
+import { definirLimites, equipeDaPasta, lerEquipe } from "../../mod/jsmd-herdr/lib/equipe.js";
 import {
   PAPEL_PLANEJADOR, argsDoPlanejador, caminhosDoGestor, comPendente, decidirPendentes, epicosParaReconciliar, nomeDoGestor, nomeDoPlanejador, orientacoesEfetivas,
   planejadorDoEpico, planoDeParada, primeiraMensagemDoPlanejador,
-} from "../../mod/agentshift/lib/gestor.js";
-import { orientacoesDoGestor, orientacoesDoPlanejador } from "../../mod/agentshift/lib/orientacoes.js";
+} from "../../mod/jsmd-herdr/lib/gestor.js";
+import { orientacoesDoGestor, orientacoesDoPlanejador } from "../../mod/jsmd-herdr/lib/orientacoes.js";
 
 const caminhos = caminhosDoGestor("/casa/app", "p-loja", { node: "/opt/node/bin/node" });
 const padrao = () => equipeDaPasta(lerEquipe(null), "p-loja");
 const term = (address: string, labels: Record<string, string> = {}, extra: Record<string, unknown> = {}) => ({ address, name: address, state: "live", status: "idle", labels, ...extra });
-const P = (epico: string, extra = {}) => term(`pl-${epico}`, { "agentshift.epico": epico, "agentshift.papel": "planejador" }, extra);
-const G = (epico: string) => term(`g-${epico}`, { "agentshift.epico": epico, "agentshift.papel": "gestor" });
+const P = (epico: string, extra = {}) => term(`pl-${epico}`, { "jsmd-herdr.epico": epico, "jsmd-herdr.papel": "planejador" }, extra);
+const G = (epico: string) => term(`g-${epico}`, { "jsmd-herdr.epico": epico, "jsmd-herdr.papel": "gestor" });
 
 describe("orientações do planejador", () => {
   const t = orientacoesDoPlanejador({ equipe: padrao(), idDoEpico: "loja", caminhos });
 
   it("lê as instruções e o código; propõe pelo programa de tickets, pequeno e com o que pronto quer dizer, e as dependências", () => {
     expect(t).toMatch(/^# Orientações do planejador \(épico loja\)/);
-    expect(t).toContain("/opt/node/bin/node /casa/app/mods/agentshift/scripts/tickets.mjs listar --casa /casa/app --epico loja");
+    expect(t).toContain("/opt/node/bin/node /casa/app/mods/jsmd-herdr/scripts/tickets.mjs listar --casa /casa/app --epico loja");
     expect(t).toContain("tickets.mjs propostas --casa /casa/app --epico loja");
     expect(t).toContain("tickets.mjs proposta-nova --casa /casa/app --epico loja --titulo");
-    expect(t).toContain("--descricao-arquivo /casa/app/data/agentshift-mod/tmp/planejador/loja/");
+    expect(t).toContain("--descricao-arquivo /casa/app/data/jsmd-herdr-mod/tmp/planejador/loja/");
     expect(t).toMatch(/Leia o código/);
     expect(t).toMatch(/UM trabalhador/);
     expect(t).toMatch(/Pronto quando:/);
@@ -50,7 +50,7 @@ describe("orientações do planejador", () => {
   it("as efetivas da pasta trazem o planejador com o épico em aberto (vai na primeira mensagem)", () => {
     const o = orientacoesEfetivas({ equipe: padrao(), idDaPasta: "p-loja", caminhos });
     expect(o.planejador).toContain("<id-do-epico>");
-    expect(caminhos.planejador).toBe("/casa/app/data/agentshift-mod/orientacoes/p-loja/planejador.md");
+    expect(caminhos.planejador).toBe("/casa/app/data/jsmd-herdr-mod/orientacoes/p-loja/planejador.md");
   });
 });
 
@@ -67,8 +67,8 @@ describe("o planejador no ciclo do épico", () => {
   it("nasce por argv com os rótulos, na pasta do repositório, com o programa e o modelo do gestor da equipe", () => {
     const eq = equipeDaPasta(lerEquipe({ v: 1, pastas: { "p-loja": { gestor: { programa: "claude", modelo: "haiku", esforco: "low" } } } }), "p-loja");
     expect(argsDoPlanejador({ idDoEpico: "loja", idDaPasta: "p-loja", cwd: "/r/loja", equipe: eq })).toEqual([
-      "run", "--bg", "--json", "--name", "plan-loja", "--label", "agentshift.epico=loja", "--label", "agentshift.papel=planejador",
-      "--label", "agentshift.pasta=p-loja", "--cwd", "/r/loja", "--", "claude", "--model", "haiku", "--effort", "low",
+      "run", "--bg", "--json", "--name", "plan-loja", "--label", "jsmd-herdr.epico=loja", "--label", "jsmd-herdr.papel=planejador",
+      "--label", "jsmd-herdr.pasta=p-loja", "--cwd", "/r/loja", "--", "claude", "--model", "haiku", "--effort", "low",
     ]);
     expect(argsDoPlanejador({ idDoEpico: "loja", cwd: "", equipe: eq })).toBeNull();
   });
@@ -87,7 +87,7 @@ describe("o planejador no ciclo do épico", () => {
   });
 
   it("um por épico: o vivo é achado pelo rótulo; parar a árvore o alcança", () => {
-    const ts = [G("loja"), P("loja"), P("outro"), term("w", { "agentshift.epico": "loja", "agentshift.ticket": "t1" })];
+    const ts = [G("loja"), P("loja"), P("outro"), term("w", { "jsmd-herdr.epico": "loja", "jsmd-herdr.ticket": "t1" })];
     expect(planejadorDoEpico(ts, "loja")?.address).toBe("pl-loja");
     expect(planejadorDoEpico([G("loja")], "loja")).toBeNull();
     expect(planoDeParada(ts, "loja")).toEqual({ gestor: "g-loja", outros: ["pl-loja", "w"] });

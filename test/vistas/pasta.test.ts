@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { InputState } from "../calco/gpui-base.js";
 import { achar, clicar, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { contagem, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
-import { chaveDoEspaco } from "../../mod/agentshift/lib/pastas.js";
-import { chaveDaPasta } from "../../mod/agentshift/lib/repos.js";
+import { chaveDoEspaco } from "../../mod/jsmd-herdr/lib/pastas.js";
+import { chaveDaPasta } from "../../mod/jsmd-herdr/lib/repos.js";
 import { espaco } from "./cena.ts";
 
-const PASTAS = "agentshift.pastas";
-const REPOS = "agentshift.repos";
+const PASTAS = "jsmd-herdr.pastas";
+const REPOS = "jsmd-herdr.repos";
 const pasta = (id: string, nome: string, extra = {}) => ({ id, nome, cor: "ansi4", dobrada: false, regras: [], ...extra });
 const guardar = (pastas: any[], atribuicoes = {}) => (fx.compartilhado[PASTAS] = { v: 1, pastas, atribuicoes, migrados: [] });
 const estado = () => fx.compartilhado[PASTAS];
-const dialogo = (p: string | null, extra = {}) => montar(AgentShift, { props: { view: "pasta", pasta: p, overlay: "ov1", ...extra } });
+const dialogo = (p: string | null, extra = {}) => montar(JsmdHerdr, { props: { view: "pasta", pasta: p, overlay: "ov1", ...extra } });
 const entrada = (m: any) => m.vista.vista.nome;
 const clicavel = (e: any) => Object.keys(e.tratadores ?? {}).some((k) => /^on_(click|mouse_down_left)/.test(k));
 const temDica = (e: any) => e.estilos.some(([n, v]: any[]) => n === "tooltip" && typeof v === "string" && v.length > 3);
@@ -116,16 +116,16 @@ describe("pasta: editar", () => {
       { tipo: "maquina", maquina: null },
       { tipo: "maquina", maquina: "nuvem" },
     ] })]);
-    fx.compartilhado[REPOS] = { v: 1, repos: { "r-1": { nome: "agentshift", comum: "/c/.git", maquina: null, raiz: "" } }, pastas: {}, sugestoes: {} };
+    fx.compartilhado[REPOS] = { v: 1, repos: { "r-1": { nome: "jsmd-herdr", comum: "/c/.git", maquina: null, raiz: "" } }, pastas: {}, sugestoes: {} };
     const m = dialogo("p-aaaa");
     const t = texto(m.render());
     expect(t).toContain("Caminho ~/repos/x");
-    expect(t).toContain("Repositório agentshift");
+    expect(t).toContain("Repositório jsmd-herdr");
     expect(t).toContain("Máquina: esta");
     expect(t).toContain("Máquina: nuvem");
     clicar(m.render(), "remover-regra-1", m.cx);
     expect(estado().pastas[0].regras).toHaveLength(3);
-    expect(texto(m.render())).not.toContain("Repositório agentshift");
+    expect(texto(m.render())).not.toContain("Repositório jsmd-herdr");
   });
 
   it("Caminho… usa a pasta escolhida; cancelado não faz nada", async () => {
@@ -184,7 +184,7 @@ describe("pasta: editar", () => {
 describe("pasta: menu do espaço", () => {
   const esp = { id: "s1", name: "api", folder: "/x/repo", machine: null };
   const chave = chaveDoEspaco(esp);
-  const menu = () => montar(AgentShift, { props: { view: "pasta", modo: "espaco", espaco: esp, overlay: "ov2" } });
+  const menu = () => montar(JsmdHerdr, { props: { view: "pasta", modo: "espaco", espaco: esp, overlay: "ov2" } });
   beforeEach(() => {
     fx.espacos = [espaco("s1", "api", { folder: "/x/repo", active: true })];
     guardar([pasta("p-aaaa", "Trabalho", { regras: [{ tipo: "caminho", caminho: "/x", maquina: null }] }), pasta("p-bbbb", "Casa")]);
@@ -304,7 +304,7 @@ describe("pasta: dicas", () => {
     guardar([pasta("p-aaaa", "Trabalho"), pasta("p-bbbb", "Casa")]);
     fx.compartilhado[REPOS] = { v: 1, repos: { "r-1": { nome: "repo", comum: "/x/repo/.git", maquina: null, raiz: "" } },
       pastas: { [chaveDaPasta(null, "/x/repo")]: { comum: "/x/repo/.git", topo: "/x/repo" } }, sugestoes: {} };
-    const m = montar(AgentShift, { props: { view: "pasta", modo: "espaco", espaco: { id: "s1", name: "api", folder: "/x/repo", machine: null }, overlay: "ov2" } });
+    const m = montar(JsmdHerdr, { props: { view: "pasta", modo: "espaco", espaco: { id: "s1", name: "api", folder: "/x/repo", machine: null }, overlay: "ov2" } });
     clicar(m.render(), "repo-abrir", m.cx);
     const a = m.render();
     achar(a, "repo-pasta-p-aaaa");
@@ -314,7 +314,7 @@ describe("pasta: dicas", () => {
 
 describe("pasta: menu do espaço, ações do espaço", () => {
   const esp = { id: "s1", name: "api", folder: "/x/repo", machine: "nuvem" };
-  const menu = () => montar(AgentShift, { props: { view: "pasta", modo: "espaco", espaco: esp, overlay: "ov2" } });
+  const menu = () => montar(JsmdHerdr, { props: { view: "pasta", modo: "espaco", espaco: esp, overlay: "ov2" } });
   beforeEach(() => {
     fx.espacos = [espaco("s1", "api", { folder: "/x/repo", machine: "nuvem", active: true })];
     guardar([pasta("p-aaaa", "Trabalho")]);
@@ -330,7 +330,7 @@ describe("pasta: menu do espaço, ações do espaço", () => {
     const m = menu();
     clicar(m.render(), "nova-aba", m.cx);
     expect(fx.fechados).toEqual(["ov2"]);
-    expect(fx.overlays.at(-1)).toMatchObject({ mod: "agentshift", kind: "popup", props: { view: "novo", espaco: { id: "s1", folder: "/x/repo", machine: "nuvem" } } });
+    expect(fx.overlays.at(-1)).toMatchObject({ mod: "jsmd-herdr", kind: "popup", props: { view: "novo", espaco: { id: "s1", folder: "/x/repo", machine: "nuvem" } } });
   });
 
   it("Renomear… pede ao herdr sem nome (ele pergunta)", () => {
@@ -345,7 +345,7 @@ describe("pasta: menu do espaço, ações do espaço", () => {
     clicar(m.render(), "fechar-espaco", m.cx);
     expect(fx.chamadas.run).toEqual([]);
     expect(fx.fechados).toEqual(["ov2"]);
-    expect(fx.overlays.at(-1)).toMatchObject({ mod: "agentshift", kind: "dialog",
+    expect(fx.overlays.at(-1)).toMatchObject({ mod: "jsmd-herdr", kind: "dialog",
       props: { view: "confirmar", acao: "space.close", args: { id: "s1", confirmed: true } } });
     expect(fx.overlays.at(-1).props.texto).toContain('Fechar o espaço "api"?');
     expect(estilo(achar(menu().render(), "fechar-espaco"), "text_color")).toBe(fx.tema.blocked);

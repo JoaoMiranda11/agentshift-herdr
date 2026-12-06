@@ -43,7 +43,7 @@ describe.skipIf(!temBancadaDeJanela())("a sala do escritório antigo no plugin, 
   const temOverlay = async () => (await j.status()).overlays.length > 0;
   const centro = (): string | null => {
     try {
-      const a = JSON.parse(readFileSync(join(j.casa, "layouts/.state/agentshift-mod.json"), "utf8"))?.nodes?.centro?.active;
+      const a = JSON.parse(readFileSync(join(j.casa, "layouts/.state/jsmd-herdr-mod.json"), "utf8"))?.nodes?.centro?.active;
       if (typeof a === "string") return a;
     } catch {
       // sem clique ainda
@@ -51,7 +51,7 @@ describe.skipIf(!temBancadaDeJanela())("a sala do escritório antigo no plugin, 
     return "main";
   };
   let vivos: string[] = [];
-  const mesas = (): Record<string, number> => JSON.parse(readFileSync(join(j.casa, "shared.json"), "utf8"))["agentshift-escritorio.assentos"]?.desk ?? {};
+  const mesas = (): Record<string, number> => JSON.parse(readFileSync(join(j.casa, "shared.json"), "utf8"))["jsmd-herdr-escritorio.assentos"]?.desk ?? {};
   // claro ou escuro pelo `appearance` do settings.json da casa (o herdr-app relê o arquivo; o `app.theme` só troca a
   // metade do tema do tom que já está à mostra)
   const aparencia = async (tom: "light" | "dark") => {
@@ -76,16 +76,16 @@ describe.skipIf(!temBancadaDeJanela())("a sala do escritório antigo no plugin, 
         instalarPlugins({ casa, nomes: ["escritorio"] });
         writeFileSync(join(casa, "bin-falso", "claude"), readFileSync(join(bin, "claude")));
         const sh = JSON.parse(readFileSync(join(casa, "shared.json"), "utf8"));
-        sh["agentshift.pastas"] = { v: 1, atribuicoes: {}, pastas: [
+        sh["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, pastas: [
           { id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: join(raiz, "loja"), maquina: null }] },
           { id: "p-blog", nome: "Blog", cor: "ansi4", dobrada: false, regras: [{ tipo: "caminho", caminho: join(raiz, "blog"), maquina: null }] },
         ] };
-        sh["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+        sh["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
         writeFileSync(join(casa, "shared.json"), JSON.stringify(sh));
       },
     });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     const plano: [string, string, string[]][] = [
       ["api", "loja/api", ["blocked", "working", "done", "idle"]],
       ["site", "blog/site", ["working", "working", "done"]],
@@ -112,7 +112,7 @@ describe.skipIf(!temBancadaDeJanela())("a sala do escritório antigo no plugin, 
   });
 
   it("o plugin traz a arte, as fontes e as licenças do escritório antigo e passa no check", async () => {
-    const pasta = join(j.casa, "mods/agentshift-escritorio");
+    const pasta = join(j.casa, "mods/jsmd-herdr-escritorio");
     for (const f of ["art/light/room.svg", "art/dark/room.svg", "art/light/people/0-wave.svg", "art/fx/say-needs.svg", "fonts/Nunito-Bold.ttf", "fonts/OFL.txt", "LICENSE-herdr-cozy-office"])
       expect(existsSync(join(pasta, f)), f).toBe(true);
     const r = await j.conferirMod(pasta);
@@ -121,7 +121,7 @@ describe.skipIf(!temBancadaDeJanela())("a sala do escritório antigo no plugin, 
 
   it("a sala no centro, tema claro: as dez pessoas com mesa, uma ilha por espaço (0, 1 e 2), sem erro; captura das placas e falas", async () => {
     await aparencia("light");
-    await j.fazer("agentshift.topo.centro:escritorio");
+    await j.fazer("jsmd-herdr.topo.centro:escritorio");
     await ate(() => centro() === "escritorio", 5000, "o centro no escritório");
     await dorme(1500);
     await capturar("cena-1-centro-claro");
@@ -142,19 +142,19 @@ describe.skipIf(!temBancadaDeJanela())("a sala do escritório antigo no plugin, 
     await j.clicarEm(829, 73); // o botão de modo (⇱), na faixa do escritório
     await ate(temOverlay, 5000, "a janela flutuante");
     await dorme(1500);
-    expect((await j.status()).overlays).toEqual(["agentshift-escritorio"]);
+    expect((await j.status()).overlays).toEqual(["jsmd-herdr-escritorio"]);
     await capturar("cena-3-janela-escura");
     await aparencia("light");
     await capturar("cena-4-janela-clara");
     await semErro();
     await j.clicarEm(856, 279); // o × da janela (tamanho M, no meio da janela do app)
     await ate(async () => !(await temOverlay()), 5000, "a janela fechar");
-    expect(JSON.parse(readFileSync(join(j.casa, "shared.json"), "utf8"))["agentshift-escritorio.modo"]).toBe("centro");
+    expect(JSON.parse(readFileSync(join(j.casa, "shared.json"), "utf8"))["jsmd-herdr-escritorio.modo"]).toBe("centro");
   });
 
   it("digitar uma busca que não acha ninguém não dá erro nem troca ninguém de mesa; captura da pílula", async () => {
     const antes = mesas();
-    await j.fazer("agentshift.topo.centro:escritorio");
+    await j.fazer("jsmd-herdr.topo.centro:escritorio");
     await ate(() => centro() === "escritorio", 5000, "o centro no escritório");
     await dorme(800);
     await j.clicarEm(560, 700); // o chão da sala (foca o escritório)
@@ -171,7 +171,7 @@ describe.skipIf(!temBancadaDeJanela())("a sala do escritório antigo no plugin, 
     await ate(async () => JSON.parse((await nucleo.hc(["ls", "--json"])).stdout).terminals.length === 0, 15_000, "os agentes fecharem");
     await dorme(1500);
     // fechar o último terminal de um espaço pode devolver o centro ao main: a ação do topo alterna, então só se preciso
-    if (centro() !== "escritorio") await j.fazer("agentshift.topo.centro:escritorio");
+    if (centro() !== "escritorio") await j.fazer("jsmd-herdr.topo.centro:escritorio");
     await ate(() => centro() === "escritorio", 5000, "o centro no escritório");
     await dorme(1500);
     await capturar("cena-6-vazia");

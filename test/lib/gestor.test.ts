@@ -1,16 +1,17 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { definirLimites, equipeDaPasta, lerEquipe, liberarProvedor, acrescentarMembro, bloquearProvedor } from "../../mod/agentshift/lib/equipe.js";
+import { chaveDaPasta } from "../../mod/jsmd-herdr/lib/pastas.js";
+import { definirLimites, equipeDaPasta, lerEquipe, liberarProvedor, acrescentarMembro, bloquearProvedor } from "../../mod/jsmd-herdr/lib/equipe.js";
 import {
-  argsDoInicio, caminhosDoGestor, chaveDosRotulos, comandoDeUso, cwdDoGestor, epicosPorPasta, estadoDoGestor, gestorDoEpico,
+  argsDoInicio, caminhosDoGestor, chaveDosRotulos, comandoDeUso, comRotulosDoEpico, cwdDoGestor, motivoParaNaoIniciar, nomeDoPlanejador, ondeNasceOGestor, epicosPorPasta, estadoDoGestor, gestorDoEpico,
   movimentosDe, nomeDoGestor, orientacoesEfetivas, planoDeParada, porEstado, primeiraMensagem, quemNoTicket, terminaisDoEpico,
   terminaisParaReconciliar, comPendente, decidirPendentes, entregaNoCore, PRAZO_DO_ENVIO_MS, epicosParaReconciliar, lerPendentes, semPendente,
-} from "../../mod/agentshift/lib/gestor.js";
+} from "../../mod/jsmd-herdr/lib/gestor.js";
 
 const term = (address: string, labels: Record<string, string> = {}, extra: Record<string, unknown> = {}) => ({ address, name: address, state: "live", status: "idle", labels, ...extra });
-const G = (epico: string, extra = {}) => term(`g-${epico}`, { "agentshift.epico": epico, "agentshift.papel": "gestor" }, extra);
+const G = (epico: string, extra = {}) => term(`g-${epico}`, { "jsmd-herdr.epico": epico, "jsmd-herdr.papel": "gestor" }, extra);
 const W = (address: string, epico: string, ticket: string, execucao: string, extra = {}) =>
-  term(address, { "agentshift.epico": epico, "agentshift.ticket": ticket, "agentshift.execucao": execucao }, extra);
+  term(address, { "jsmd-herdr.epico": epico, "jsmd-herdr.ticket": ticket, "jsmd-herdr.execucao": execucao }, extra);
 const padrao = () => equipeDaPasta(lerEquipe(null), "p-loja");
 const caminhos = caminhosDoGestor("/casa/app", "p-loja", { node: "/opt/node/bin/node" });
 
@@ -75,13 +76,13 @@ describe("terminais do épico", () => {
 describe("iniciar o gestor", () => {
   it("hc run --bg com nome, rótulos do épico e do papel, cwd e o argv da equipe; sem tarefa no argv", () => {
     expect(argsDoInicio({ idDoEpico: "login", cwd: "/w/loja", equipe: padrao() })).toEqual([
-      "run", "--bg", "--json", "--name", "gestor-login", "--label", "agentshift.epico=login", "--label", "agentshift.papel=gestor",
+      "run", "--bg", "--json", "--name", "gestor-login", "--label", "jsmd-herdr.epico=login", "--label", "jsmd-herdr.papel=gestor",
       "--cwd", "/w/loja", "--", "claude", "--model", "sonnet", "--effort", "medium",
     ]);
     // com a pasta, o rótulo dela: o gestor em segundo plano (sem espaço) parado no diálogo cai no escopo dela na fila
     expect(argsDoInicio({ idDoEpico: "login", idDaPasta: "p-loja", cwd: "/w/loja", equipe: padrao() })).toEqual([
-      "run", "--bg", "--json", "--name", "gestor-login", "--label", "agentshift.epico=login", "--label", "agentshift.papel=gestor",
-      "--label", "agentshift.pasta=p-loja", "--cwd", "/w/loja", "--", "claude", "--model", "sonnet", "--effort", "medium",
+      "run", "--bg", "--json", "--name", "gestor-login", "--label", "jsmd-herdr.epico=login", "--label", "jsmd-herdr.papel=gestor",
+      "--label", "jsmd-herdr.pasta=p-loja", "--cwd", "/w/loja", "--", "claude", "--model", "sonnet", "--effort", "medium",
     ]);
     expect(argsDoInicio({ idDoEpico: "login", cwd: "", equipe: padrao() })).toBeNull();
   });
@@ -93,7 +94,7 @@ describe("iniciar o gestor", () => {
   it("a primeira mensagem só tem o caminho das orientações e o id do épico (D74)", () => {
     const m = primeiraMensagem({ idDoEpico: "login", caminhoDoGestor: caminhos.gestor });
     expect(m).toContain("login");
-    expect(m).toContain("/casa/app/data/agentshift-mod/orientacoes/p-loja/gestor.md");
+    expect(m).toContain("/casa/app/data/jsmd-herdr-mod/orientacoes/p-loja/gestor.md");
     expect(m).not.toMatch(/\n/);
     expect(m.length).toBeLessThan(260);
   });
@@ -104,13 +105,13 @@ describe("orientações efetivas", () => {
     const o = orientacoesEfetivas({ equipe: padrao(), idDaPasta: "p-loja", caminhos });
     for (const t of [o.gestor, o.trabalhador]) {
       expect(t).not.toContain("{{COMANDO_USO}}");
-      expect(t).toContain("/opt/node/bin/node /casa/app/mods/agentshift/scripts/tickets.mjs");
+      expect(t).toContain("/opt/node/bin/node /casa/app/mods/jsmd-herdr/scripts/tickets.mjs");
       expect(t).toContain("--casa /casa/app ");
-      expect(t).toContain("/casa/app/data/agentshift-mod/relatos/<id-do-epico>/<id-do-ticket>-<execucao>.md");
+      expect(t).toContain("/casa/app/data/jsmd-herdr-mod/relatos/<id-do-epico>/<id-do-ticket>-<execucao>.md");
     }
     expect(o.gestor).toContain(comandoDeUso(caminhos));
-    expect(comandoDeUso(caminhos)).toBe("/opt/node/bin/node /casa/app/mods/agentshift/scripts/uso.mjs claude 60000 /casa/app/data/agentshift-mod/uso/claude");
-    expect(o.gestor).toContain("Leia /casa/app/data/agentshift-mod/orientacoes/p-loja/trabalhador.md");
+    expect(comandoDeUso(caminhos)).toBe("/opt/node/bin/node /casa/app/mods/jsmd-herdr/scripts/uso.mjs claude 60000 /casa/app/data/jsmd-herdr-mod/uso/claude");
+    expect(o.gestor).toContain("Leia /casa/app/data/jsmd-herdr-mod/orientacoes/p-loja/trabalhador.md");
     expect(o.gestor).toContain('--terminais "$(hc ls --json)"');
     expect(o.gestor).toContain("80%");
   });
@@ -153,6 +154,63 @@ describe("cwdDoGestor", () => {
   });
 });
 
+describe("ondeNasceOGestor e motivoParaNaoIniciar", () => {
+  const pasta = { id: "p-loja", nome: "Loja", regras: [] as any[] };
+  const repos = { v: 1, repos: { "r-1": { nome: "loja", comum: "/w/loja/.git", maquina: null, raiz: "" } }, pastas: {}, sugestoes: {} };
+  it("diz se o lugar é a raiz de um repositório (do espaço ou da regra), se não é (o cache leu) ou se não se sabe", () => {
+    const comRepo = new Map<string, any>([["s1", { pasta: "p-loja", caminho: "/w/loja-wt", repo: { id: "r-1", topo: "/w/loja-wt" } }]]);
+    expect(ondeNasceOGestor({ pasta, espacos: [{ id: "s1" }], info: comRepo, repos })).toEqual({ cwd: "/w/loja", repo: true });
+    expect(ondeNasceOGestor({ pasta: { ...pasta, regras: [{ tipo: "repo", repo: "r-1" }] }, espacos: [], repos })).toEqual({ cwd: "/w/loja", repo: true });
+    const semRepo = new Map<string, any>([["s1", { pasta: "p-loja", caminho: "/home/u", repo: null }]]);
+    const lidas = { ...repos, pastas: { [chaveDaPasta(null, "/home/u")]: { nao: true }, [chaveDaPasta(null, "/w/proj")]: { nao: true } } };
+    expect(ondeNasceOGestor({ pasta, espacos: [{ id: "s1" }], info: semRepo, repos: lidas })).toEqual({ cwd: "/home/u", repo: false });
+    expect(ondeNasceOGestor({ pasta, espacos: [{ id: "s1" }], info: semRepo, repos })).toEqual({ cwd: "/home/u", repo: null });
+    const regraDeCaminho = (caminho: string) => ({ ...pasta, regras: [{ tipo: "caminho", caminho, maquina: null }] });
+    expect(ondeNasceOGestor({ pasta: regraDeCaminho("/w/proj"), espacos: [], repos: lidas })).toEqual({ cwd: "/w/proj", repo: false });
+    expect(ondeNasceOGestor({ pasta: regraDeCaminho("/w/proj"), espacos: [], repos })).toEqual({ cwd: "/w/proj", repo: null });
+    expect(ondeNasceOGestor({ pasta: null })).toEqual({ cwd: null, repo: false });
+  });
+  it("regra de caminho para um repositório que o cache já leu, sem espaço aberto: nasce na raiz dele (achado 2 da revisão)", () => {
+    const lidas = { ...repos, pastas: { [chaveDaPasta(null, "/w/loja-wt")]: { comum: "/w/loja/.git", topo: "/w/loja-wt" } } };
+    const pastaPorCaminho = { ...pasta, regras: [{ tipo: "caminho", caminho: "/w/loja-wt/", maquina: null }] };
+    expect(ondeNasceOGestor({ pasta: pastaPorCaminho, espacos: [], repos: lidas })).toEqual({ cwd: "/w/loja", repo: true });
+  });
+  it("com worktree nova (o padrão), recusa fora de repositório e diz o que fazer; com a mesma pasta, aceita", () => {
+    expect(motivoParaNaoIniciar({ cwd: "/w/loja", repo: true }, padrao())).toBeNull();
+    const m = motivoParaNaoIniciar({ cwd: "/home/u", repo: false }, padrao());
+    expect(m).toContain("/home/u não é um repositório git");
+    expect(m).toMatch(/regra de repositório/);
+    expect(m).toMatch(/Mesma pasta/);
+    const mesma = equipeDaPasta(definirLimites(lerEquipe(null), "p-loja", { worktree: "mesma" }), "p-loja");
+    expect(motivoParaNaoIniciar({ cwd: "/home/u", repo: false }, mesma)).toBeNull();
+    expect(motivoParaNaoIniciar({ cwd: null, repo: false }, mesma)).toMatch(/Sem onde iniciar/);
+    // não se sabe (o cache não leu a pasta): também recusa, sem afirmar que não é repositório
+    const naoSei = motivoParaNaoIniciar({ cwd: "/w/proj", repo: null }, padrao());
+    expect(naoSei).toContain("Ainda não sei se /w/proj é um repositório git");
+    expect(naoSei).not.toContain("não é um repositório");
+    expect(motivoParaNaoIniciar({ cwd: "/w/proj", repo: null }, mesma)).toBeNull();
+  });
+});
+
+describe("comRotulosDoEpico", () => {
+  it("põe o rótulo do épico em quem veio sem rótulo (hc ls --json --label), o papel do gestor e do planejador pelo nome", () => {
+    const lista = comRotulosDoEpico([
+      { address: "t5", name: nomeDoGestor("Login.v2"), state: "live" },
+      { address: "t6", name: nomeDoPlanejador("Login.v2"), state: "live" },
+      { address: "t9", name: "w1", state: "live" },
+      null,
+    ], "Login.v2");
+    expect(lista.map((t: any) => t.labels)).toEqual([
+      { "jsmd-herdr.epico": "Login.v2", "jsmd-herdr.papel": "gestor" },
+      { "jsmd-herdr.epico": "Login.v2", "jsmd-herdr.papel": "planejador" },
+      { "jsmd-herdr.epico": "Login.v2" },
+    ]);
+    // quem já tem rótulo (o `terminals()` da janela) fica como está
+    const w = W("t9", "login", "t1", "x1");
+    expect(comRotulosDoEpico([w], "login")[0]).toBe(w);
+  });
+});
+
 describe("janela: grupos e movimentos", () => {
   it("tickets por estado, na ordem; estado desconhecido cai em a fazer", () => {
     const g = porEstado([{ id: "a", estado: "pronto" }, { id: "b", estado: "andando" }, { id: "c", estado: "??" }]);
@@ -174,7 +232,7 @@ describe("janela: grupos e movimentos", () => {
 });
 
 it("nada do mod usa structuredClone: o QuickJS do herdr não o tem (a edição da equipe quebrava no clique)", () => {
-  const raiz = new URL("../../mod/agentshift/", import.meta.url);
+  const raiz = new URL("../../mod/jsmd-herdr/", import.meta.url);
   const achados: string[] = [];
   for (const dir of ["lib", "vistas"]) {
     for (const f of readdirSync(new URL(`${dir}/`, raiz), { recursive: true }) as string[]) {
@@ -207,7 +265,7 @@ describe("primeira mensagem pendente (confiança da pasta)", () => {
     expect(decidirPendentes(P, [], AGORA + 61_000)[0].acao).toBe("esquecer");
     expect(decidirPendentes(P, [G("login", { state: "finished", exit_code: 1 })])[0].acao).toBe("esquecer");
     expect(decidirPendentes(P, [G("login", { status: "idle", turn: 1 })])[0].acao).toBe("esquecer");
-    expect(decidirPendentes(P, [term("g-login", { "agentshift.epico": "outro", "agentshift.papel": "gestor" })])[0].acao).toBe("esquecer");
+    expect(decidirPendentes(P, [term("g-login", { "jsmd-herdr.epico": "outro", "jsmd-herdr.papel": "gestor" })])[0].acao).toBe("esquecer");
   });
   it("codex: a folga de um turno (ele anda um sozinho ao sair do diálogo, pesquisa 6.12) ainda manda; o segundo, esquece", () => {
     const C = comPendente(null, "login", { terminal: "g-login", pasta: "p-loja", desde: AGORA, folga: 1 });

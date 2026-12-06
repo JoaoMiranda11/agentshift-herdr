@@ -5,7 +5,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-const SCRIPT = join(import.meta.dirname, "../../mod/agentshift/scripts/uso.mjs");
+const SCRIPT = join(import.meta.dirname, "../../mod/jsmd-herdr/scripts/uso.mjs");
 const AMOSTRAS = join(import.meta.dirname, "../fixtures/contas/claude");
 const pasta = mkdtempSync(join(process.env.XDG_RUNTIME_DIR ?? "/tmp", "as-uso-"));
 afterAll(() => rmSync(pasta, { recursive: true, force: true }));
@@ -26,7 +26,7 @@ cat "${resp}"; exit ${codigo}
 const rodar = (bin: string, ms = "5000", extra: string[] = []) => {
   const r = spawnSync("node", [SCRIPT, "claude", ms, ...extra], {
     encoding: "utf8",
-    env: { PATH: process.env.PATH ?? "", HOME: pasta, AGENTSHIFT_CLAUDE: bin, CLAUDECODE: "1", CLAUDE_CODE_ENTRYPOINT: "cli", HC_TERMINAL_ID: "t9", ANTHROPIC_BASE_URL: "http://proxy" },
+    env: { PATH: process.env.PATH ?? "", HOME: pasta, JSMD_HERDR_CLAUDE: bin, CLAUDECODE: "1", CLAUDE_CODE_ENTRYPOINT: "cli", HC_TERMINAL_ID: "t9", ANTHROPIC_BASE_URL: "http://proxy" },
     timeout: 20_000,
   });
   return { code: r.status, json: JSON.parse(r.stdout.trim().split("\n").at(-1)!) };

@@ -1,17 +1,17 @@
-// Instala o mod do AgentShift numa casa do herdr-app: `mod/agentshift/**` vai para `<casa>/mods/agentshift/**` e
-// `layouts/*.json` para `<casa>/layouts/` (o `agentshift-mod.json` é gerado: o base mais os blocos dos plugins
-// instalados). O editor (`mod/agentshift-editor/`) é um plugin, mod à parte, que entra pelo gerenciador (MP-b).
+// Instala o mod do jsmd-herdr numa casa do herdr-app: `mod/jsmd-herdr/**` vai para `<casa>/mods/jsmd-herdr/**` e
+// `layouts/*.json` para `<casa>/layouts/` (o `jsmd-herdr-mod.json` é gerado: o base mais os blocos dos plugins
+// instalados). O editor (`mod/jsmd-herdr-editor/`) é um plugin, mod à parte, que entra pelo gerenciador (MP-b).
 //
-// Só mexe no que é dele. O que instalou fica em `<casa>/data/agentshift-mod/instalado.json` com o sha256 de cada arquivo:
+// Só mexe no que é dele. O que instalou fica em `<casa>/data/jsmd-herdr-mod/instalado.json` com o sha256 de cada arquivo:
 //  - arquivo cujo conteúdo ainda bate com o registro é nosso e pode ser atualizado ou removido;
 //  - arquivo editado pelo usuário (hash diferente) é preservado (com `forcar`, a versão dele vai para `.antes-<data>`);
 //  - arquivo que está na casa mas não está no registro não é nosso: nunca é sobrescrito sem `forcar` nem apagado;
 //  - registro ilegível = "não sei o que é meu": o comportamento do item anterior vale para tudo.
 // Nesta fase nada vai para a casa do usuário sem `--casa` explícito.
 //
-// Plugins embutidos (D81, plano 4.2): `mod/agentshift/plugins/<id>/` da fonte NÃO entra com o núcleo. Cada plugin é
-// instalado à parte (`--plugins a,b`) em `<casa>/mods/agentshift/plugins/<id>/`, com dono e hash por arquivo no
-// registro dos plugins (`data/agentshift-mod/plugins.json`), e o índice de imports (`plugins/indice.js`) é gerado a
+// Plugins embutidos (D81, plano 4.2): `mod/jsmd-herdr/plugins/<id>/` da fonte NÃO entra com o núcleo. Cada plugin é
+// instalado à parte (`--plugins a,b`) em `<casa>/mods/jsmd-herdr/plugins/<id>/`, com dono e hash por arquivo no
+// registro dos plugins (`data/jsmd-herdr-mod/plugins.json`), e o índice de imports (`plugins/indice.js`) é gerado a
 // partir do que está instalado: gravado por último ao instalar e primeiro ao remover (um import de arquivo que ainda
 // não existe derruba a recarga do mod, pesquisa 6.13). Reinstalar o núcleo não apaga `plugins/`: atualiza os plugins
 // instalados a partir da mesma fonte e regrava o índice. A fonte (o caminho desta cópia e o commit dela) fica no
@@ -32,10 +32,10 @@ import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, rea
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ARQUIVO_DO_NODE, DADOS, PASTAS_DE_DADOS, REGISTRO_DA_INSTALACAO, REGISTRO_DOS_PLUGINS } from "./mod/agentshift/lib/caminhos.js";
-import { igual } from "./mod/agentshift/lib/igual.js";
-import { INDICE, PASTA_DOS_PLUGINS, RE_ID, canonicoDoLayout, gerarIndice, idsDoLayout, montarLayout, validarBotoesDoPlugin, validarLayoutDoPlugin, validarTeclasDoPlugin } from "./mod/agentshift/lib/plugins.js";
-import { TECLAS, mesclarTeclas } from "./mod/agentshift/lib/teclas.js";
+import { ARQUIVO_DO_NODE, DADOS, PASTAS_DE_DADOS, REGISTRO_DA_INSTALACAO, REGISTRO_DOS_PLUGINS } from "./mod/jsmd-herdr/lib/caminhos.js";
+import { igual } from "./mod/jsmd-herdr/lib/igual.js";
+import { INDICE, PASTA_DOS_PLUGINS, RE_ID, canonicoDoLayout, gerarIndice, idsDoLayout, montarLayout, validarBotoesDoPlugin, validarLayoutDoPlugin, validarTeclasDoPlugin } from "./mod/jsmd-herdr/lib/plugins.js";
+import { TECLAS, mesclarTeclas } from "./mod/jsmd-herdr/lib/teclas.js";
 
 export const FONTE = dirname(fileURLToPath(import.meta.url));
 // Os caminhos dos dados vêm de `lib/caminhos.js`, o mesmo que o mod e o programa de tickets usam: o registro, o Node
@@ -43,9 +43,9 @@ export const FONTE = dirname(fileURLToPath(import.meta.url));
 const REGISTRO = REGISTRO_DA_INSTALACAO;
 export { PASTAS_DE_DADOS };
 /** O que o instalador pode possuir na casa; o registro com outro caminho é ignorado (não apaga o que não é do mod). */
-const PREFIXOS = ["mods/agentshift/", "mods/agentshift-editor/", "layouts/"];
-/** O mod do núcleo (`mod/agentshift`). Os outros mods da fonte (o editor) são plugins, mod à parte (MP-b). */
-const MODS = ["agentshift"];
+const PREFIXOS = ["mods/jsmd-herdr/", "mods/jsmd-herdr-editor/", "layouts/"];
+/** O mod do núcleo (`mod/jsmd-herdr`). Os outros mods da fonte (o editor) são plugins, mod à parte (MP-b). */
+const MODS = ["jsmd-herdr"];
 /** O keys.json da casa: só é tocado com `--teclas`, e só para acrescentar. */
 const TECLAS_ARQUIVO = "keys.json";
 /** Pastas do herdr-app que o instalador nunca remove, mesmo vazias. */
@@ -55,11 +55,11 @@ export type Opcoes = {
   casa: string;
   /** O Node a gravar para o mod (padrão: o que roda o instalador). */
   node?: string;
-  /** Raiz com `mod/agentshift/`, `mod/agentshift-editor/` (opcional) e `layouts/` (o padrão: este repositório). */
+  /** Raiz com `mod/jsmd-herdr/`, `mod/jsmd-herdr-editor/` (opcional) e `layouts/` (o padrão: este repositório). */
   fonte?: string;
   /** Sobrescreve o que o usuário editou ou o que não é nosso, guardando a versão antiga em `<arquivo>.antes-<data>`. */
   forcar?: boolean;
-  /** Junta as teclas do AgentShift à seção `layout:agentshift-mod` do `<casa>/keys.json`, sem trocar tecla que já existe. */
+  /** Junta as teclas do jsmd-herdr à seção `layout:jsmd-herdr-mod` do `<casa>/keys.json`, sem trocar tecla que já existe. */
   teclas?: boolean;
   /** A lista permitida de terceiros (o padrão é a do instalador; os testes passam a deles): alinha o encaixe dos instalados. */
   listaPermitida?: readonly Terceiro[];
@@ -95,6 +95,68 @@ export class ErroDeInstalacao extends Error {}
 const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 
 type Registro = { versao: 1; arquivos: Record<string, string> };
+
+// O nome antigo do mod (agentshift, até 2026-12-06). A casa instalada com ele passa ao novo antes de qualquer operação:
+// as pastas mudam de nome (com os hashes, o registro segue valendo) e os nomes dentro dos registros e do keys.json
+// também. O que já existe com o nome novo nunca é sobrescrito.
+const PASTAS_DO_NOME_ANTIGO: readonly [string, string][] = [
+  ["mods/agentshift", "mods/jsmd-herdr"],
+  ["mods/agentshift-editor", "mods/jsmd-herdr-editor"],
+  ["mods/agentshift-escritorio", "mods/jsmd-herdr-escritorio"],
+  ["layouts/agentshift-mod.json", "layouts/jsmd-herdr-mod.json"],
+  // O estado do layout que o herdr-app guarda (tamanhos, aba ativa e a árvore com os nomes dos mods).
+  ["layouts/.state/agentshift-mod.json", "layouts/.state/jsmd-herdr-mod.json"],
+  ["data/agentshift-mod", "data/jsmd-herdr-mod"],
+  ["data/agentshift", "data/jsmd-herdr"],
+  ["data/agentshift-editor", "data/jsmd-herdr-editor"],
+  ["data/agentshift-escritorio", "data/jsmd-herdr-escritorio"],
+];
+const TROCAS_DO_NOME_ANTIGO: readonly [RegExp, string][] = [
+  [/^layout:agentshift-mod$/, "layout:jsmd-herdr-mod"],
+  [/^agentshift-mod$/, "jsmd-herdr-mod"],
+  [/^layouts\/agentshift-mod\.json$/, "layouts/jsmd-herdr-mod.json"],
+  [/^(mods|data)\/agentshift(-editor|-escritorio|-mod)?(?=\/|$)/, "$1/jsmd-herdr$2"],
+  [/^agentshift(-editor|-escritorio)?(?=\.|$)/, "jsmd-herdr$1"],
+];
+const nomeNovo = (s: string) => TROCAS_DO_NOME_ANTIGO.reduce((t, [re, por]) => t.replace(re, por), s);
+function comNomesNovos(v: unknown): unknown {
+  if (typeof v === "string") return nomeNovo(v);
+  if (Array.isArray(v)) return v.map(comNomesNovos);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [nomeNovo(k), comNomesNovos(x)]));
+  return v;
+}
+
+/** Passa a casa do nome antigo ao novo. Devolve o que fez (vazio: nada a fazer), com o que ficou por já existir. */
+export function migrarNomeAntigo(casaDada: string): string[] {
+  const casa = resolve(casaDada);
+  const feito: string[] = [];
+  for (const [velho, novo] of PASTAS_DO_NOME_ANTIGO) {
+    if (!existsSync(join(casa, velho))) continue;
+    if (existsSync(join(casa, novo))) {
+      feito.push(`${velho} ficou: ${novo} já existe`);
+      continue;
+    }
+    renameSync(join(casa, velho), join(casa, novo));
+    feito.push(`${velho} → ${novo}`);
+  }
+  for (const rel of [REGISTRO_DA_INSTALACAO, REGISTRO_DOS_PLUGINS, TECLAS_ARQUIVO, "layouts/.state/jsmd-herdr-mod.json"]) {
+    const caminho = join(casa, rel);
+    if (olhar(caminho).tipo !== "arquivo") continue;
+    const texto = readFileSync(caminho, "utf8");
+    if (!texto.includes("agentshift")) continue;
+    let dado: unknown;
+    try {
+      dado = JSON.parse(texto);
+    } catch {
+      continue; // ilegível: o instalador já trata o registro ilegível, e o keys.json fica como o usuário deixou
+    }
+    const novo = comNomesNovos(dado);
+    if (igual(novo, dado)) continue;
+    escreverAtomico(caminho, `${JSON.stringify(novo, null, 2)}\n`);
+    feito.push(rel);
+  }
+  return feito;
+}
 
 const caminhoSeguro = (rel: string) => PREFIXOS.some((p) => rel.startsWith(p)) && !rel.split("/").some((s) => s === ".." || s === "." || s === "");
 
@@ -183,7 +245,7 @@ function guardarAntiga(caminho: string): void {
   renameSync(caminho, destino);
 }
 
-/** Os arquivos da fonte: `mod/agentshift/**`, `mod/agentshift-editor/**` e `layouts/*.json`, por caminho relativo à casa. */
+/** Os arquivos da fonte: `mod/jsmd-herdr/**`, `mod/jsmd-herdr-editor/**` e `layouts/*.json`, por caminho relativo à casa. */
 function lerFonte(fonte: string): Map<string, Buffer> {
   if (!existsSync(join(fonte, "mod", MODS[0]))) throw new ErroDeInstalacao(`a fonte não tem mod/${MODS[0]}: ${join(fonte, "mod", MODS[0])}`);
   const arquivos = new Map<string, Buffer>();
@@ -326,7 +388,7 @@ function migracao(casa: string, raiz: string, antes: Record<string, string>, jaT
 
 // --- plugins ------------------------------------------------------------------------------------------------------
 //
-// Três formas (D81, D82, D84; MP-b): o embutido (`mod/agentshift/plugins/<id>/`, entra pelo índice de imports), o mod à
+// Três formas (D81, D82, D84; MP-b): o embutido (`mod/jsmd-herdr/plugins/<id>/`, entra pelo índice de imports), o mod à
 // parte nosso (`mod/<nome>/plugin.json` com `forma: "mod"`, como o editor: os arquivos vão para `mods/<nome>/`) e o de
 // terceiros (só da `LISTA_PERMITIDA`, com repositório público, commit e hash fixos; o único que usa `git` e rede). Um
 // plugin com tela traz no `plugin.json` o bloco do layout (`layout.janelas`/`layout.centro`, `layout.link_handlers`) e a
@@ -334,16 +396,16 @@ function migracao(casa: string, raiz: string, antes: Record<string, string>, jaT
 // Ordem de gravação (pesquisa 6.13.2 e 6.15): ao instalar, arquivos, teclas, layout e o índice por último; ao remover,
 // layout, teclas e o índice primeiro, depois os arquivos.
 
-/** O que é do registro dos plugins, e não do núcleo: `mods/agentshift/plugins/**` e as pastas dos mods à parte dele. */
+/** O que é do registro dos plugins, e não do núcleo: `mods/jsmd-herdr/plugins/**` e as pastas dos mods à parte dele. */
 const PREFIXO_DOS_PLUGINS = `mods/${MODS[0]}/${PASTA_DOS_PLUGINS}/`;
 const CAMINHO_DO_INDICE = `mods/${MODS[0]}/${INDICE}`;
-/** O layout do mod: gerado do `layouts/agentshift-mod.json` da fonte mais os blocos dos plugins instalados. */
-const LAYOUT_DO_MOD = "layouts/agentshift-mod.json";
-const SECAO_DAS_TECLAS = "layout:agentshift-mod";
+/** O layout do mod: gerado do `layouts/jsmd-herdr-mod.json` da fonte mais os blocos dos plugins instalados. */
+const LAYOUT_DO_MOD = "layouts/jsmd-herdr-mod.json";
+const SECAO_DAS_TECLAS = "layout:jsmd-herdr-mod";
 /** O dono do índice no registro: fora do formato de id de plugin, para nenhum plugin (nem um chamado `indice`) o tomar. */
 const DONO_DO_INDICE = ":indice";
 /** Mods que nenhum plugin de fora pode tomar. */
-const MODS_RESERVADOS = new Set(["agentshift", "agentshift-editor", "toast", "pane"]);
+const MODS_RESERVADOS = new Set(["jsmd-herdr", "jsmd-herdr-editor", "toast", "pane"]);
 
 /** Uma fonte de plugin: a cópia local (os nossos, D84) ou o repositório fixado (terceiros). */
 export type Origem =
@@ -538,7 +600,7 @@ function arquivosDaPasta(dir: string, prefixo: string): Map<string, Buffer> {
 }
 
 /**
- * Os plugins nossos que a fonte oferece: os embutidos (`mod/agentshift/plugins/<id>/plugin.json`) e os mods à parte
+ * Os plugins nossos que a fonte oferece: os embutidos (`mod/jsmd-herdr/plugins/<id>/plugin.json`) e os mods à parte
  * (`mod/<nome>/plugin.json` com `forma: "mod"` e `mod` igual ao nome da pasta), com os arquivos de cada um.
  */
 export function pluginsDaFonte(raiz: string): Map<string, Entrada> {
@@ -923,7 +985,8 @@ function layoutPara(casa: string, raiz: string, reg: RegistroDosPlugins, cat: Ma
   let linksAtuais: string[] = [];
   try {
     const atual = JSON.parse(readFileSync(join(casa, LAYOUT_DO_MOD), "utf8"));
-    if (Array.isArray(atual?.link_handlers)) linksAtuais = atual.link_handlers;
+    // O que o herdr-app pôs com o nome antigo do editor vira o nome novo (sem repetir).
+    if (Array.isArray(atual?.link_handlers)) linksAtuais = [...new Set(atual.link_handlers.map((l: unknown) => (typeof l === "string" ? nomeNovo(l) : l)))] as string[];
   } catch {
     linksAtuais = [];
   }
@@ -1034,7 +1097,7 @@ function aplicarTeclas(casa: string, marcas: MarcaDeTecla[]): { adicionadas: str
 // --- conferência no herdr-app ---------------------------------------------------------------------------------------
 
 /**
- * O herdr-app que confere o plugin: o dado (`--herdr-app`), o de `AGENTSHIFT_HERDR_APP` (os testes), o processo pai (o
+ * O herdr-app que confere o plugin: o dado (`--herdr-app`), o de `JSMD_HERDR_HERDR_APP` (os testes), o processo pai (o
  * mod roda o instalador por `exec`, e o pai é o próprio herdr-app: pesquisa 6.15), o do PATH ou o de `~/.local/bin`.
  */
 function acharHerdrApp(dado?: string): string | null {
@@ -1046,7 +1109,7 @@ function acharHerdrApp(dado?: string): string | null {
     }
   };
   if (dado) return existe(dado) ? dado : null;
-  if (process.env.AGENTSHIFT_HERDR_APP) return existe(process.env.AGENTSHIFT_HERDR_APP) ? process.env.AGENTSHIFT_HERDR_APP : null;
+  if (process.env.JSMD_HERDR_HERDR_APP) return existe(process.env.JSMD_HERDR_HERDR_APP) ? process.env.JSMD_HERDR_HERDR_APP : null;
   try {
     const pai = readlinkSync(`/proc/${process.ppid}/exe`).replace(/ \(deleted\)$/, "");
     if (/^herdr-app/.test(pai.split("/").pop() ?? "") && existe(pai)) return pai;
@@ -1215,9 +1278,9 @@ function calcular(o: OpcoesDosPlugins & { acao: "instalar" | "remover" }) {
   const depois: RegistroDosPlugins = JSON.parse(JSON.stringify(reg));
   if (o.acao === "instalar") {
     if (!nucleo?.arquivos[`mods/${MODS[0]}/lib/registro.js`]) {
-      if (!existsSync(join(casa, REGISTRO))) throw new ErroDeInstalacao(`o AgentShift não está instalado em ${casa}: instale o mod antes dos plugins`);
+      if (!existsSync(join(casa, REGISTRO))) throw new ErroDeInstalacao(`o jsmd-herdr não está instalado em ${casa}: instale o mod antes dos plugins`);
       // O núcleo de antes dos plugins não lê o índice, e gravar o registro aqui pularia a migração da reinstalação.
-      throw new ErroDeInstalacao(`o AgentShift em ${casa} é de antes dos plugins: reinstale o mod antes (node instalar.ts --casa ${casa}); nada foi gravado`);
+      throw new ErroDeInstalacao(`o jsmd-herdr em ${casa} é de antes dos plugins: reinstale o mod antes (node instalar.ts --casa ${casa}); nada foi gravado`);
     }
     const faltam = ids.filter((n) => !cat.has(n));
     if (faltam.length)
@@ -1543,11 +1606,12 @@ export function pluginsUsados(casa: string, disponiveis: Manifesto[]): string[] 
   } catch {
     shared = null; // sem `shared.json` legível: tudo aparecia por padrão
   }
-  const contas = shared?.["agentshift.contas.config"];
+  // A casa que ainda não subiu o mod com o nome novo tem as chaves com o antigo (o mod as leva na primeira subida).
+  const contas = shared?.["jsmd-herdr.contas.config"] ?? shared?.["agentshift.contas.config"];
   const itens = contas && typeof contas === "object" && contas.itens && typeof contas.itens === "object" ? contas.itens : {};
   const visivel = (id: string) => itens[id]?.visivel !== false;
   const programas = new Set<string>();
-  const pastas = shared?.["agentshift.equipe"]?.pastas;
+  const pastas = (shared?.["jsmd-herdr.equipe"] ?? shared?.["agentshift.equipe"])?.pastas;
   if (pastas && typeof pastas === "object")
     for (const p of Object.values(pastas) as any[]) {
       for (const x of Array.isArray(p?.provedores) ? p.provedores : []) if (typeof x === "string") programas.add(x);
@@ -1617,8 +1681,8 @@ const USO = `Uso: node instalar.ts --casa <pasta> [--desinstalar] [--forcar] [--
   --casa-do-usuario  confirma que <pasta> é a casa de verdade (~/.config/herdr-app); sem isto, ela é recusada
   --desinstalar    tira só o que o instalador pôs e não foi editado
   --forcar         sobrescreve o que foi editado ou não é nosso, guardando a versão antiga em <arquivo>.antes-<data>
-  --teclas         junta as teclas do AgentShift à seção layout:agentshift-mod de <casa>/keys.json (nunca troca uma tecla sua)
-  --fonte <pasta>  raiz com mod/agentshift e layouts (o padrão: este repositório; para testes)
+  --teclas         junta as teclas do jsmd-herdr à seção layout:jsmd-herdr-mod de <casa>/keys.json (nunca troca uma tecla sua)
+  --fonte <pasta>  raiz com mod/jsmd-herdr e layouts (o padrão: este repositório; para testes)
   --plugins a,b    instala ou atualiza esses plugins (desta cópia, ou de terceiros da lista permitida; a casa já precisa ter o mod)
   --remover-plugins a,b  remove esses plugins (layout e índice primeiro; arquivo editado fica)
   --listar-plugins       mostra em JSON o catálogo, o que a casa tem instalado e o estado de cada um
@@ -1692,6 +1756,9 @@ function principal(argv: string[], saida: { json: boolean }): void {
     throw new ErroDeInstalacao(`use uma de --plugins, --remover-plugins, --listar-plugins, --regravar-plugins e --desinstalar por vez\n${USO}`);
   if ((planejar || plano !== undefined) && !plugins && !removerP) throw new ErroDeInstalacao(`--planejar e --plano vão com --plugins ou --remover-plugins\n${USO}`);
   const mostrar = (dado: unknown) => console.log(JSON.stringify(dado, null, saida.json ? undefined : 2));
+  // Antes de tudo (todos os modos leem os registros): a casa com o nome antigo passa ao novo.
+  const migrado = migrarNomeAntigo(casa);
+  if (migrado.length && !saida.json) for (const m of migrado) console.log(`nome novo: ${m}`);
   if (listarP) return mostrar(listarPlugins({ casa, fonte }));
   if (regravarP) {
     const r = regravarPlugins({ casa, fonte, forcar });

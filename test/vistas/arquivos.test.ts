@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, clicarDireito, texto } from "../calco/gpui-kit.js";
 import { comandar, contagem, definirChecando, definirJanela, dispararVigia, fx, recusarVigia, vigiasPendentes, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
-import { CHAVE_ATUALIZAR } from "../../mod/agentshift/vistas/arquivos.js";
+import { CHAVE_ATUALIZAR } from "../../mod/jsmd-herdr/vistas/arquivos.js";
 import { espaco } from "./cena.ts";
 
 const DEZ_MINUTOS = 10 * 60_000;
@@ -35,7 +35,7 @@ function cena(extra = {}) {
 // O alocador é do módulo: cópia que um teste deixa aberta seguraria a vigia do teste seguinte.
 const montadas: any[] = [];
 const painel = () => {
-  const m = montar(AgentShift, { props: { view: "arquivos" } });
+  const m = montar(JsmdHerdr, { props: { view: "arquivos" } });
   montadas.push(m);
   return m;
 };
@@ -61,7 +61,7 @@ describe("arquivos: árvore", () => {
     expect(texto(a)).toContain("src");
     expect(texto(a)).toContain("Makefile");
     expect(texto(a)).toContain("README.md M");
-    expect(achar(a, "arq-Makefile").filhos.some((f: any) => f.tipo === "image" && f.arg === "mods/agentshift/icones/arquivos/make.svg")).toBe(true);
+    expect(achar(a, "arq-Makefile").filhos.some((f: any) => f.tipo === "image" && f.arg === "mods/jsmd-herdr/icones/arquivos/make.svg")).toBe(true);
     expect(achar(a, "arq-src").filhos.some((f: any) => f.tipo === "svg" && f.arg.endsWith("/folder.svg"))).toBe(true);
     expect(finds()).toEqual(["/proj"]);
     expect(execs("git").filter((e: any) => e.args[0] !== "-C")).toHaveLength(2); // fora a leitura do repositório (cache)
@@ -86,16 +86,16 @@ describe("arquivos: árvore", () => {
   it("duplo clique abre o arquivo no editor (aba nova com o caminho absoluto)", async () => {
     const m = await abrir();
     achar(m.render(), "arq-Makefile").tratadores.on_mouse_down_left({ click_count: 2 }, m.cx);
-    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "agentshift-editor", props: { caminho: "/proj/Makefile", maquina: null } } });
+    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "jsmd-herdr-editor", props: { caminho: "/proj/Makefile", maquina: null } } });
     expect(fx.chamadas.readTextFile).toHaveLength(0);
   });
 
   it("duplo clique com editor já no espaço pede a ele pelo shared", async () => {
-    fx.paineis = [{ pane: "p7", terminal: null, mod: "agentshift-editor", tab: "t7" }];
+    fx.paineis = [{ pane: "p7", terminal: null, mod: "jsmd-herdr-editor", tab: "t7" }];
     fx.espacos = fx.espacos.map((e: any) => (e.active ? { ...e, tabs: [...(e.tabs ?? []), { id: "t7", name: "ed" }] } : e));
     const m = await abrir();
     achar(m.render(), "arq-Makefile").tratadores.on_mouse_down_left({ click_count: 2 }, m.cx);
-    expect(fx.compartilhado["agentshift-editor.pedido"]).toMatchObject({ tab: "t7", caminho: "/proj/Makefile", maquina: null });
+    expect(fx.compartilhado["jsmd-herdr-editor.pedido"]).toMatchObject({ tab: "t7", caminho: "/proj/Makefile", maquina: null });
   });
 
   it("a prévia só de leitura vem do item Ver prévia; voltar fecha", async () => {
@@ -317,7 +317,7 @@ describe("arquivos: presença e vigia", () => {
   });
 
   it("o teto do alocador (vigia não concedida) cai para manual sem erro", async () => {
-    const { vigias } = await import("../../mod/agentshift/lib/vigias-do-mod.js");
+    const { vigias } = await import("../../mod/jsmd-herdr/lib/vigias-do-mod.js");
     const donos = Array.from({ length: 16 }, (_, i) => ({ i }));
     donos.forEach((d, i) => vigias.alocar(d, `/outra${i}`, () => {}));
     const m = await abrir();
@@ -346,8 +346,8 @@ describe("arquivos: menu e ações", () => {
     fx.arquivos["/proj/Makefile"] = "x";
     const m = await abrir();
     clicarDireito(m.ultimo(), "arq-Makefile", m.cx);
-    expect(fx.overlays[0]).toMatchObject({ mod: "agentshift", kind: "popup", props: { view: "arquivos", modo: "menu", path: "/proj/Makefile", rel: "Makefile", dir: false, on: null, espaco: "s1", padrao: null } });
-    const menu = montar(AgentShift, { props: { ...fx.overlays[0].props, overlay: "ov1" } });
+    expect(fx.overlays[0]).toMatchObject({ mod: "jsmd-herdr", kind: "popup", props: { view: "arquivos", modo: "menu", path: "/proj/Makefile", rel: "Makefile", dir: false, on: null, espaco: "s1", padrao: null } });
+    const menu = montar(JsmdHerdr, { props: { ...fx.overlays[0].props, overlay: "ov1" } });
     const a = menu.render();
     expect(texto(a)).toContain("Copiar caminho relativo");
     expect(texto(a)).not.toMatch(/Zed|Cursor/i);
@@ -355,10 +355,10 @@ describe("arquivos: menu e ações", () => {
     expect(achar(a, "menu-editor").estilos.find(([n]: any) => n === "tooltip")?.[1]).toBe("Abrir na aba do editor");
     clicar(a, "menu-editor", menu.cx);
     expect(fx.fechados).toContain("ov1");
-    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "agentshift-editor", props: { caminho: "/proj/Makefile", maquina: null } } });
+    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "jsmd-herdr-editor", props: { caminho: "/proj/Makefile", maquina: null } } });
     clicar(a, "menu-previa", menu.cx);
     expect(fx.fechados).toContain("ov1");
-    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "agentshift.arquivos.previa:Makefile", args: undefined });
+    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "jsmd-herdr.arquivos.previa:Makefile", args: undefined });
     // o painel recebe o comando
     comandar("arquivos.previa:Makefile");
     await m.assentar();
@@ -368,21 +368,21 @@ describe("arquivos: menu e ações", () => {
   it("botão direito na pasta e na raiz; copiar caminho; novo terminal na pasta", async () => {
     const m = await abrir();
     clicarDireito(m.ultimo(), "arq-src", m.cx);
-    const menu = montar(AgentShift, { props: { ...fx.overlays[0].props, overlay: "ov1" } });
+    const menu = montar(JsmdHerdr, { props: { ...fx.overlays[0].props, overlay: "ov1" } });
     clicar(menu.render(), "menu-copiar-abs", menu.cx);
     expect(menu.cx.areaDeTransferencia).toBe("/proj/src");
     clicar(menu.render(), "menu-terminal", menu.cx);
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "tab.new", args: { space: "s1", folder: "/proj/src" } });
     clicarDireito(m.ultimo(), "arq-titulo", m.cx);
     expect(fx.overlays[1].props).toMatchObject({ path: "/proj", dir: true, raiz: true });
-    const raiz = montar(AgentShift, { props: { ...fx.overlays[1].props, overlay: "ov2" } });
+    const raiz = montar(JsmdHerdr, { props: { ...fx.overlays[1].props, overlay: "ov2" } });
     expect(texto(raiz.render())).not.toContain("Excluir");
   });
 
   it("gerenciador e app padrão passam pelo xdg-open", async () => {
     const m = await abrir();
     clicarDireito(m.ultimo(), "arq-src", m.cx);
-    const menu = montar(AgentShift, { props: { ...fx.overlays[0].props, overlay: "ov1" } });
+    const menu = montar(JsmdHerdr, { props: { ...fx.overlays[0].props, overlay: "ov1" } });
     clicar(menu.render(), "menu-abrir-gerenciador", menu.cx);
     await menu.assentar();
     expect(execs("xdg-open")[0].args).toEqual(["/proj/src"]);
@@ -391,7 +391,7 @@ describe("arquivos: menu e ações", () => {
   it("Enter e setas no menu", async () => {
     const m = await abrir();
     clicarDireito(m.ultimo(), "arq-Makefile", m.cx);
-    const menu = montar(AgentShift, { props: { ...fx.overlays[0].props, overlay: "ov1" } });
+    const menu = montar(JsmdHerdr, { props: { ...fx.overlays[0].props, overlay: "ov1" } });
     const a = menu.render();
     const tecla = (key: string) => achar(a, "arq-menu").tratadores.on_key_down({ key }, menu.cx);
     for (let i = 0; i < 4; i++) tecla("down");
@@ -401,7 +401,7 @@ describe("arquivos: menu e ações", () => {
     tecla("escape");
   });
 
-  const dialogo = (extra: any) => montar(AgentShift, { props: { view: "arquivos", modo: "acao", overlay: "ov9", ...extra } });
+  const dialogo = (extra: any) => montar(JsmdHerdr, { props: { view: "arquivos", modo: "acao", overlay: "ov9", ...extra } });
 
   it("novo arquivo, nova pasta e renomear gravam, publicam e fecham", async () => {
     let d = dialogo({ acao: "novo-arquivo", pasta: "/proj", on: null });
@@ -409,7 +409,7 @@ describe("arquivos: menu e ações", () => {
     clicar(d.render(), "arq-confirmar", d.cx);
     await d.assentar();
     expect(fx.arquivos["/proj/notas.md"]).toBe("");
-    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "agentshift-editor", props: { caminho: "/proj/notas.md" } } });
+    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "jsmd-herdr-editor", props: { caminho: "/proj/notas.md" } } });
     expect(fx.compartilhado[CHAVE_ATUALIZAR]).toMatchObject({ pasta: "/proj", on: null });
     expect(fx.fechados).toContain("ov9");
 
@@ -486,11 +486,11 @@ describe("arquivos: dica em tudo que clica", () => {
     expect(elementos(m.ultimo()).filter((e) => e.elId === "arq-voltar")).toHaveLength(1);
 
     for (const alvo of [{ path: "/proj/a", rel: "a", dir: false, on: null }, { path: "/proj", rel: "", dir: true, on: null, raiz: true }, { path: "/p/s", rel: "s", dir: true, on: "srv" }]) {
-      const menu = montar(AgentShift, { props: { view: "arquivos", modo: "menu", ...alvo, espaco: "s1", overlay: "o" } });
+      const menu = montar(JsmdHerdr, { props: { view: "arquivos", modo: "menu", ...alvo, espaco: "s1", overlay: "o" } });
       expect(semDica(menu.render())).toEqual([]);
     }
     for (const p of [{ acao: "novo-arquivo", pasta: "/p" }, { acao: "renomear", path: "/p/a" }, { acao: "excluir", path: "/p/a", dir: true }]) {
-      const d = montar(AgentShift, { props: { view: "arquivos", modo: "acao", overlay: "o", on: null, ...p } });
+      const d = montar(JsmdHerdr, { props: { view: "arquivos", modo: "acao", overlay: "o", on: null, ...p } });
       expect(semDica(d.render())).toEqual([]);
     }
   });

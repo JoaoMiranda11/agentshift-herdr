@@ -6,10 +6,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   DO_NUCLEO, PROPRIAS, chaveDeDispensa, destinoDaPessoa, espacosNoEscopo, lerDispensados, montarSala, podarDispensados, proximaDoGrupo, vizinha,
-} from "../../mod/agentshift-escritorio/lib/sala.js";
-import { ESTADO_DA_CENA, LUGARES, assentar, camera, keepView, layout, lerAssentos, lookIndex, roomView, signPlates } from "../../mod/agentshift-escritorio/lib/cena.js";
-import { LOOK, lookCamera, panBy, zoomAt } from "../../mod/agentshift-escritorio/lib/olhar.js";
-import { FALAS, STATE_HEX, TOKENS, WALK, focusAt, sayBoxes, stepWalk, tomDoFundo } from "../../mod/agentshift-escritorio/lib/desenho.js";
+} from "../../mod/jsmd-herdr-escritorio/lib/sala.js";
+import { ESTADO_DA_CENA, LUGARES, assentar, camera, keepView, layout, lerAssentos, lookIndex, roomView, signPlates } from "../../mod/jsmd-herdr-escritorio/lib/cena.js";
+import { LOOK, lookCamera, panBy, zoomAt } from "../../mod/jsmd-herdr-escritorio/lib/olhar.js";
+import { FALAS, STATE_HEX, TOKENS, WALK, focusAt, sayBoxes, stepWalk, tomDoFundo } from "../../mod/jsmd-herdr-escritorio/lib/desenho.js";
 
 const PROG = (key: string, name = key) => ({ key, name, icon: null, tint: false, tile: null, color: null, shell: false, agent: true });
 const aba = (id: string, name: string, index: number) => ({ id, index, name, named: true, active: false });
@@ -28,9 +28,9 @@ const AGENTES = [ag("a2", "s1", "t2", "working"), ag("a1", "s1", "t1", "blocked"
 const FILA = { v: 1, itens: [{ terminal: "a1", espaco: "s1", tipo: "bloqueio", desde: 50 }, { terminal: "a3", espaco: "s2", tipo: "pronto", desde: 70 }], vistos: [] };
 
 describe("o que o escritório lê e grava", () => {
-  it("do núcleo, só chaves que já existem (as três da sala e, na janela, o aviso do gerenciador de que vai removê-lo); o estado próprio sob agentshift-escritorio.*", () => {
-    expect(Object.values(DO_NUCLEO).sort()).toEqual(["agentshift.escopo", "agentshift.fila", "agentshift.pastas", "agentshift.plugins.ultimo"]);
-    for (const c of Object.values(PROPRIAS)) expect(c).toMatch(/^agentshift-escritorio\./);
+  it("do núcleo, só chaves que já existem (as três da sala e, na janela, o aviso do gerenciador de que vai removê-lo); o estado próprio sob jsmd-herdr-escritorio.*", () => {
+    expect(Object.values(DO_NUCLEO).sort()).toEqual(["jsmd-herdr.escopo", "jsmd-herdr.fila", "jsmd-herdr.pastas", "jsmd-herdr.plugins.ultimo"]);
+    for (const c of Object.values(PROPRIAS)) expect(c).toMatch(/^jsmd-herdr-escritorio\./);
   });
 });
 
@@ -158,7 +158,7 @@ describe("a cena (layout, de herdr-cozy-office)", () => {
   const sala = [ses("t", "s1", "working", "api"), ses("e", "s1", "needs", "api"), ses("c", "s2", "approve", "site"), ses("p", "s2", "done", "site"), ses("o", "s2", "idle", "site")];
   const L = layout(sala, assentar({ desk: {}, spot: {} }, sala));
 
-  it("cada estado do AgentShift tem um da cena", () => {
+  it("cada estado do jsmd-herdr tem um da cena", () => {
     expect(ESTADO_DA_CENA).toEqual({ erro: "needs", espera: "needs", confianca: "approve", pronto: "done", trabalhando: "working", ocioso: "idle" });
   });
 
@@ -277,7 +277,7 @@ describe("desenho: andar, falas e tons", () => {
 
 describe("a arte na GPU (pesquisa 6.27)", () => {
   it("nenhum SVG de art/ pede tamanho próprio maior que o viewBox: com ele a 1,5x e 2x, os dois tons juntos estouravam o atlas da GPU no display virtual", () => {
-    const base = join(dirname(fileURLToPath(import.meta.url)), "../../mod/agentshift-escritorio/art");
+    const base = join(dirname(fileURLToPath(import.meta.url)), "../../mod/jsmd-herdr-escritorio/art");
     const svgs = readdirSync(base, { recursive: true, withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith(".svg"));
     expect(svgs.length).toBe(366);
     for (const d of svgs) {

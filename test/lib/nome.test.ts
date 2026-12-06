@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { MAX_NOME, nomeCurto, tituloUtil } from "../../mod/agentshift/lib/nome.js";
+import { MAX_NOME, nomeCurto, tituloUtil } from "../../mod/jsmd-herdr/lib/nome.js";
 
 const programa = { name: "Claude Code", key: "claude" };
 

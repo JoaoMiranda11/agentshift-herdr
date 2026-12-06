@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { FORA, acrescentar, apagar, arquivoDaPasta, editar, ler, marcarPromovido, mudar, normalizar, ordenados, pastaDoArquivo, serializar, tituloDoTexto } from "../../mod/agentshift/lib/entrada.js";
+import { FORA, acrescentar, apagar, arquivoDaPasta, editar, ler, marcarPromovido, mudar, normalizar, ordenados, pastaDoArquivo, serializar, tituloDoTexto } from "../../mod/jsmd-herdr/lib/entrada.js";
 
 const vazio = () => normalizar(null);
 
 describe("entrada: formato", () => {
   it("o arquivo é por pasta, com fora.json para fora de pasta", () => {
-    expect(arquivoDaPasta("/c", "p-web")).toBe("/c/data/agentshift-mod/entrada/p-web.json");
-    expect(arquivoDaPasta("/c", null)).toBe(`/c/data/agentshift-mod/entrada/${FORA}.json`);
+    expect(arquivoDaPasta("/c", "p-web")).toBe("/c/data/jsmd-herdr-mod/entrada/p-web.json");
+    expect(arquivoDaPasta("/c", null)).toBe(`/c/data/jsmd-herdr-mod/entrada/${FORA}.json`);
     expect(() => arquivoDaPasta("/c", "../x")).toThrow(/inválido/);
-    expect(pastaDoArquivo("/c/data/agentshift-mod/entrada/p-web.json")).toBe("p-web");
+    expect(pastaDoArquivo("/c/data/jsmd-herdr-mod/entrada/p-web.json")).toBe("p-web");
     expect(pastaDoArquivo("entrada/fora.json")).toBeNull();
     expect(pastaDoArquivo("entrada/x.txt")).toBeUndefined();
   });

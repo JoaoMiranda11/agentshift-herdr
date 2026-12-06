@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { JANELAS } from "../../mod/agentshift/lib/janela.js";
-import { ACOES } from "../../mod/agentshift/lib/teclas.js";
+import { JANELAS } from "../../mod/jsmd-herdr/lib/janela.js";
+import { ACOES } from "../../mod/jsmd-herdr/lib/teclas.js";
 
-const mod = JSON.parse(readFileSync(new URL("../../mod/agentshift/mod.json", import.meta.url), "utf8"));
+const mod = JSON.parse(readFileSync(new URL("../../mod/jsmd-herdr/mod.json", import.meta.url), "utf8"));
 const entradas: { title: string; command: string; args?: unknown; group?: string; words?: string }[] = mod.palette;
 
 // Comandos do app aceitos com `args` (guia do herdr-app, seção de comandos); hoje a paleta não usa nenhum.
@@ -24,10 +24,10 @@ describe("mod.json: paleta", () => {
 
   it("cada entrada chama um comando que existe: o nosso (ACOES) ou um do app com argumentos", () => {
     for (const e of entradas) {
-      if (e.command.startsWith("agentshift.")) {
+      if (e.command.startsWith("jsmd-herdr.")) {
         expect(e.args, `${e.command}: comando do mod não leva args`).toBeUndefined();
-        const acao = e.command.replace(/^agentshift\.topo\./, "").split(":")[0];
-        expect(e.command.startsWith("agentshift.topo."), e.command).toBe(true);
+        const acao = e.command.replace(/^jsmd-herdr\.topo\./, "").split(":")[0];
+        expect(e.command.startsWith("jsmd-herdr.topo."), e.command).toBe(true);
         expect(ACOES, e.command).toContain(acao);
       } else expect(DO_APP.has(e.command), e.command).toBe(true);
     }
@@ -35,7 +35,7 @@ describe("mod.json: paleta", () => {
 
   it("tem as ações pedidas: configurações, visão geral, novo espaço, todas, próximo escopo, voltar, avançar, trocar, nova pasta e cada janela", () => {
     const comandos = entradas.map((e) => e.command);
-    for (const c of ["config", "geral", "novo-espaco", "todas", "escopo-seguinte", "voltar", "avancar", "trocar", "nova-pasta"]) expect(comandos).toContain(`agentshift.topo.${c}`);
-    for (const j of JANELAS) expect(comandos).toContain(`agentshift.topo.janela:${j.id}`);
+    for (const c of ["config", "geral", "novo-espaco", "todas", "escopo-seguinte", "voltar", "avancar", "trocar", "nova-pasta"]) expect(comandos).toContain(`jsmd-herdr.topo.${c}`);
+    for (const j of JANELAS) expect(comandos).toContain(`jsmd-herdr.topo.janela:${j.id}`);
   });
 });

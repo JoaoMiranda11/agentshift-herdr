@@ -3,7 +3,7 @@ import {
   adicionarRegra, apagarPasta, atribuir, caminhoDoEspaco, chaveDaPasta, chaveDoEspaco, criarPasta, dentro, dobrarEspaco, dobrarPasta, espacoEstaDobrado,
   gerarIdPasta, lerPastas, pastaInicial, migrarEscopo, migrarPerfis, moverPasta, mudarCor, pastaDoEspaco, removerRegra, renomearPasta,
   soltarAtribuicao,
-} from "../../mod/agentshift/lib/pastas.js";
+} from "../../mod/jsmd-herdr/lib/pastas.js";
 
 const congelar = <T,>(v: T): T => {
   if (v && typeof v === "object") for (const x of Object.values(v)) congelar(x);

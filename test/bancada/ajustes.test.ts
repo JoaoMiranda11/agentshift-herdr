@@ -36,8 +36,8 @@ describe.skipIf(!temBancadaDeJanela())("ajustes de 2026-12-05 na janela isolada"
       instalar({ casa });
       instalarPlugins({ casa, nomes: ["codex", "deepseek"] }); // o Codex tem ícone do herdr-app; a DeepSeek, o do plugin
     } });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    for (let i = 0; i < 100 && (await j.status()).layout !== "agentshift-mod"; i++) await dorme(100);
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    for (let i = 0; i < 100 && (await j.status()).layout !== "jsmd-herdr-mod"; i++) await dorme(100);
     mkdirSync(join(raiz, "loja"));
     await j.fazer("space.new", { name: "loja", folder: join(raiz, "loja"), argv: falso("Carrinho", "working") });
     await j.fazer("tab.new", { focus: false, argv: falso("Frete", "working") });
@@ -116,7 +116,7 @@ describe.skipIf(!temBancadaDeJanela())("ajustes de 2026-12-05 na janela isolada"
   });
 
   it("a vista Contas mostra o ícone da DeepSeek (a baleia azul da LobeHub, não o monograma cheio)", async () => {
-    await j.fazer("agentshift.topo.janela:contas");
+    await j.fazer("jsmd-herdr.topo.janela:contas");
     await dorme(2500);
     const c = lerPng(await capturar("ajustes-contas"));
     await semErro();

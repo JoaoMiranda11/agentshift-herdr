@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatas, idDoArgv, precisaEscolher, programaArquivavel } from "../../mod/agentshift/lib/arquivar.js";
+import { candidatas, idDoArgv, precisaEscolher, programaArquivavel } from "../../mod/jsmd-herdr/lib/arquivar.js";
 
 describe("arquivar", () => {
   it("idDoArgv", () => {

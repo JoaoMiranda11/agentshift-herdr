@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { usarPlugins } from "../../mod/agentshift/lib/registro.js";
-import AgentShift from "../../mod/agentshift/main.js";
-import { itemDeMenu } from "../../mod/agentshift/vistas/ui.js";
+import { usarPlugins } from "../../mod/jsmd-herdr/lib/registro.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
+import { itemDeMenu } from "../../mod/jsmd-herdr/vistas/ui.js";
 import { achar, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -26,13 +26,13 @@ it("dez agentes trabalhando sem Pets não geram elemento, leitura, gravação, p
       return Reflect.get(alvo, chave);
     },
   });
-  const barra = montar(AgentShift, { props: { view: "barra" } });
+  const barra = montar(JsmdHerdr, { props: { view: "barra" } });
   barra.render();
   await barra.avancar(2_000);
   const ids = todos(barra.render()).map((el: any) => el.elId).filter(Boolean);
   expect(ids.filter((id: string) => id.startsWith("agente-"))).toHaveLength(10);
   expect(ids.filter((id: string) => /(^|-)(pets?|ovo|colecao)(-|$)/i.test(id))).toEqual([]);
-  expect(ler.mock.calls.flat().filter((k: string) => k.startsWith("agentshift.pets"))).toEqual([]);
+  expect(ler.mock.calls.flat().filter((k: string) => k.startsWith("jsmd-herdr.pets"))).toEqual([]);
   expect(fx.chamadas).toMatchObject({ readTextFile: [], writeTextFile: [], exec: [], hc: [], setShared: [] });
   expect(barra.cx.timers.map(({ tipo, ms }) => [tipo, ms])).toEqual([["every", 60_000]]);
 });
@@ -47,10 +47,10 @@ it("desenha as contribuições do registro à direita do cabeçalho (depois do l
     botaoDoCabecalho: (t: any) => itemDeMenu(t, { id: "botao-sonda", rotulo: "Botão", dica: "Contribuição de teste" }),
     iconeDoAgente: desenhar,
   } }]);
-  const arvore = montar(AgentShift, { props: { view: "barra" } }).render();
+  const arvore = montar(JsmdHerdr, { props: { view: "barra" } }).render();
   const nos = todos(arvore);
   const cab = nos.find((el: any) => el.filhos.some((f: any) => f?.elId === "logo-jsmd"));
-  expect(cab.filhos.map((f: any) => f.elId || texto(f))).toEqual(["logo-jsmd", "historico", "", "botao-sonda"]);
+  expect(cab.filhos.map((f: any) => f.elId || texto(f))).toEqual(["logo-jsmd", "historico", "", "botao-sonda", "configuracoes"]);
   expect(achar(arvore, "filho-filho")).toBeTruthy();
   expect(desenhar.mock.calls.map(([, a]) => a.address).sort()).toEqual(fx.agentes.map((a: any) => a.address).sort());
   for (const agente of fx.agentes) {

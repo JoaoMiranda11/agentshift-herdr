@@ -32,7 +32,7 @@ describe.skipIf(!temBancadaDeJanela())("plugins embutidos na janela isolada", ()
   // O resumo das contas que a vista publica no `shared` (persistido no shared.json da casa): quem ela mostra.
   const resumo = () => {
     try {
-      return JSON.parse(readFileSync(join(j.casa, "shared.json"), "utf8"))["agentshift.contas"]?.itens?.map((i: any) => i.id) ?? null;
+      return JSON.parse(readFileSync(join(j.casa, "shared.json"), "utf8"))["jsmd-herdr.contas"]?.itens?.map((i: any) => i.id) ?? null;
     } catch {
       return null;
     }
@@ -44,7 +44,7 @@ describe.skipIf(!temBancadaDeJanela())("plugins embutidos na janela isolada", ()
     await j.fazer("layout.select", { stack: "janelas", child: "contas" });
   };
   const configDaEquipe = async (nome: string) => {
-    await j.fazer("agentshift.topo.config:gestor");
+    await j.fazer("jsmd-herdr.topo.config:gestor");
     await ate(async () => (await j.status()).overlays.length > 0, 5000, "as configurações");
     await dorme(600);
     await capturar(nome);
@@ -59,13 +59,13 @@ describe.skipIf(!temBancadaDeJanela())("plugins embutidos na janela isolada", ()
       preparar: (casa) => {
         instalar({ casa });
         const sh = JSON.parse(readFileSync(join(casa, "shared.json"), "utf8"));
-        sh["agentshift.pastas"] = { v: 1, atribuicoes: {}, pastas: [{ id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: raiz, maquina: null }] }] };
-        sh["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+        sh["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, pastas: [{ id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: raiz, maquina: null }] }] };
+        sh["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
         writeFileSync(join(casa, "shared.json"), JSON.stringify(sh));
       },
     });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     await j.fazer("space.new", { name: "loja", folder: raiz });
   });
   afterAll(async () => {
@@ -77,7 +77,7 @@ describe.skipIf(!temBancadaDeJanela())("plugins embutidos na janela isolada", ()
   // A equipe só se confere aqui pela captura (a bancada não lê o texto da janela); a prova dela, sem plugin, é o
   // `test/sem-plugins.test.ts` ("a vista Contas mostra só o Claude, e a configuração das contas e a equipe só o oferecem").
   it("sem plugin: passa no herdr-app check; a vista Contas só com o Claude (pelo resumo que ela publica)", async () => {
-    const r = await j.conferirMod(join(j.casa, "mods", "agentshift"));
+    const r = await j.conferirMod(join(j.casa, "mods", "jsmd-herdr"));
     expect(r.stdout + r.stderr).toContain("check passed");
     await contas();
     await ate(async () => JSON.stringify(resumo()) === JSON.stringify(["claude"]), 10_000, "o resumo só com o Claude");
@@ -91,7 +91,7 @@ describe.skipIf(!temBancadaDeJanela())("plugins embutidos na janela isolada", ()
     instalarPlugins({ casa: j.casa, nomes: ["codex", "deepseek"], herdrApp: herdrApp() });
     await dorme(1500); // a recarga (90 a 100 ms, pesquisa 6.13) e a leitura das contas ao aparecer
     await semErro();
-    const r = await j.conferirMod(join(j.casa, "mods", "agentshift"));
+    const r = await j.conferirMod(join(j.casa, "mods", "jsmd-herdr"));
     expect(r.stdout + r.stderr).toContain("check passed");
     await contas();
     await ate(async () => JSON.stringify(resumo()) === JSON.stringify(["claude", "codex", "deepseek"]), 15_000, "o resumo com os dois");

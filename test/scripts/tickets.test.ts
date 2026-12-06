@@ -3,10 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import * as modelo from "../../mod/agentshift/lib/epico.js";
+import * as modelo from "../../mod/jsmd-herdr/lib/epico.js";
 
 const { escrever, ler, novoEpico, novoTicket } = modelo as any;
-const SCRIPT = join(import.meta.dirname, "../../mod/agentshift/scripts/tickets.mjs");
+const SCRIPT = join(import.meta.dirname, "../../mod/jsmd-herdr/scripts/tickets.mjs");
 const execFileP = promisify(execFile);
 const RAIZ = process.env.XDG_RUNTIME_DIR ?? "/tmp";
 const criadas: string[] = [];
@@ -27,7 +27,7 @@ const ok = (args: string[], env: Record<string, string> = {}) => {
   expect(r.json.ok).toBe(true);
   return r.json;
 };
-const dados = (...p: string[]) => join(casa, "data/agentshift-mod", ...p);
+const dados = (...p: string[]) => join(casa, "data/jsmd-herdr-mod", ...p);
 const arquivoDoEpico = (pasta: string, id: string) => dados("epicos", pasta, `${id}.md`);
 const lerEpico = (pasta = "loja", id = "login") => ler(readFileSync(arquivoDoEpico(pasta, id), "utf8"));
 const ticket = (id: string, pasta = "loja", ep = "login") => lerEpico(pasta, ep).tickets.find((t: any) => t.id === id);
@@ -60,7 +60,7 @@ describe("scripts/tickets.mjs: criar e ler", () => {
     expect(r.epico.id).toBe("login-novo");
     expect(existsSync(arquivoDoEpico("loja", "login-novo"))).toBe(true);
     expect(lerEpico("loja", "login-novo")).toMatchObject({ titulo: "Login novo", pasta: "loja", fonte: "local", instrucoes: "Sem push." });
-    expect(existsSync(join(casa, "data/agentshift"))).toBe(false);
+    expect(existsSync(join(casa, "data/jsmd-herdr"))).toBe(false);
     // mesmo título: id novo, nunca sobrescreve
     expect(ok(["epico-novo", "--pasta", "loja", "--titulo", "Login novo"]).epico.id).toBe("login-novo-2");
     // id repetido em outra pasta é recusado (os comandos acham o épico só pelo id)
@@ -212,7 +212,7 @@ describe("scripts/tickets.mjs: reconciliar", () => {
     epicoComDoisTickets();
     iniciarT1();
     ok(["mover", "--epico", "login", "--ticket", "t1", "--estado", "a-fazer"]);
-    const orfao = terminais([{ address: "t9", name: "w1", state: "live", labels: { "agentshift.epico": "login", "agentshift.ticket": "t1", "agentshift.execucao": "x1" } }]);
+    const orfao = terminais([{ address: "t9", name: "w1", state: "live", labels: { "jsmd-herdr.epico": "login", "jsmd-herdr.ticket": "t1", "jsmd-herdr.execucao": "x1" } }]);
     const wts = arquivo("wts.txt", "worktree /r\nHEAD abc\nbranch refs/heads/main\n\n");
     const r = ok(["reconciliar", "--epico", "login", "--terminais", orfao, "--worktrees", wts]);
     expect(r.orfaos).toEqual(["t9"]);
@@ -311,7 +311,7 @@ describe("scripts/tickets.mjs: Node", () => {
   it("só usa módulos do núcleo e o lib do mod", () => {
     const fonte = readFileSync(SCRIPT, "utf8");
     const imports = [...fonte.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-    for (const i of imports) expect(i.startsWith("node:") || i === "../lib/epico.js" || i === "../lib/caminhos.js").toBe(true);
+    for (const i of imports) expect(i.startsWith("node:") || i === "../lib/epico.js" || i === "../lib/caminhos.js" || i === "../lib/rotulos-do-epico.js").toBe(true);
     expect(execFileSync("node", [SCRIPT, "--versao"], { encoding: "utf8" })).toMatch(/"node":"\>=18"/);
   });
 });
@@ -344,16 +344,60 @@ describe("scripts/tickets.mjs: M3 (gestor)", () => {
     iniciarT1();
     ok(["mover", "--epico", "login", "--ticket", "t1", "--estado", "a-fazer"]);
     const vivos = JSON.stringify({ terminals: [
-      { address: "t5", name: "gestor-login", state: "live", labels: { "agentshift.epico": "login", "agentshift.papel": "gestor" } },
-      { address: "t9", name: "w1", state: "live", labels: { "agentshift.epico": "login", "agentshift.ticket": "t1", "agentshift.execucao": "x1" } },
+      { address: "t5", name: "gestor-login", state: "live", labels: { "jsmd-herdr.epico": "login", "jsmd-herdr.papel": "gestor" } },
+      { address: "t9", name: "w1", state: "live", labels: { "jsmd-herdr.epico": "login", "jsmd-herdr.ticket": "t1", "jsmd-herdr.execucao": "x1" } },
     ] });
     const r = ok(["reconciliar", "--epico", "login", "--terminais", vivos, "--worktrees", "worktree /r\nHEAD abc\nbranch refs/heads/main\n"]);
     expect(r.orfaos).toEqual(["t9"]);
     expect(ticket("t1")).toMatchObject({ worktree: "", branch: "" });
   });
 
+  it("o gestor acha os órfãos pela lista do épico (hc ls --json não traz rótulos); o gestor e o planejador não são órfãos", () => {
+    epicoComDoisTickets();
+    iniciarT1();
+    ok(["mover", "--epico", "login", "--ticket", "t1", "--estado", "a-fazer"]);
+    // a forma medida de `hc ls --json`: sem `labels`
+    const todos = JSON.stringify({ terminals: [
+      { address: "t5", name: "gestor-login", state: "live" },
+      { address: "t6", name: "plan-login", state: "live" },
+      { address: "t9", name: "w1", state: "live" },
+      { address: "t10", name: "outro", state: "live" },
+    ] });
+    // `hc ls --json --label jsmd-herdr.epico=login`: os mesmos, só os do épico, também sem `labels`
+    const doEpico = JSON.stringify({ terminals: [
+      { address: "t5", name: "gestor-login", state: "live" },
+      { address: "t6", name: "plan-login", state: "live" },
+      { address: "t9", name: "w1", state: "live" },
+    ] });
+    // sem a lista do épico, nada aparece (o que acontecia com o gestor)
+    expect(ok(["reconciliar", "--epico", "login", "--terminais", todos]).orfaos).toEqual([]);
+    expect(ok(["reconciliar", "--epico", "login", "--terminais", todos, "--terminais-do-epico", doEpico]).orfaos).toEqual(["t9"]);
+    // o trabalhador do ticket andando não é órfão
+    iniciarT1("x2");
+    expect(ok(["reconciliar", "--epico", "login", "--terminais", todos, "--terminais-do-epico", doEpico]).orfaos).toEqual([]);
+    expect(ticket("t1").estado).toBe("andando");
+    expect(rodar(["reconciliar", "--epico", "login", "--terminais", todos, "--terminais-do-epico", "{quebrado"]).code).toBe(2);
+    // `$(hc ls --json --label …)` com o hc falhando chega vazio: erro de uso que aponta o hc, não "arquivo não existe"
+    for (const vazio of ["", "\n"]) {
+      const r = rodar(["reconciliar", "--epico", "login", "--terminais", todos, "--terminais-do-epico", vazio]);
+      expect(r.code).toBe(2);
+      expect(r.json.erro).toMatch(/--terminais-do-epico veio vazio: o `hc ls` falhou/);
+    }
+  });
+
+  it("--worktrees vazio ou com o erro do git (fora de repositório) é erro de uso, não conferência pulada em silêncio", () => {
+    epicoComDoisTickets();
+    iniciarT1();
+    for (const wts of ["", "\n", "fatal: not a git repository (or any of the parent directories): .git"]) {
+      const r = rodar(["reconciliar", "--epico", "login", "--terminais", '{"terminals":[]}', "--worktrees", wts]);
+      expect(r.code, JSON.stringify(wts)).toBe(2);
+      expect(r.json.erro).toMatch(/não é um repositório/);
+    }
+    expect(ticket("t1").estado).toBe("andando"); // nada mudou
+  });
+
   it("os dados moram onde o mod e o instalador dizem (lib/caminhos.js)", async () => {
-    const { DADOS } = await import("../../mod/agentshift/lib/caminhos.js");
+    const { DADOS } = await import("../../mod/jsmd-herdr/lib/caminhos.js");
     epicoComDoisTickets();
     expect(existsSync(join(casa, DADOS, "epicos", "loja", "login.md"))).toBe(true);
   });

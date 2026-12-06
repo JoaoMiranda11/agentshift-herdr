@@ -22,9 +22,9 @@ export function temBancadaDeJanela(): boolean {
 // Variáveis que ligariam a janela de teste à tela ou à sessão do usuário. Sem o barramento da sessão, nenhum
 // `notify-send` de verdade alcança a área de trabalho do usuário (no Xvfb a janela nunca está ativa, então todo
 // aviso do mod vai ao sistema).
-// O AGENTSHIFT_HERDR_APP (o herdr-app falso do test/setup.ts) também fica fora: o instalador rodado pela janela acha o
+// O JSMD_HERDR_HERDR_APP (o herdr-app falso do test/setup.ts) também fica fora: o instalador rodado pela janela acha o
 // herdr-app de verdade pelo processo pai (pesquisa 6.15).
-const DE_TELA = /^(WAYLAND_DISPLAY|WAYLAND_SOCKET|DISPLAY|XAUTHORITY|HERDR_APP_HOME|DBUS_SESSION_BUS_ADDRESS|AGENTSHIFT_HERDR_APP)$/;
+const DE_TELA = /^(WAYLAND_DISPLAY|WAYLAND_SOCKET|DISPLAY|XAUTHORITY|HERDR_APP_HOME|DBUS_SESSION_BUS_ADDRESS|JSMD_HERDR_HERDR_APP)$/;
 
 // O `notify-send` falso: grava cada chamada no log da casa, uma por linha, com os argumentos separados por \x1f.
 const NOTIFY_SEND_FALSO = `#!/bin/sh

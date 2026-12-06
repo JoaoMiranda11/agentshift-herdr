@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   agentesVisiveis, alternarDobrarFilhos, arvoreDeFilhos, estadoDoFilho, filhosQueEsperam, lerFilhos, limparFilhos, nomeDoFilho, origemDoFilho,
   promoverFilho, temPainel, tipoDoFilho, voltarAFilho,
-} from "../../mod/agentshift/lib/filhos.js";
-import { estadoNosso } from "../../mod/agentshift/lib/arvore.js";
+} from "../../mod/jsmd-herdr/lib/filhos.js";
+import { estadoNosso } from "../../mod/jsmd-herdr/lib/arvore.js";
 
 const estadoVazio = () => ({ v: 1, promovidos: [], dobrados: [], comPainelNosso: [] });
 
@@ -30,8 +30,8 @@ describe("lerFilhos e limparFilhos", () => {
 });
 
 describe("tipoDoFilho", () => {
-  it("relato pelo rótulo agentshift.papel", () => {
-    expect(tipoDoFilho(term("c", { labels: { "agentshift.papel": "relato" } }))).toBe("relato");
+  it("relato pelo rótulo jsmd-herdr.papel", () => {
+    expect(tipoDoFilho(term("c", { labels: { "jsmd-herdr.papel": "relato" } }))).toBe("relato");
     expect(tipoDoFilho(term("c"))).toBe("sub");
   });
 });
@@ -128,7 +128,7 @@ describe("o que a linha do filho mostra", () => {
 
   it("origem em Notificações e painel", () => {
     expect(origemDoFilho(term("b"), "gestor", "loja")).toBe("subagente de gestor · loja");
-    expect(origemDoFilho(term("b", { labels: { "agentshift.papel": "relato" } }), "gestor", "")).toBe("relato de gestor");
+    expect(origemDoFilho(term("b", { labels: { "jsmd-herdr.papel": "relato" } }), "gestor", "")).toBe("relato de gestor");
     expect(temPainel("b", [{ terminal: "b" }])).toBe(true);
     expect(temPainel("b", [{ terminal: "a" }])).toBe(false);
   });

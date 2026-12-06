@@ -28,10 +28,10 @@ describe.skipIf(!temBancadaDeJanela())("gerenciador de plugins na janela isolada
   mkdirSync(capturas, { recursive: true });
   const capturar = (nome: string) => j.captura(join(capturas, `${nome}.png`));
   const semErro = async () => expect((await j.status()).errors).toEqual([]);
-  const layoutDaCasa = () => JSON.parse(readFileSync(join(j.casa, "layouts/agentshift-mod.json"), "utf8"));
+  const layoutDaCasa = () => JSON.parse(readFileSync(join(j.casa, "layouts/jsmd-herdr-mod.json"), "utf8"));
   const janelasDoLayout = () => layoutDaCasa().children.find((c: any) => c.id === "work").children.find((c: any) => c.id === "work-body").children
     .find((c: any) => c.id === "painel").children.find((c: any) => c.id === "janelas").children.map((c: any) => c.id);
-  const registroP = () => JSON.parse(readFileSync(join(j.casa, "data/agentshift-mod/plugins.json"), "utf8"));
+  const registroP = () => JSON.parse(readFileSync(join(j.casa, "data/jsmd-herdr-mod/plugins.json"), "utf8"));
   const temOverlay = async () => (await j.status()).overlays.length > 0;
 
   beforeAll(async () => {
@@ -40,15 +40,15 @@ describe.skipIf(!temBancadaDeJanela())("gerenciador de plugins na janela isolada
       nucleo,
       preparar: (casa) => {
         instalar({ casa });
-        writeFileSync(join(casa, "keys.json"), JSON.stringify({ "layout:agentshift-mod": { "ctrl-,": "agentshift.topo.config" } }, null, 2) + "\n");
+        writeFileSync(join(casa, "keys.json"), JSON.stringify({ "layout:jsmd-herdr-mod": { "ctrl-,": "jsmd-herdr.topo.config" } }, null, 2) + "\n");
         const sh = JSON.parse(readFileSync(join(casa, "shared.json"), "utf8"));
-        sh["agentshift.pastas"] = { v: 1, atribuicoes: {}, pastas: [{ id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: raiz, maquina: null }] }] };
-        sh["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+        sh["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, pastas: [{ id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: raiz, maquina: null }] }] };
+        sh["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
         writeFileSync(join(casa, "shared.json"), JSON.stringify(sh));
       },
     });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     await j.fazer("space.new", { name: "loja", folder: raiz });
     await dorme(800);
   });
@@ -60,14 +60,14 @@ describe.skipIf(!temBancadaDeJanela())("gerenciador de plugins na janela isolada
 
   it("sem Portas: nem aba, nem bloco, nem tecla; o painel sem rastro e sem erro; a dica das Contas leva ao gerenciador", async () => {
     expect(janelasDoLayout()).not.toContain("portas");
-    expect(JSON.parse(readFileSync(join(j.casa, "keys.json"), "utf8"))["layout:agentshift-mod"]["ctrl-alt-6"]).toBeUndefined();
+    expect(JSON.parse(readFileSync(join(j.casa, "keys.json"), "utf8"))["layout:jsmd-herdr-mod"]["ctrl-alt-6"]).toBeUndefined();
     await expect(j.fazer("layout.select", { stack: "janelas", child: "portas" })).rejects.toThrow();
     await j.fazer("layout.select", { stack: "janelas", child: "contas" });
     await dorme(1200);
     await capturar("mpb-painel-sem-portas-contas-dica");
     await semErro();
     // e a da equipe: só o Claude instalado, a linha que leva à seção Plugins
-    await j.fazer("agentshift.topo.config:gestor");
+    await j.fazer("jsmd-herdr.topo.config:gestor");
     await ate(temOverlay, 5000, "as configurações");
     await dorme(800);
     await capturar("mpb-equipe-dica");
@@ -76,7 +76,7 @@ describe.skipIf(!temBancadaDeJanela())("gerenciador de plugins na janela isolada
   });
 
   it("o gerenciador lista pelo instalador da cópia local (a seção Plugins aberta pelo topo)", async () => {
-    await j.fazer("agentshift.topo.config:plugins");
+    await j.fazer("jsmd-herdr.topo.config:plugins");
     await ate(temOverlay, 5000, "as configurações");
     await dorme(2500); // a listagem roda o instalador em Node
     await capturar("mpb-gerenciador-lista");
@@ -100,9 +100,9 @@ describe.skipIf(!temBancadaDeJanela())("gerenciador de plugins na janela isolada
     await ate(async () => Boolean(registroP().plugins.portas) && janelasDoLayout().includes("portas"), 30_000, "Portas instalado");
     await dorme(2500); // a recarga e a releitura da lista pela cópia nova
     await semErro();
-    expect(JSON.parse(readFileSync(join(j.casa, "shared.json"), "utf8"))["agentshift.plugins.ultimo"]).toMatchObject({ acao: "instalar", ids: ["portas"], estado: "aplicando" });
-    expect(JSON.parse(readFileSync(join(j.casa, "keys.json"), "utf8"))["layout:agentshift-mod"]["ctrl-alt-6"]).toBe("agentshift.topo.janela:portas");
-    expect(readFileSync(join(j.casa, "mods/agentshift/plugins/indice.js"), "utf8")).toContain("./portas/plugin.js");
+    expect(JSON.parse(readFileSync(join(j.casa, "shared.json"), "utf8"))["jsmd-herdr.plugins.ultimo"]).toMatchObject({ acao: "instalar", ids: ["portas"], estado: "aplicando" });
+    expect(JSON.parse(readFileSync(join(j.casa, "keys.json"), "utf8"))["layout:jsmd-herdr-mod"]["ctrl-alt-6"]).toBe("jsmd-herdr.topo.janela:portas");
+    expect(readFileSync(join(j.casa, "mods/jsmd-herdr/plugins/indice.js"), "utf8")).toContain("./portas/plugin.js");
     expect(j.log()).not.toMatch(/cannot resolve module/);
     await capturar("mpb-gerenciador-resultado");
     await j.teclar("escape");
@@ -114,7 +114,7 @@ describe.skipIf(!temBancadaDeJanela())("gerenciador de plugins na janela isolada
   });
 
   it("Remover… pelo gerenciador: o plano dos apagados, e a aba, a tecla e o bloco somem sem erro", async () => {
-    await j.fazer("agentshift.topo.config:plugins");
+    await j.fazer("jsmd-herdr.topo.config:plugins");
     await ate(temOverlay, 5000, "as configurações");
     await dorme(2500);
     await j.clicarEm(1007, 452); // Remover… no cartão de Portas (Instalados)
@@ -124,8 +124,8 @@ describe.skipIf(!temBancadaDeJanela())("gerenciador de plugins na janela isolada
     await ate(async () => !registroP().plugins.portas && !janelasDoLayout().includes("portas"), 30_000, "Portas removido");
     await dorme(2500);
     await semErro();
-    expect(existsSync(join(j.casa, "mods/agentshift/plugins/portas"))).toBe(false);
-    expect(JSON.parse(readFileSync(join(j.casa, "keys.json"), "utf8"))["layout:agentshift-mod"]["ctrl-alt-6"]).toBeUndefined();
+    expect(existsSync(join(j.casa, "mods/jsmd-herdr/plugins/portas"))).toBe(false);
+    expect(JSON.parse(readFileSync(join(j.casa, "keys.json"), "utf8"))["layout:jsmd-herdr-mod"]["ctrl-alt-6"]).toBeUndefined();
     await capturar("mpb-gerenciador-removido");
     await j.teclar("escape");
     await ate(async () => !(await temOverlay()), 5000, "as configurações fecharem");
@@ -137,13 +137,13 @@ describe.skipIf(!temBancadaDeJanela())("gerenciador de plugins na janela isolada
   it("o check de verdade recusa um plugin embutido quebrado: nada é gravado e o mod segue sem erro", async () => {
     const fonte = join(raiz, "fonte");
     for (const d of ["mod", "layouts"]) cpSync(join(FONTE, d), join(fonte, d), { recursive: true });
-    mkdirSync(join(fonte, "mod/agentshift/plugins/quebrado"), { recursive: true });
-    writeFileSync(join(fonte, "mod/agentshift/plugins/quebrado/plugin.json"), JSON.stringify({ id: "quebrado", nome: "Quebrado", forma: "embutido" }));
-    writeFileSync(join(fonte, "mod/agentshift/plugins/quebrado/plugin.js"), 'import { x } from "./nao-existe.js";\nexport default { id: "quebrado", x };\n');
-    const indice = readFileSync(join(j.casa, "mods/agentshift/plugins/indice.js"), "utf8");
+    mkdirSync(join(fonte, "mod/jsmd-herdr/plugins/quebrado"), { recursive: true });
+    writeFileSync(join(fonte, "mod/jsmd-herdr/plugins/quebrado/plugin.json"), JSON.stringify({ id: "quebrado", nome: "Quebrado", forma: "embutido" }));
+    writeFileSync(join(fonte, "mod/jsmd-herdr/plugins/quebrado/plugin.js"), 'import { x } from "./nao-existe.js";\nexport default { id: "quebrado", x };\n');
+    const indice = readFileSync(join(j.casa, "mods/jsmd-herdr/plugins/indice.js"), "utf8");
     expect(() => instalarPlugins({ casa: j.casa, fonte, nomes: ["quebrado"], herdrApp: herdrApp() })).toThrow(/herdr-app check/);
-    expect(existsSync(join(j.casa, "mods/agentshift/plugins/quebrado"))).toBe(false);
-    expect(readFileSync(join(j.casa, "mods/agentshift/plugins/indice.js"), "utf8")).toBe(indice);
+    expect(existsSync(join(j.casa, "mods/jsmd-herdr/plugins/quebrado"))).toBe(false);
+    expect(readFileSync(join(j.casa, "mods/jsmd-herdr/plugins/indice.js"), "utf8")).toBe(indice);
     await semErro();
   });
 
@@ -151,12 +151,12 @@ describe.skipIf(!temBancadaDeJanela())("gerenciador de plugins na janela isolada
     instalarPlugins({ casa: j.casa, nomes: ["editor"], herdrApp: herdrApp() });
     await dorme(1500);
     await semErro();
-    expect(layoutDaCasa().link_handlers).toEqual(["agentshift-editor"]);
-    expect(readFileSync(join(j.casa, "mods/agentshift/plugins/indice.js"), "utf8")).toContain('export const MODS = ["agentshift-editor"];');
+    expect(layoutDaCasa().link_handlers).toEqual(["jsmd-herdr-editor"]);
+    expect(readFileSync(join(j.casa, "mods/jsmd-herdr/plugins/indice.js"), "utf8")).toContain('export const MODS = ["jsmd-herdr-editor"];');
     removerPlugins({ casa: j.casa, nomes: ["editor"] });
     await dorme(1500);
     await semErro();
     expect(layoutDaCasa().link_handlers).toBeUndefined();
-    expect(existsSync(join(j.casa, "mods/agentshift-editor"))).toBe(false);
+    expect(existsSync(join(j.casa, "mods/jsmd-herdr-editor"))).toBe(false);
   });
 });

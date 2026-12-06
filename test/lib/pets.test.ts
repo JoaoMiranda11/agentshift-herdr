@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { acaoDoOvo, sortearEncontro, encontroValido, lerColecao, registrarNascimento } from "../../mod/agentshift/plugins/pets/colecao.js";
-import { ESPECIES, RARIDADES } from "../../mod/agentshift/plugins/pets/arte.js";
-import { desenharSvg } from "../../mod/agentshift/plugins/pets/figuras.js";
+import { acaoDoOvo, sortearEncontro, encontroValido, lerColecao, registrarNascimento } from "../../mod/jsmd-herdr/plugins/pets/colecao.js";
+import { ESPECIES, RARIDADES } from "../../mod/jsmd-herdr/plugins/pets/arte.js";
+import { desenharSvg } from "../../mod/jsmd-herdr/plugins/pets/figuras.js";
 
 const agente = { address: "t1", title: "Revisão", space_name: "Loja" };
 it("sorteia 18 espécies e cinco atributos válidos, com raridade e shiny independentes", () => {

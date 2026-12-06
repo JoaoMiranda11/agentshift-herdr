@@ -1,27 +1,27 @@
 // A seção "Gestor e equipe" das configurações, com os calços: a equipe vai ao `shared` por `publicar`, as instruções do
 // épico pelo programa de tickets, e a prévia mostra o texto que o próximo gestor recebe.
 import { beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, texto } from "../calco/gpui-kit.js";
 import { fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
 
 const CASA = "/casa/.config/herdr-app";
-const EQUIPE = "agentshift.equipe";
+const EQUIPE = "jsmd-herdr.equipe";
 const ok = (dado: unknown) => ({ code: 0, stdout: JSON.stringify({ ok: true, ...(dado as object) }), stderr: "" });
 let chamadas: string[][] = [];
 
 beforeEach(() => {
   zerar();
   chamadas = [];
-  fx.compartilhado["agentshift.pastas"] = {
+  fx.compartilhado["jsmd-herdr.pastas"] = {
     v: 1, atribuicoes: {},
     pastas: [
       { id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [] },
       { id: "p-trab", nome: "Trabalho", cor: "ansi4", dobrada: false, regras: [] },
     ],
   };
-  fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
+  fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
   fx.responder = (cmd: string, args: string[]) => {
     if (cmd !== "node") return { code: 0, stdout: "", stderr: "" };
     const a = args.slice(1);
@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 async function abrir() {
-  const m = montar(AgentShift, { props: { view: "config", overlay: "o1", secao: "gestor" } });
+  const m = montar(JsmdHerdr, { props: { view: "config", overlay: "o1", secao: "gestor" } });
   await m.assentar();
   return m;
 }
@@ -48,7 +48,7 @@ describe("config: Gestor e equipe", () => {
   it("pasta nova: só o Claude, os padrões do D76 e a prévia que o próximo gestor recebe", async () => {
     const m = await abrir();
     const a = m.render();
-    expect(texto(a)).toContain("AgentShift: Gestor e equipe");
+    expect(texto(a)).toContain("jsmd-herdr: Gestor e equipe");
     expect(texto(achar(a, "gestor-prov-claude"))).toBe("✓ Claude");
     expect(achar(a, "gestor-prov-claude").tratadores.on_click).toBeUndefined(); // o único não sai
     expect(texto(achar(a, "gestor-prov-codex"))).toBe("Codex");
@@ -57,9 +57,9 @@ describe("config: Gestor e equipe", () => {
     expect(texto(achar(a, "gestor-teto"))).toBe("80%");
     const p = previa(m);
     expect(p).toContain("claude --model sonnet --effort medium");
-    expect(p).toContain(`${CASA}/mods/agentshift/scripts/uso.mjs claude`);
+    expect(p).toContain(`${CASA}/mods/jsmd-herdr/scripts/uso.mjs claude`);
     expect(p).not.toMatch(/codex|kiro-cli|cursor-agent/);
-    expect(texto(a)).toContain(`${CASA}/data/agentshift-mod/orientacoes/p-loja/gestor.md`);
+    expect(texto(a)).toContain(`${CASA}/data/jsmd-herdr-mod/orientacoes/p-loja/gestor.md`);
     expect(chamadas).toEqual([["listar", "--pasta", "p-loja", "--casa", CASA]]);
     expect(fx.chamadas.setShared).toEqual([]);
     clicar(a, "gestor-previa-trabalhador", m.cx);
@@ -145,7 +145,7 @@ describe("config: Gestor e equipe", () => {
     expect(p).toContain("Tickets de no máximo meio dia.");
     expect(p).toContain("proposta-nova --casa");
     expect(p).toMatch(/Não use o `hc`/);
-    expect(texto(achar(m.render(), "gestor-previa-onde"))).toContain(`${CASA}/data/agentshift-mod/orientacoes/p-loja/planejador.md`);
+    expect(texto(achar(m.render(), "gestor-previa-onde"))).toContain(`${CASA}/data/jsmd-herdr-mod/orientacoes/p-loja/planejador.md`);
     expect(texto(achar(m.render(), "gestor-previa-onde"))).toContain("quando um planejador desta pasta nasce");
   });
 
@@ -178,7 +178,7 @@ describe("config: Gestor e equipe", () => {
   it("a pasta escolhida sumiu com a seção aberta: o desenho só oferece a escolha (sem ler nada)", async () => {
     const m = await abrir();
     const lidas = chamadas.length;
-    fx.compartilhado["agentshift.pastas"] = { v: 1, atribuicoes: {}, pastas: [{ id: "p-trab", nome: "Trabalho", cor: "ansi4", dobrada: false, regras: [] }] };
+    fx.compartilhado["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, pastas: [{ id: "p-trab", nome: "Trabalho", cor: "ansi4", dobrada: false, regras: [] }] };
     const a = m.render();
     expect(texto(achar(a, "gestor-pasta-sumiu"))).toContain("não existe mais");
     await m.assentar();
@@ -188,8 +188,8 @@ describe("config: Gestor e equipe", () => {
   });
 
   it("sem pastas, diz para criar uma", async () => {
-    fx.compartilhado["agentshift.pastas"] = { v: 1, atribuicoes: {}, pastas: [] };
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
+    fx.compartilhado["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, pastas: [] };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
     const m = await abrir();
     expect(texto(achar(m.render(), "gestor-sem-pastas"))).toContain("Crie uma pasta");
   });

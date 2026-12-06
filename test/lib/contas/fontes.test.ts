@@ -6,12 +6,12 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSy
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { comandoLimpo, situacao } from "../../../mod/agentshift/lib/contas/comando.js";
-import { criarFontes, pastaDeUso } from "../../../mod/agentshift/lib/contas/fontes.js";
-import { registro } from "../../../mod/agentshift/lib/registro.js";
+import { comandoLimpo, situacao } from "../../../mod/jsmd-herdr/lib/contas/comando.js";
+import { criarFontes, pastaDeUso } from "../../../mod/jsmd-herdr/lib/contas/fontes.js";
+import { registro } from "../../../mod/jsmd-herdr/lib/registro.js";
 
 const AMOSTRAS = fileURLToPath(new URL("../../fixtures/contas/", import.meta.url));
-const MOD = fileURLToPath(new URL("../../../mod/agentshift", import.meta.url));
+const MOD = fileURLToPath(new URL("../../../mod/jsmd-herdr", import.meta.url));
 const NODE_DIR = dirname(process.execPath);
 
 let raiz: string;
@@ -45,17 +45,17 @@ beforeEach(() => {
   bin = join(raiz, "bin");
   casaDoApp = join(raiz, "app");
   for (const p of [casa, bin, join(casaDoApp, "mods")]) mkdirSync(p, { recursive: true });
-  arquivoDaChave = join(casaDoApp, "data", "agentshift-mod", "deepseek.key");
-  symlinkSync(MOD, join(casaDoApp, "mods", "agentshift"));
+  arquivoDaChave = join(casaDoApp, "data", "jsmd-herdr-mod", "deepseek.key");
+  symlinkSync(MOD, join(casaDoApp, "mods", "jsmd-herdr"));
   env = { HOME: casa, PATH: `${bin}:/usr/bin:/bin`, CLAUDECODE: "1", CLAUDE_CODE_ENTRYPOINT: "cli", HC_SESSION: "x", ANTHROPIC_BASE_URL: "http://proxy" };
 });
 afterEach(() => rmSync(raiz, { recursive: true, force: true }));
 
 describe("pastas do mod", () => {
-  it("as pastas vazias dos CLIs ficam em data/agentshift-mod (data/agentshift é da instalação antiga, D69); nada do mod grava lá", () => {
-    expect(pastaDeUso("/app", "claude")).toBe("/app/data/agentshift-mod/uso/claude");
+  it("as pastas vazias dos CLIs ficam em data/jsmd-herdr-mod (data/jsmd-herdr é da instalação antiga, D69); nada do mod grava lá", () => {
+    expect(pastaDeUso("/app", "claude")).toBe("/app/data/jsmd-herdr-mod/uso/claude");
     const arquivos = readdirSync(MOD, { recursive: true, withFileTypes: true }).filter((d) => d.isFile() && /\.(m?js)$/.test(d.name));
-    const acusados = arquivos.filter((d) => /data\/agentshift[/`'"]/.test(readFileSync(join(d.parentPath, d.name), "utf8"))).map((d) => d.name);
+    const acusados = arquivos.filter((d) => /data\/jsmd-herdr[/`'"]/.test(readFileSync(join(d.parentPath, d.name), "utf8"))).map((d) => d.name);
     expect(acusados).toEqual([]);
   });
 });
@@ -165,7 +165,7 @@ describe("Codex pelo uso.mjs (cauda das sessões)", () => {
 describe("Kiro pelo uso.mjs (ACP)", () => {
   const kiro = (modo: string, ms = 3000) =>
     new Promise<string>((ok) =>
-      execFile(process.execPath, [join(MOD, "plugins", "kiro", "uso.mjs"), String(ms)], { env: { ...env, PATH: `${NODE_DIR}:/usr/bin:/bin`, AGENTSHIFT_KIRO: join(AMOSTRAS, "kiro", "kiro-falso.mjs"), KIRO_FALSO: modo } }, (_e, so) => ok(String(so))),
+      execFile(process.execPath, [join(MOD, "plugins", "kiro", "uso.mjs"), String(ms)], { env: { ...env, PATH: `${NODE_DIR}:/usr/bin:/bin`, JSMD_HERDR_KIRO: join(AMOSTRAS, "kiro", "kiro-falso.mjs"), KIRO_FALSO: modo } }, (_e, so) => ok(String(so))),
     );
   it("válida: initialize, getUsage e a resposta numa linha", async () => {
     const o = JSON.parse(await kiro("ok"));
@@ -243,7 +243,7 @@ describe("DeepSeek pelo curl (saldo)", () => {
     chmodSync(arquivoDaChave, modo);
   };
   const curlFalso = (corpo: string, http = 200, saida = 0) =>
-    programa("curl", `[ "$1" = "-q" ] || { echo "sem -q: o curl leria o ~/.curlrc" >&2; exit 99; }\nprintf '%s\\n' "$@" > "$HOME/curl-args"\ncat > "$HOME/curl-stdin"\ncat "${AMOSTRAS}deepseek/${corpo}"\nprintf '\\nagentshift-http ${http}\\n'\nexit ${saida}`);
+    programa("curl", `[ "$1" = "-q" ] || { echo "sem -q: o curl leria o ~/.curlrc" >&2; exit 99; }\nprintf '%s\\n' "$@" > "$HOME/curl-args"\ncat > "$HOME/curl-stdin"\ncat "${AMOSTRAS}deepseek/${corpo}"\nprintf '\\njsmd-herdr-http ${http}\\n'\nexit ${saida}`);
   beforeEach(() => void (execs.length = 0));
 
   it("sem arquivo: diz que falta a chave, sem chamar o curl", async () => {

@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { instalar } from "../../instalar.ts";
-import { mesclarTeclas, TECLAS } from "../../mod/agentshift/lib/teclas.js";
+import { mesclarTeclas, TECLAS } from "../../mod/jsmd-herdr/lib/teclas.js";
 import { abrirJanela, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
@@ -45,8 +45,8 @@ describe.skipIf(!temBancadaDeJanela())("Ctrl+Tab e voltar/avançar na janela iso
         writeFileSync(join(casa, "keys.json"), mesclarTeclas(null, TECLAS).texto);
       },
     });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     const falso = (n: string) => ["sh", "-c", `printf '\\033]7501;state=idle:app=claude-code\\033\\\\'; echo ${n}; sleep 600`];
     await j.fazer("space.new", { name: "a", folder: raiz, argv: falso("um") }); // t1
     await j.fazer("tab.new", { argv: falso("dois") }); // t2

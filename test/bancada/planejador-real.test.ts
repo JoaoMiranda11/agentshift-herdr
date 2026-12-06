@@ -18,11 +18,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { instalar } from "../../instalar.ts";
-import { equipeDaPasta, lerEquipe } from "../../mod/agentshift/lib/equipe.js";
-import { argsDoPlanejador, caminhosDoGestor, nomeDoPlanejador, orientacoesEfetivas, primeiraMensagemDoPlanejador } from "../../mod/agentshift/lib/gestor.js";
+import { equipeDaPasta, lerEquipe } from "../../mod/jsmd-herdr/lib/equipe.js";
+import { argsDoPlanejador, caminhosDoGestor, nomeDoPlanejador, orientacoesEfetivas, primeiraMensagemDoPlanejador } from "../../mod/jsmd-herdr/lib/gestor.js";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
-const TICKETS = join(import.meta.dirname, "../../mod/agentshift/scripts/tickets.mjs");
+const TICKETS = join(import.meta.dirname, "../../mod/jsmd-herdr/scripts/tickets.mjs");
 const PASTA = "p-real";
 const EPICO = "real";
 const LIMITE_MS = 5 * 60_000;

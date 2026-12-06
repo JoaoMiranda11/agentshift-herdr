@@ -16,7 +16,7 @@ const temHerdrApp = (() => {
   }
 })();
 
-describe.skipIf(!temHerdrApp)("herdr-app check do agentshift-editor", () => {
+describe.skipIf(!temHerdrApp)("herdr-app check do jsmd-herdr-editor", () => {
   const casa = mkdtempSync(join(process.env.XDG_RUNTIME_DIR || tmpdir(), "as-casa-ed-"));
   afterAll(() => rmSync(casa, { recursive: true, force: true }));
 
@@ -27,7 +27,7 @@ describe.skipIf(!temHerdrApp)("herdr-app check do agentshift-editor", () => {
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !/^(WAYLAND_DISPLAY|WAYLAND_SOCKET|DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS)$/.test(k)) env[k] = v;
     Object.assign(env, { HERDR_APP_HOME: casa, HERDR_TELEMETRY: "0" });
     const r = await new Promise<{ code: number; saida: string }>((ok) =>
-      execFile("herdr-app", ["check", join(casa, "mods", "agentshift-editor")], { env, timeout: 30_000, encoding: "utf8" }, (e, stdout, stderr) =>
+      execFile("herdr-app", ["check", join(casa, "mods", "jsmd-herdr-editor")], { env, timeout: 30_000, encoding: "utf8" }, (e, stdout, stderr) =>
         ok({ code: e ? (typeof e.code === "number" ? e.code : 1) : 0, saida: stdout + stderr })),
     );
     expect(r.saida).toContain("check passed");

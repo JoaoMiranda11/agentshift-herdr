@@ -27,8 +27,8 @@ it.skipIf(!temBancadaDeJanela())("um toast que fecha não larga a leitura que vo
       writeFileSync(g, `#!/bin/sh\nsleep 6\nexec ${GIT} "$@"\n`);
       chmodSync(g, 0o755);
     } });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await expect.poll(async () => (await j!.status()).layout).toBe("agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await expect.poll(async () => (await j!.status()).layout).toBe("jsmd-herdr-mod");
     await new Promise((ok) => setTimeout(ok, 3000)); // a recarga da subida (as cópias do layout) já passou
     const linhasAntes = j.log().split("\n").length;
     const pasta = join(raiz, "loja");
@@ -38,7 +38,7 @@ it.skipIf(!temBancadaDeJanela())("um toast que fecha não larga a leitura que vo
     const argv = ["sh", "-c", `sleep 1; printf '\\033]7501;state=blocked:kind=permission:app=claude-code\\007'; exec sleep 600`];
     await j.fazer("space.new", { name: "loja", folder: pasta, argv });
     await expect.poll(() => j!.avisosDoSistema().length, { timeout: 10_000 }).toBeGreaterThan(0);
-    const repos = () => JSON.stringify(JSON.parse(readFileSync(join(j!.casa, "shared.json"), "utf8"))["agentshift.repos"] ?? {});
+    const repos = () => JSON.stringify(JSON.parse(readFileSync(join(j!.casa, "shared.json"), "utf8"))["jsmd-herdr.repos"] ?? {});
     await expect.poll(repos, { timeout: 40_000, interval: 500 }).toContain(pasta);
     expect(j.log().split("\n").slice(linhasAntes).filter((l) => LARGADA.test(l))).toEqual([]);
     expect((await j.status()).errors).toEqual([]);

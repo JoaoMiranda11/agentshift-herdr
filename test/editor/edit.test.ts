@@ -1,6 +1,6 @@
 // edit.js (do file-editor do Herdr Power Tools, que só testava as abas): o que cada comando faz ao texto.
 import { describe, expect, it } from "vitest";
-import * as edit from "../../mod/agentshift-editor/lib/edit.js";
+import * as edit from "../../mod/jsmd-herdr-editor/lib/edit.js";
 
 // Aplica uma edição como o main.js aplica: troca `range` por `insert` e devolve o texto e a seleção.
 function aplicar(texto: string, r: any) {

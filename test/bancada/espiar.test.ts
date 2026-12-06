@@ -1,5 +1,5 @@
 // O espiar na janela isolada: com a barra escondida (`layout.hide sidebar`), o ponteiro na borda esquerda abre o overlay
-// `agentshift-espiar`; ao sair dele, fecha. O ponteiro anda por XTEST sem clicar. AS_CAPTURAS=<pasta> guarda a captura.
+// `jsmd-herdr-espiar`; ao sair dele, fecha. O ponteiro anda por XTEST sem clicar. AS_CAPTURAS=<pasta> guarda a captura.
 import { execFile } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -83,8 +83,8 @@ describe.skipIf(!temBancadaDeJanela())("espiar na janela isolada", () => {
   beforeAll(async () => {
     nucleo = await nucleoIsolado();
     j = await abrirJanela({ nucleo, preparar: (casa) => void instalar({ casa }) });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     await j.fazer("space.new", { name: "a", folder: raiz });
   });
   afterAll(async () => {

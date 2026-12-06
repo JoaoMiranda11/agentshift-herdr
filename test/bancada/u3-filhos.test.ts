@@ -20,8 +20,8 @@ const preparar = (casa: string) => {
   mkdirSync(sonda);
   writeFileSync(join(sonda, "mod.json"), JSON.stringify({ place: "none", title: "Sonda" }));
   copyFileSync(join(fixtures, "sonda.js"), join(sonda, "main.js"));
-  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/agentshift/lib", lib), join(sonda, lib));
-  const layout = join(casa, "layouts/agentshift-mod.json");
+  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/jsmd-herdr/lib", lib), join(sonda, lib));
+  const layout = join(casa, "layouts/jsmd-herdr-mod.json");
   const arvore = JSON.parse(readFileSync(layout, "utf8"));
   arvore.children.push({ id: "sonda-u0", type: "block", size: { px: 1 }, content: { mod: "sonda-u0" } });
   writeFileSync(layout, JSON.stringify(arvore));
@@ -44,8 +44,8 @@ it.skipIf(!temBancadaDeJanela())("filhos sob o pai, o que espera em Notificaçõ
     mkdirSync(pasta);
     nucleo = await nucleoIsolado({});
     j = await abrirJanela({ nucleo, preparar });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await expect.poll(async () => (await j!.status()).layout, { timeout: 10_000 }).toBe("agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await expect.poll(async () => (await j!.status()).layout, { timeout: 10_000 }).toBe("jsmd-herdr-mod");
     await j.fazer("space.new", { name: "loja", folder: pasta, argv: falso("[U3-P] Pai", "working") });
     const titulos = () => (guardado(j!)["u0.titulos"] ?? []).map((a: any) => a.agente);
     await expect.poll(titulos, { timeout: 15_000 }).toContain("[U3-P] Pai");
@@ -53,11 +53,11 @@ it.skipIf(!temBancadaDeJanela())("filhos sob o pai, o que espera em Notificaçõ
     const filho = async (nome: string, argv: string[], ...extra: string[]) =>
       JSON.parse((await nucleo!.hc(["run", "--bg", "--json", "--parent", pai, "--name", nome, "--cwd", pasta, ...extra, "--", ...argv])).stdout).address;
     const sub = await filho("sub-um", falso("[U3-S] Sub", "blocked:kind=permission"));
-    await filho("relato-um", falso("[U3-R] Relato", "working"), "--label", "agentshift.papel=relato");
+    await filho("relato-um", falso("[U3-R] Relato", "working"), "--label", "jsmd-herdr.papel=relato");
     await filho("mudo", ["sleep", "600"]);
 
     // o que espera entra em Notificações, no espaço do pai e sem painel (o clique espia)
-    await expect.poll(() => guardado(j!)["agentshift.fila"]?.itens, { timeout: 10_000 })
+    await expect.poll(() => guardado(j!)["jsmd-herdr.fila"]?.itens, { timeout: 10_000 })
       .toMatchObject([{ terminal: sub, tipo: "bloqueio", fundo: true }]);
     await dorme(800);
     await j.captura(join(capturas, "u3-filhos.png"));
@@ -65,7 +65,7 @@ it.skipIf(!temBancadaDeJanela())("filhos sob o pai, o que espera em Notificaçõ
 
     // promover pelo botão da linha (aparece com o ponteiro em cima): o filho ganha uma aba
     await j.clicarEm(P.promoverX, P.filhoY);
-    await expect.poll(() => guardado(j!)["agentshift.filhos"], { timeout: 5000 }).toMatchObject({ promovidos: [sub], comPainelNosso: [sub] });
+    await expect.poll(() => guardado(j!)["jsmd-herdr.filhos"], { timeout: 5000 }).toMatchObject({ promovidos: [sub], comPainelNosso: [sub] });
     const abas = async () => ((await j!.ls()).spaces ?? []).find((s: any) => s.name === "loja")?.tabs ?? [];
     const temAba = async () => (await abas()).some((a: any) => a.terminals?.some((x: any) => x.terminal === sub));
     await expect.poll(temAba, { timeout: 10_000 }).toBe(true);
@@ -78,7 +78,7 @@ it.skipIf(!temBancadaDeJanela())("filhos sob o pai, o que espera em Notificaçõ
     await dorme(900);
     await j.captura(join(capturas, "u3-menu-voltar.png"));
     await j.clicarEm(P.voltarX, P.voltarY);
-    await expect.poll(() => guardado(j!)["agentshift.filhos"], { timeout: 5000 }).toMatchObject({ promovidos: [], comPainelNosso: [] });
+    await expect.poll(() => guardado(j!)["jsmd-herdr.filhos"], { timeout: 5000 }).toMatchObject({ promovidos: [], comPainelNosso: [] });
     await expect.poll(temAba, { timeout: 10_000 }).toBe(false);
     await dorme(800);
     await j.captura(join(capturas, "u3-voltou.png"));

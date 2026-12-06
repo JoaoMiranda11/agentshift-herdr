@@ -1,9 +1,9 @@
 // Os módulos puros do editor: prévias (com exec falso), estado em arquivo e a leitura dos links.
 import { describe, expect, it } from "vitest";
-import * as previa from "../../mod/agentshift-editor/lib/previa.js";
-import { criarGuarda, desserializar, nomeDoArquivo, serializar } from "../../mod/agentshift-editor/lib/estado.js";
-import { escolherEditor, lerAbrir, lerClique, lugar, novoId, onde, pedidoPara } from "../../mod/agentshift-editor/lib/links.js";
-import { criarAlocador } from "../../mod/agentshift-editor/lib/vigias.js";
+import * as previa from "../../mod/jsmd-herdr-editor/lib/previa.js";
+import { criarGuarda, desserializar, nomeDoArquivo, serializar } from "../../mod/jsmd-herdr-editor/lib/estado.js";
+import { escolherEditor, lerAbrir, lerClique, lugar, novoId, onde, pedidoPara } from "../../mod/jsmd-herdr-editor/lib/links.js";
+import { criarAlocador } from "../../mod/jsmd-herdr-editor/lib/vigias.js";
 
 describe("prévia: classificação, CSV e contagens", () => {
   it("tipo pelo nome", () => {
@@ -60,8 +60,8 @@ describe("prévia: programas de fora só se existirem", () => {
     const { p, chamadas } = fabrica(["pdfinfo", "pdftoppm"]);
     const r: any = await p.ler("/r/a.pdf", { tipo: "pdf", pagina: 9 });
     expect(r).toMatchObject({ pages: 2, page: 2, width: 10, height: 20 });
-    expect(r.asset).toMatch(/^data\/agentshift-editor\/previa\/pdf-1-2\.png$/);
-    expect(chamadas.find((c) => c[0] === "pdftoppm")).toEqual(["pdftoppm", "-f", "2", "-l", "2", "-scale-to", "1600", "-singlefile", "-png", "/r/a.pdf", "/casa/data/agentshift-editor/previa/pdf-1-2"]);
+    expect(r.asset).toMatch(/^data\/jsmd-herdr-editor\/previa\/pdf-1-2\.png$/);
+    expect(chamadas.find((c) => c[0] === "pdftoppm")).toEqual(["pdftoppm", "-f", "2", "-l", "2", "-scale-to", "1600", "-singlefile", "-png", "/r/a.pdf", "/casa/data/jsmd-herdr-editor/previa/pdf-1-2"]);
   });
   it("imagem nativa é copiada; TIFF sem magick é mensagem; com magick é convertida", async () => {
     const sem = fabrica([]);
@@ -145,7 +145,7 @@ describe("links do terminal", () => {
   });
   it("escolherEditor: o do espaço do terminal, de preferência o da aba à mostra", () => {
     const espacos = [{ id: "s1", tabs: [{ id: "t1", active: false }, { id: "t2", active: false }, { id: "t3", active: true }] }, { id: "s2", tabs: [{ id: "t9", active: true }] }];
-    const ed = (tab: string) => ({ pane: `p-${tab}`, tab, mod: "agentshift-editor" });
+    const ed = (tab: string) => ({ pane: `p-${tab}`, tab, mod: "jsmd-herdr-editor" });
     expect(escolherEditor([ed("t2"), ed("t9")], espacos, "s1")).toBe("t2");
     expect(escolherEditor([ed("t2"), ed("t3")], espacos, "s1")).toBe("t3");
     expect(escolherEditor([ed("t9"), { pane: "x", tab: "t1", mod: "outro" }], espacos, "s1")).toBeNull();

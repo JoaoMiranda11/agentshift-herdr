@@ -1,5 +1,5 @@
 // M5 na janela isolada: o painel oficial do skillshare instalado e removido pelos cliques do gerenciador, pela lista
-// permitida. Sem rede: a cópia do AgentShift de onde a casa foi instalada (a "cópia local", D84) é a deste repositório
+// permitida. Sem rede: a cópia do jsmd-herdr de onde a casa foi instalada (a "cópia local", D84) é a deste repositório
 // com a entrada do skillshare apontando para um repositório git nu local com os mesmos arquivos (a fixture do commit
 // fixado): o hash de cada arquivo e o encaixe são os de verdade. O CLI skillshare roda com HOME e XDG descartáveis, e o
 // `curl` da janela é um falso que sai com 7 (o painel consulta o GitHub; o herdr-app, as releases dele).
@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FONTE, LISTA_PERMITIDA, instalar } from "../../instalar.ts";
-import { faltaDoCartao, linhaDoCartao, procedenciaDoCartao } from "../../mod/agentshift/lib/gerenciador.js";
+import { faltaDoCartao, linhaDoCartao, procedenciaDoCartao } from "../../mod/jsmd-herdr/lib/gerenciador.js";
 import { abrirJanela, execsEntre, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
@@ -23,8 +23,8 @@ const ate = async (f: () => Promise<boolean> | boolean, ms = 10_000, oQue = "a c
     await dorme(100);
   }
 };
-/** O botão do skillshare nas ferramentas do topo (janela de 1280 px: visão geral, painel, ele, Plugins, Configurações). */
-const BOTAO = { x: 1198, y: 21 };
+/** O botão do skillshare nas ferramentas do topo (janela de 1280 px: ele, o separador, visão geral, Plugins, painel). */
+const BOTAO = { x: 1160, y: 21 };
 const FIXTURE = fileURLToPath(new URL("../fixtures/skillshare-mod", import.meta.url));
 const ENTRADA = LISTA_PERMITIDA.find((t) => t.id === "skillshare")!;
 const ENV_GIT = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
@@ -55,16 +55,16 @@ describe.skipIf(!temBancadaDeJanela())("o painel do skillshare pelo gerenciador,
   // A medida da pesquisa 6.19 (strace -f de execve no herdr-app): quantos processos a janela lança em cada intervalo.
   const execve = join(raiz, "execve.log");
   const semErro = async () => expect((await j.status()).errors).toEqual([]);
-  const textoDoLayout = () => readFileSync(join(j.casa, "layouts/agentshift-mod.json"), "utf8");
-  const registroP = () => JSON.parse(readFileSync(join(j.casa, "data/agentshift-mod/plugins.json"), "utf8"));
+  const textoDoLayout = () => readFileSync(join(j.casa, "layouts/jsmd-herdr-mod.json"), "utf8");
+  const registroP = () => JSON.parse(readFileSync(join(j.casa, "data/jsmd-herdr-mod/plugins.json"), "utf8"));
   const temOverlay = async () => (await j.status()).overlays.length > 0;
   /**
-   * O nó skillshare-panel está escondido? Os cliques ficam em `layouts/.state/agentshift-mod.json` (`nodes.<id>.hidden`,
+   * O nó skillshare-panel está escondido? Os cliques ficam em `layouts/.state/jsmd-herdr-mod.json` (`nodes.<id>.hidden`,
    * pesquisa 6.15.3); sem clique, vale o `hidden` do arquivo do layout.
    */
   const painelEscondido = (): boolean | null => {
     try {
-      const h = JSON.parse(readFileSync(join(j.casa, "layouts/.state/agentshift-mod.json"), "utf8"))?.nodes?.["skillshare-panel"]?.hidden;
+      const h = JSON.parse(readFileSync(join(j.casa, "layouts/.state/jsmd-herdr-mod.json"), "utf8"))?.nodes?.["skillshare-panel"]?.hidden;
       if (typeof h === "boolean") return h;
     } catch {
       // sem clique ainda
@@ -79,7 +79,7 @@ describe.skipIf(!temBancadaDeJanela())("o painel do skillshare pelo gerenciador,
     await dorme(400);
   };
   let layoutAntes = "";
-  const copia = join(raiz, "agentshift");
+  const copia = join(raiz, "jsmd-herdr");
   const nu = join(raiz, "skillshare.git");
   let commitLocal = "";
   let xdgDaBancada = "";
@@ -94,7 +94,7 @@ describe.skipIf(!temBancadaDeJanela())("o painel do skillshare pelo gerenciador,
     const commit = git(trabalho, "rev-parse", "HEAD");
     commitLocal = commit;
     execFileSync("git", ["clone", "-q", "--bare", trabalho, nu], { env: ENV_GIT });
-    // a cópia local do AgentShift: este repositório, com só o repositório e o commit da entrada trocados
+    // a cópia local do jsmd-herdr: este repositório, com só o repositório e o commit da entrada trocados
     for (const f of ["mod", "layouts", "instalar.ts", "package.json"]) cpSync(join(FONTE, f), join(copia, f), { recursive: true });
     const inst = readFileSync(join(copia, "instalar.ts"), "utf8");
     const trocado = inst.replace(`repositorio: "${ENTRADA.repositorio}"`, `repositorio: "${nu}"`).replace(`commit: "${ENTRADA.commit}"`, `commit: "${commit}"`);
@@ -132,8 +132,8 @@ describe.skipIf(!temBancadaDeJanela())("o painel do skillshare pelo gerenciador,
         }
       },
     });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await ate(async () => (await j.status()).layout === "agentshift-mod", 10_000, "o layout agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await ate(async () => (await j.status()).layout === "jsmd-herdr-mod", 10_000, "o layout jsmd-herdr-mod");
     await j.fazer("space.new", { name: "loja", folder: raiz });
     await dorme(800);
     layoutAntes = textoDoLayout();
@@ -153,7 +153,7 @@ describe.skipIf(!temBancadaDeJanela())("o painel do skillshare pelo gerenciador,
   });
 
   it("o gerenciador mostra o painel de terceiros com repositório ✓ permitido, commit e hash", async () => {
-    await j.fazer("agentshift.topo.config:plugins");
+    await j.fazer("jsmd-herdr.topo.config:plugins");
     await ate(temOverlay, 5000, "as configurações");
     await dorme(2500);
     await j.clicarEm(529, 306); // o campo de busca (a origem ocupa sempre duas linhas: não depende do caminho da cópia)
@@ -185,8 +185,8 @@ describe.skipIf(!temBancadaDeJanela())("o painel do skillshare pelo gerenciador,
     await ate(() => Boolean(registroP().plugins.skillshare) && textoDoLayout().includes("skillshare-panel"), 30_000, "o skillshare instalado");
     await dorme(2500);
     await semErro();
-    expect(readFileSync(join(j.casa, "mods/agentshift/plugins/indice.js"), "utf8")).toContain('export const MODS = ["skillshare"];');
-    expect(readFileSync(join(j.casa, "mods/agentshift/plugins/indice.js"), "utf8")).toContain('"icone":"mods/skillshare/mark.svg"');
+    expect(readFileSync(join(j.casa, "mods/jsmd-herdr/plugins/indice.js"), "utf8")).toContain('export const MODS = ["skillshare"];');
+    expect(readFileSync(join(j.casa, "mods/jsmd-herdr/plugins/indice.js"), "utf8")).toContain('"icone":"mods/skillshare/mark.svg"');
     expect(textoDoLayout()).not.toMatch(/topo-linha|skillshare-toggle/); // o botão deles à esquerda saiu (ajustes de 2026-12-05)
     expect(j.log()).not.toMatch(/did not load|no mod folder/);
     await capturar("m5-gerenciador-resultado");
@@ -213,9 +213,9 @@ describe.skipIf(!temBancadaDeJanela())("o painel do skillshare pelo gerenciador,
     await capturar("ajustes-skillshare-fechado");
     await semErro();
     // a ação genérica do núcleo (a tecla ou a paleta): topo.lado:<coluna>
-    await j.fazer("agentshift.topo.lado:skillshare-panel");
+    await j.fazer("jsmd-herdr.topo.lado:skillshare-panel");
     await ate(() => painelEscondido() === false, 5000, "o painel à mostra pela ação");
-    await j.fazer("agentshift.topo.lado:skillshare-panel");
+    await j.fazer("jsmd-herdr.topo.lado:skillshare-panel");
     await ate(() => painelEscondido() === true, 5000, "o painel escondido pela ação");
     await semErro();
   }, 90_000);
@@ -247,7 +247,7 @@ describe.skipIf(!temBancadaDeJanela())("o painel do skillshare pelo gerenciador,
   }, 200_000);
 
   it("Remover… pelo gerenciador: o layout volta byte a byte, o mod sai da casa e nada dá erro", async () => {
-    await j.fazer("agentshift.topo.config:plugins");
+    await j.fazer("jsmd-herdr.topo.config:plugins");
     await ate(temOverlay, 5000, "as configurações");
     await dorme(2500);
     await capturar("m5-gerenciador-instalado");

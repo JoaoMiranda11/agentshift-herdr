@@ -2,8 +2,8 @@
 // nasce uma aba nova com o arquivo nos props. Depois, o editor montado atende e vai à linha.
 import { describe, expect, it } from "vitest";
 import { fx } from "../calco/herdr.js";
-import { handleLink } from "../../mod/agentshift-editor/link.js";
-import { PEDIDO } from "../../mod/agentshift-editor/lib/links.js";
+import { handleLink } from "../../mod/jsmd-herdr-editor/link.js";
+import { PEDIDO } from "../../mod/jsmd-herdr-editor/lib/links.js";
 import { abrirEditor, assentarTudo, inicioDaLinha, linhas } from "./ajuda.ts";
 
 const origem = { terminal: "term1", machine: null, cwd: "/r", pane: "p1", tab: "t1", space: "s1" };
@@ -13,7 +13,7 @@ describe("handleLink", () => {
   it("editor no espaço: pedido em shared para a aba dele, e a aba é selecionada", async () => {
     fx.arquivos["/r/src/a.ts"] = linhas(40);
     fx.espacos = [{ id: "s1", tabs: [{ id: "t1", active: true }, { id: "t2", active: false }] }];
-    fx.paineis = [{ pane: "p1", tab: "t1", mod: undefined }, { pane: "p9", tab: "t2", mod: "agentshift-editor" }];
+    fx.paineis = [{ pane: "p1", tab: "t1", mod: undefined }, { pane: "p9", tab: "t2", mod: "jsmd-herdr-editor" }];
     expect(await handleLink(clique("src/a.ts:30", "/r/src/a.ts", 30))).toBe("handled");
     expect(fx.compartilhado[PEDIDO]).toMatchObject({ tab: "t2", caminho: "/r/src/a.ts", linha: 30, maquina: null });
     expect(fx.chamadas.run).toEqual([{ nome: "tab.select", args: { id: "t2" } }]);
@@ -45,7 +45,7 @@ describe("handleLink", () => {
     fx.paineis = [{ pane: "p1", tab: "t1" }];
     expect(await handleLink(clique("b.ts:7", "/r/b.ts", 7))).toBe("handled");
     const novo = fx.chamadas.run.find((c: any) => c.nome === "tab.new")!.args;
-    expect(novo).toMatchObject({ mod: "agentshift-editor", name: "b.ts", space: "s1", props: { caminho: "/r/b.ts", linha: 7, maquina: null } });
+    expect(novo).toMatchObject({ mod: "jsmd-herdr-editor", name: "b.ts", space: "s1", props: { caminho: "/r/b.ts", linha: 7, maquina: null } });
     expect(novo.props.id).toMatch(/^ed-/);
 
     const m = await abrirEditor(novo.props);

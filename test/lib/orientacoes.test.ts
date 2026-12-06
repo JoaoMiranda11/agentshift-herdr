@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { acrescentarMembro, argvDe, bloquearProvedor, definirLimites, equipeDaPasta, lerEquipe, liberarProvedor } from "../../mod/agentshift/lib/equipe.js";
-import { MARCADOR_USO, orientacoesDoGestor, orientacoesDoTrabalhador } from "../../mod/agentshift/lib/orientacoes.js";
+import { acrescentarMembro, argvDe, bloquearProvedor, definirLimites, equipeDaPasta, lerEquipe, liberarProvedor } from "../../mod/jsmd-herdr/lib/equipe.js";
+import { MARCADOR_USO, orientacoesDoGestor, orientacoesDoTrabalhador } from "../../mod/jsmd-herdr/lib/orientacoes.js";
 
-const caminhos = { tickets: "/casa/scripts/tickets.mjs", casa: "/casa/data/agentshift-mod", relatos: "/casa/data/agentshift-mod/relatos" };
+const caminhos = { tickets: "/casa/scripts/tickets.mjs", casa: "/casa/data/jsmd-herdr-mod", relatos: "/casa/data/jsmd-herdr-mod/relatos" };
 const padrao = () => equipeDaPasta(lerEquipe(null), "p1");
 const gestor = (equipe = padrao(), extra: Record<string, unknown> = {}) => orientacoesDoGestor({ equipe, idDoEpico: "e-0001", caminhos, ...extra });
 const trabalhador = (equipe = padrao(), extra: Record<string, unknown> = {}) => orientacoesDoTrabalhador({ equipe, idDoEpico: "e-0001", caminhos, ...extra });
@@ -24,12 +24,12 @@ describe("orientacoesDoGestor", () => {
   it("traz o protocolo medido do hc", () => {
     const t = gestor();
     for (const trecho of [
-      "hc run --bg", "--name", "--label agentshift.epico=e-0001", "--label agentshift.ticket=", "--label agentshift.execucao=", "--cwd",
+      "hc run --bg", "--name", "--label jsmd-herdr.epico=e-0001", "--label jsmd-herdr.ticket=", "--label jsmd-herdr.execucao=", "--cwd",
       "hc send", "hc wait --children any", "turn", "relato",
     ]) expect(t).toContain(trecho);
     expect(t).toMatch(/hc wait <nome>/);
     // o trabalhador leva o rótulo da pasta: em segundo plano (sem espaço), a fila o põe no escopo dela
-    expect(gestor(padrao(), { idDaPasta: "p-loja" })).toContain("--label agentshift.pasta=p-loja");
+    expect(gestor(padrao(), { idDaPasta: "p-loja" })).toContain("--label jsmd-herdr.pasta=p-loja");
     expect(t).toMatch(/nunca.*(ler|read).*tela|não leia a tela/i);
     expect(t).toMatch(/idle.*subida|subida.*idle/i);
     // o turno de referência é o que o `hc send` devolve (o codex chega com 1 depois do diálogo de confiança, pesquisa 6.12)
@@ -40,11 +40,11 @@ describe("orientacoesDoGestor", () => {
     const t = gestor();
     expect(t).toContain("node /casa/scripts/tickets.mjs");
     expect(t).toMatch(/único/i);
-    for (const c of ["ver", "listar", "iniciar", "mover", "reconciliar"]) expect(t).toMatch(new RegExp(`tickets.mjs ${c} --casa /casa/data/agentshift-mod\\b`));
+    for (const c of ["ver", "listar", "iniciar", "mover", "reconciliar"]) expect(t).toMatch(new RegExp(`tickets.mjs ${c} --casa /casa/data/jsmd-herdr-mod\\b`));
     expect(t).not.toMatch(/tickets\.mjs (revisao|pronto|bloquear)\b/);
   });
   it("todo subcomando citado existe no tickets.mjs, com as opções certas", () => {
-    const programa = readFileSync(new URL("../../mod/agentshift/scripts/tickets.mjs", import.meta.url), "utf8");
+    const programa = readFileSync(new URL("../../mod/jsmd-herdr/scripts/tickets.mjs", import.meta.url), "utf8");
     const opcoes = programa.slice(programa.indexOf("const OPCOES"), programa.indexOf("function lerArgumentos"));
     const conhecido = (c: string) => new RegExp(`(^|\\n)\\s*"?${c}"?: \\{`).test(opcoes);
     for (const t of [gestor(), trabalhador()]) {
@@ -71,7 +71,7 @@ describe("orientacoesDoGestor", () => {
   it("manda o trabalhador ler o ticket pelo comando, só com os ids na mensagem", () => {
     const t = gestor();
     expect(t).toMatch(/hc send <nome> "[^"]*<id-do-ticket>/);
-    expect(t).toMatch(/tickets\.mjs ver --casa \/casa\/data\/agentshift-mod --epico e-0001 --ticket <id-do-ticket>/);
+    expect(t).toMatch(/tickets\.mjs ver --casa \/casa\/data\/jsmd-herdr-mod --epico e-0001 --ticket <id-do-ticket>/);
     expect(t).toMatch(/orientacoes\/.*trabalhador\.md|orientações do trabalhador/i);
     expect(t).toMatch(/nunca.*texto.*ticket|texto do ticket nunca/i);
   });
@@ -141,10 +141,18 @@ describe("orientacoesDoGestor", () => {
   });
   it("a reconciliação lê as worktrees e diz o que fazer com os órfãos (hc kill, nunca o próprio terminal)", () => {
     const t = gestor();
-    expect(t).toContain('--terminais "$(hc ls --json)" --worktrees "$(git worktree list --porcelain)"');
+    expect(t).toContain('--terminais "$(hc ls --json)" --terminais-do-epico "$(hc ls --json --label jsmd-herdr.epico=e-0001)" --worktrees "$(git worktree list --porcelain)"');
     expect(t).toMatch(/orfaos/);
     expect(t).toMatch(/hc kill <terminal>/);
     expect(t).toMatch(/nunca\s+mate o seu próprio terminal/);
+    // a lista do épico pode vir sem o filtro (um --label esquecido): o rótulo é conferido no `hc get` antes do kill
+    expect(t).toContain('confira com `hc get <terminal> --json` que\n`labels["jsmd-herdr.epico"]` é `e-0001`');
+    expect(t.indexOf("hc get <terminal> --json")).toBeLessThan(t.indexOf("mate com `hc kill <terminal>`"));
+  });
+  it("sem worktree (mesma pasta), o reconciliar não pede as worktrees: o gestor pode nascer fora de repositório", () => {
+    const t = gestor(equipeDaPasta(definirLimites(lerEquipe(null), "p1", { worktree: "mesma" }), "p1"));
+    expect(t).toContain('--terminais "$(hc ls --json)" --terminais-do-epico "$(hc ls --json --label jsmd-herdr.epico=e-0001)"`');
+    expect(t).not.toMatch(/--worktrees|git worktree list/);
   });
   it("caminhos com espaço ou aspas são citados para o shell", () => {
     const t = gestor(padrao(), { caminhos: { ...caminhos, tickets: "/a b/t'x.mjs" } });
@@ -171,9 +179,9 @@ describe("orientacoesDoTrabalhador (D57 revista)", () => {
   });
   it("lê o ticket pelo comando, grava o relato no arquivo e avisa o gestor", () => {
     const t = trabalhador();
-    expect(t).toMatch(/tickets\.mjs ver --casa \/casa\/data\/agentshift-mod --epico e-0001 --ticket <id-do-ticket>/);
-    expect(t).toMatch(/tickets\.mjs relatar --casa \/casa\/data\/agentshift-mod --epico e-0001 --ticket <id-do-ticket> --execucao <execucao> --arquivo /);
-    expect(t).toContain("/casa/data/agentshift-mod/relatos/e-0001/<id-do-ticket>-<execucao>.md");
+    expect(t).toMatch(/tickets\.mjs ver --casa \/casa\/data\/jsmd-herdr-mod --epico e-0001 --ticket <id-do-ticket>/);
+    expect(t).toMatch(/tickets\.mjs relatar --casa \/casa\/data\/jsmd-herdr-mod --epico e-0001 --ticket <id-do-ticket> --execucao <execucao> --arquivo /);
+    expect(t).toContain("/casa/data/jsmd-herdr-mod/relatos/e-0001/<id-do-ticket>-<execucao>.md");
     expect(t).not.toMatch(/tickets\.mjs mover/);
     expect(t).toContain("hc send <gestor>");
     expect(t).toMatch(/termine o turno/i);

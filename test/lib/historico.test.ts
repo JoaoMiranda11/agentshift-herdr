@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   LIMITE, anterior, atual, irPara, lerHistorico, observar, pedirIda, porRecencia, seguinte, visitar,
-} from "../../mod/agentshift/lib/historico.js";
+} from "../../mod/jsmd-herdr/lib/historico.js";
 
 const vazio = () => lerHistorico(undefined);
 // Visita em ordem: o último é o de agora.

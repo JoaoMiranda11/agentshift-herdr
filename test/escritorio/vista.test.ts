@@ -2,7 +2,7 @@
 // flutuante, a sala antiga (a arte de art/ por tom, as pessoas por estado, as placas), o enquadramento, as teclas, a troca
 // de modo e o orçamento (nenhum timer de animação; parada, nada anima; escondida, nada lê nem desenha).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Escritorio from "../../mod/agentshift-escritorio/main.js";
+import Escritorio from "../../mod/jsmd-herdr-escritorio/main.js";
 import { achar, clicar, comTexto, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { definirLayout, definirProps, definirTema, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -12,8 +12,8 @@ const PROG = (key: string, name = key) => ({ key, name, icon: null, tint: false,
 const aba = (id: string, name: string, index: number) => ({ id, index, name, named: true, active: false });
 const esp = (id: string, name: string, folder: string, tabs: any[] = []) => ({ id, index: 1, name, named: true, folder, machine: null, active: false, tabs });
 const ag = (address: string, space: string, tab: string, status = "idle") => ({ address, space, tab, status, program: PROG("claude", "Claude Code"), since: T0 - 60_000 });
-const MODO = "agentshift-escritorio.modo";
-const DISPENSADOS = "agentshift-escritorio.dispensados";
+const MODO = "jsmd-herdr-escritorio.modo";
+const DISPENSADOS = "jsmd-herdr-escritorio.dispensados";
 const layoutCom = (ativo: string) => ({ id: "root", children: [{ id: "centro", type: "stack", active: ativo, children: [{ id: "main" }, { id: "geral" }, { id: "escritorio" }] }] });
 
 function cena() {
@@ -23,12 +23,12 @@ function cena() {
   ];
   fx.agentes = [ag("a1", "s1", "t1", "blocked"), ag("a2", "s1", "t2", "working"), ag("a3", "s2", "t3", "done")];
   fx.terminais = fx.agentes.map((a: any) => ({ address: a.address, state: "live", program: a.program }));
-  fx.compartilhado["agentshift.pastas"] = { v: 1, atribuicoes: {}, pastas: [
+  fx.compartilhado["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, pastas: [
     { id: "p-loja", nome: "Loja", cor: "ansi2", regras: [{ tipo: "caminho", caminho: "/w/loja" }] },
     { id: "p-blog", nome: "Blog", cor: "ansi4", regras: [{ tipo: "caminho", caminho: "/w/blog" }] },
   ] };
-  fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: null, ultimo: {} };
-  fx.compartilhado["agentshift.fila"] = { v: 1, itens: [
+  fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: null, ultimo: {} };
+  fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens: [
     { terminal: "a1", espaco: "s1", tipo: "bloqueio", desde: T0 - 120_000 },
     { terminal: "a3", espaco: "s2", tipo: "pronto", desde: T0 - 30_000 },
   ], vistos: [] };
@@ -69,13 +69,13 @@ describe("a sala encaixada no centro", () => {
   it("as pessoas por estado, com a arte do escritório antigo: espera acena no balcão com halo, trabalhando senta com o monitor aceso, terminou comemora", () => {
     const a = docked().render();
     const figuras = (id: string): string[] => todos(achar(a, id)).filter((e: any) => e.tipo === "image").map((e: any) => e.arg);
-    expect(figuras("pessoa-a1").some((c: any) => /^mods\/agentshift-escritorio\/art\/dark\/people\/\d+-wave\.svg$/.test(c))).toBe(true);
-    expect(figuras("pessoa-a1")).toContain("mods/agentshift-escritorio/art/fx/halo.svg");
+    expect(figuras("pessoa-a1").some((c: any) => /^mods\/jsmd-herdr-escritorio\/art\/dark\/people\/\d+-wave\.svg$/.test(c))).toBe(true);
+    expect(figuras("pessoa-a1")).toContain("mods/jsmd-herdr-escritorio/art/fx/halo.svg");
     expect(figuras("pessoa-a2").some((c: string) => /people\/\d+-(sit|back)\.svg$/.test(c))).toBe(true);
     expect(figuras("pessoa-a3").some((c: string) => /people\/\d+-cheer\.svg$/.test(c))).toBe(true);
     const todasAsFiguras = todos(a).filter((e: any) => e.tipo === "image").map((e: any) => e.arg);
-    expect(todasAsFiguras).toContain("mods/agentshift-escritorio/art/dark/room.svg");
-    expect(todasAsFiguras).toContain("mods/agentshift-escritorio/art/fx/say-needs.svg");
+    expect(todasAsFiguras).toContain("mods/jsmd-herdr-escritorio/art/dark/room.svg");
+    expect(todasAsFiguras).toContain("mods/jsmd-herdr-escritorio/art/fx/say-needs.svg");
   });
 
   it("tema claro, arte clara; tema escuro, arte escura; o fundo da sala acompanha", () => {
@@ -86,7 +86,7 @@ describe("a sala encaixada no centro", () => {
     definirTema({ background: "#fbf7ef" });
     const claro = docked().render();
     expect(figurasDe(claro).filter((c) => c.includes("/art/dark/"))).toEqual([]);
-    expect(figurasDe(claro)).toContain("mods/agentshift-escritorio/art/light/room.svg");
+    expect(figurasDe(claro)).toContain("mods/jsmd-herdr-escritorio/art/light/room.svg");
     expect(estilo(claro, "bg")).toBe("#F3EADA");
   });
 
@@ -104,7 +104,7 @@ describe("a sala encaixada no centro", () => {
   it("escolher uma pasta na barra (o escopo do núcleo) deixa só os espaços dela", () => {
     const m = docked();
     m.render();
-    fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-blog", ultimo: {} };
+    fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-blog", ultimo: {} };
     const a = m.render();
     expect(() => achar(a, "pessoa-a1")).toThrow();
     achar(a, "pessoa-a3");
@@ -164,12 +164,12 @@ describe("a sala encaixada no centro", () => {
     a = m.render();
     expect(() => achar(a, "aviso-dispensa")).toThrow();
     // nada do núcleo é gravado: só o estado próprio
-    expect(gravados().every((c: string) => c.startsWith("agentshift-escritorio."))).toBe(true);
+    expect(gravados().every((c: string) => c.startsWith("jsmd-herdr-escritorio."))).toBe(true);
   });
 
   it("vazio: a sala calma; a busca que não acha ninguém diz isso", () => {
     fx.agentes = [];
-    fx.compartilhado["agentshift.fila"] = { v: 1, itens: [], vistos: [] };
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens: [], vistos: [] };
     expect(texto(docked().render())).toContain("Tudo calmo por enquanto");
     cena();
     const m = docked();
@@ -195,7 +195,7 @@ describe("a sala encaixada no centro", () => {
   it("mais gente que mesas e vagas: o resto aparece no selo '+N no corredor'", () => {
     fx.espacos[0].tabs = Array.from({ length: 30 }, (_, i) => aba(`t${i}`, `aba${i}`, i));
     fx.agentes = Array.from({ length: 30 }, (_, i) => ag(`x${i}`, "s1", `t${i}`, "working"));
-    fx.compartilhado["agentshift.fila"] = { v: 1, itens: [], vistos: [] };
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens: [], vistos: [] };
     const a = docked().render();
     expect(texto(achar(a, "corredor"))).toBe("+6 no corredor");
     // 24 mesas: o mesmo espaço enche as seis ilhas
@@ -206,11 +206,11 @@ describe("a sala encaixada no centro", () => {
     const m = docked();
     m.render();
     // no shared, só as mesas; a vaga (balcão, descanso) fica na memória da vista
-    expect(fx.compartilhado["agentshift-escritorio.assentos"]).toEqual({ desk: { a1: 0, a2: 1, a3: 4 } });
+    expect(fx.compartilhado["jsmd-herdr-escritorio.assentos"]).toEqual({ desk: { a1: 0, a2: 1, a3: 4 } });
     fx.agentes = fx.agentes.filter((a: any) => a.address !== "a1");
-    fx.compartilhado["agentshift.fila"] = { v: 1, itens: [fx.compartilhado["agentshift.fila"].itens[1]], vistos: [] };
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens: [fx.compartilhado["jsmd-herdr.fila"].itens[1]], vistos: [] };
     m.render();
-    expect(fx.compartilhado["agentshift-escritorio.assentos"]).toEqual({ desk: { a2: 1, a3: 4 } });
+    expect(fx.compartilhado["jsmd-herdr-escritorio.assentos"]).toEqual({ desk: { a2: 1, a3: 4 } });
   });
 
   it("revisão 2: trocar de estado sem ninguém chegar nem sair não publica nada (a vaga não vai ao shared, que acorda todos os mods)", () => {
@@ -218,7 +218,7 @@ describe("a sala encaixada no centro", () => {
     m.render();
     const antes = fx.chamadas.setShared.length;
     // a1 deixa de esperar e volta a trabalhar; a2 para; a3 vai de terminou a trabalhando
-    fx.compartilhado["agentshift.fila"] = { v: 1, itens: [], vistos: [] };
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens: [], vistos: [] };
     fx.agentes = fx.agentes.map((a: any) => ({ ...a, status: a.address === "a2" ? "idle" : "working" }));
     m.render();
     fx.agentes = fx.agentes.map((a: any) => ({ ...a, status: "idle" }));
@@ -232,12 +232,12 @@ describe("a sala encaixada no centro", () => {
   it("a busca não troca ninguém de lugar: quem fica à mostra segue na mesma mesa", () => {
     const m = docked();
     m.render();
-    const antes = fx.compartilhado["agentshift-escritorio.assentos"];
+    const antes = fx.compartilhado["jsmd-herdr-escritorio.assentos"];
     for (const c of "front") m.vista.tecla({ keystroke: c, key_char: c, modifiers: {} }, m.cx);
     const a = m.render();
     expect(() => achar(a, "pessoa-a1")).toThrow();
     achar(a, "pessoa-a3");
-    expect(fx.compartilhado["agentshift-escritorio.assentos"]).toEqual(antes);
+    expect(fx.compartilhado["jsmd-herdr-escritorio.assentos"]).toEqual(antes);
   });
 
   it("enquadrar acende o foco (a luz na cabeça de quem foi escolhido); a roda solta a câmera e o cartão fica", () => {
@@ -246,7 +246,7 @@ describe("a sala encaixada no centro", () => {
     clicar(m.render(), "pessoa-a1", m.cx);
     let a = m.render();
     const luz = todos(achar(a, "o-luz")).find((e: any) => e.tipo === "image");
-    expect(luz.arg).toBe("mods/agentshift-escritorio/art/fx/spot-dark.svg");
+    expect(luz.arg).toBe("mods/jsmd-herdr-escritorio/art/fx/spot-dark.svg");
     m.vista.roda({ delta: { x: 0, y: 40 }, modifiers: {} }, m.cx);
     a = m.render();
     expect(() => achar(a, "o-luz")).toThrow();
@@ -274,7 +274,7 @@ describe("a sala encaixada no centro", () => {
     const m = docked();
     m.render();
     vi.setSystemTime(T0 + 10_000);
-    fx.compartilhado["agentshift.fila"] = { v: 1, itens: [], vistos: [] };
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens: [], vistos: [] };
     fx.agentes = fx.agentes.map((a: any) => (a.address === "a1" ? { ...a, status: "working" } : a));
     const p = achar(m.render(), "pessoa-a1");
     const ida = p.estilos.find((e: any[]) => e[0] === "transition" && e[1] === "left")[2];
@@ -290,7 +290,7 @@ describe("encaixado e flutuante", () => {
     clicar(m.render(), "modo", m.cx);
     expect(fx.compartilhado[MODO]).toBe("pip");
     expect(fx.overlays.at(-1)).toEqual({
-      mod: "agentshift-escritorio", kind: "window", key: "agentshift-escritorio-janela", keep: true, width: 480, height: 300, props: { modo: "pip" },
+      mod: "jsmd-herdr-escritorio", kind: "window", key: "jsmd-herdr-escritorio-janela", keep: true, width: 480, height: 300, props: { modo: "pip" },
     });
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "layout.select", args: { stack: "centro", child: "main" } });
     // o desenho que vem logo depois (o centro ainda não trocou) não toma a sala de volta
@@ -343,10 +343,10 @@ describe("encaixado e flutuante", () => {
     fx.compartilhado[MODO] = "pip";
     const j = pip();
     j.render();
-    fx.compartilhado["agentshift.plugins.ultimo"] = { acao: "remover", ids: ["portas"], estado: "aplicando", em: T0 };
+    fx.compartilhado["jsmd-herdr.plugins.ultimo"] = { acao: "remover", ids: ["portas"], estado: "aplicando", em: T0 };
     j.render();
     expect(fx.fechados).toEqual([]);
-    fx.compartilhado["agentshift.plugins.ultimo"] = { acao: "remover", ids: ["escritorio"], estado: "aplicando", em: T0 };
+    fx.compartilhado["jsmd-herdr.plugins.ultimo"] = { acao: "remover", ids: ["escritorio"], estado: "aplicando", em: T0 };
     j.render();
     expect(fx.fechados).toEqual(["ov-pip"]);
     expect(fx.compartilhado[MODO]).toBe("centro");
@@ -364,8 +364,8 @@ describe("encaixado e flutuante", () => {
     let a = j.render();
     expect(texto(achar(a, "tamanho"))).toBe("M");
     clicar(a, "tamanho", j.cx);
-    expect(fx.compartilhado["agentshift-escritorio.tamanho"]).toBe("G");
-    expect(fx.overlays.at(-1)).toMatchObject({ key: "agentshift-escritorio-janela", width: 640, height: 400 });
+    expect(fx.compartilhado["jsmd-herdr-escritorio.tamanho"]).toBe("G");
+    expect(fx.overlays.at(-1)).toMatchObject({ key: "jsmd-herdr-escritorio-janela", width: 640, height: 400 });
     j = pip();
     clicar(j.render(), "modo", j.cx);
     expect(fx.compartilhado[MODO]).toBe("centro");
@@ -426,7 +426,7 @@ describe("orçamento (v3 4.1, critério da M6)", () => {
     m.esconder();
     const antes = m.renders();
     for (let i = 0; i < 600; i++) {
-      fx.compartilhado["agentshift.fila"] = { ...fx.compartilhado["agentshift.fila"], n: i };
+      fx.compartilhado["jsmd-herdr.fila"] = { ...fx.compartilhado["jsmd-herdr.fila"], n: i };
       await m.avancar(1000);
     }
     expect(m.renders()).toBe(antes);
@@ -439,7 +439,7 @@ describe("orçamento (v3 4.1, critério da M6)", () => {
     const m = montar(Escritorio, { props: {} });
     expect(texto(m.render())).toContain("api");
     expect(fx.chamadas.setShared).toEqual([]);
-    expect(fx.compartilhado["agentshift-escritorio.assentos"]).toBeUndefined();
+    expect(fx.compartilhado["jsmd-herdr-escritorio.assentos"]).toBeUndefined();
   });
 });
 
@@ -450,7 +450,7 @@ describe("textos", () => {
     expect(estilo(achar(a, "modo"), "tooltip")).toBe("Soltar como janela flutuante");
     expect(estilo(achar(a, "fechar"), "tooltip")).toBe("Fechar o escritório");
     // revisão 3: a tecla vem do keys() do herdr (a que a pessoa tem), nunca fixa
-    fx.teclas = [{ section: "layout:agentshift-mod", keys: "ctrl-alt-p", action: "agentshift.topo.centro:escritorio" }];
+    fx.teclas = [{ section: "layout:jsmd-herdr-mod", keys: "ctrl-alt-p", action: "jsmd-herdr.topo.centro:escritorio" }];
     expect(estilo(achar(docked().render(), "fechar"), "tooltip")).toBe("Fechar o escritório (ctrl-alt-p reabre)");
     fx.teclas = [];
     expect(estilo(achar(a, "chip-espera"), "tooltip")).toBe("Ir para quem espera há mais tempo (Espaço)");
@@ -458,5 +458,15 @@ describe("textos", () => {
     const b = pip().render();
     expect(estilo(achar(b, "modo"), "tooltip")).toBe("Prender na área central");
     expect(estilo(achar(b, "arrastar"), "tooltip")).toBe("Arraste para mover o escritório");
+  });
+});
+
+describe("o nome antigo (agentshift-escritorio)", () => {
+  beforeEach(() => zerar());
+  it("as chaves do escritório passam ao nome novo ao subir", () => {
+    fx.compartilhado["agentshift-escritorio.assentos"] = { desk: { t1: 2 } };
+    docked();
+    expect(fx.compartilhado["jsmd-herdr-escritorio.assentos"]).toEqual({ desk: { t1: 2 } });
+    expect(fx.compartilhado["agentshift-escritorio.assentos"]).toBeNull();
   });
 });

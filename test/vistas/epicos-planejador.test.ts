@@ -3,7 +3,7 @@
 // dependências antes de Aprovar ou Descartar (uma por uma), as dependências e o aviso na linha do ticket, e o
 // orçamento 4.1 com a janela fechada.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { comandar, contagem, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -14,7 +14,7 @@ const ok = (dado: unknown) => ({ code: 0, stdout: JSON.stringify({ ok: true, ...
 const tk = (id: string, titulo: string, estado: string, extra = {}) => ({ id, titulo, estado, execucao: "", terminal: "", relato: "", motivo: "", historico: [], depende: [], dependePendente: [], aviso: "", ...extra });
 let EPICOS: any[] = [];
 let PROPOSTAS: any[] = [];
-const planejador = (extra = {}) => ({ address: "t9", name: "plan-login", state: "live", status: "idle", program: { name: "Claude" }, labels: { "agentshift.epico": "login", "agentshift.papel": "planejador", "agentshift.pasta": "p-loja" }, ...extra });
+const planejador = (extra = {}) => ({ address: "t9", name: "plan-login", state: "live", status: "idle", program: { name: "Claude" }, labels: { "jsmd-herdr.epico": "login", "jsmd-herdr.papel": "planejador", "jsmd-herdr.pasta": "p-loja" }, ...extra });
 
 let chamadas: string[][] = [];
 let hcs: string[][] = [];
@@ -44,7 +44,7 @@ function responder() {
 }
 const abertas: any[] = [];
 const ligar = (props: any = { view: "epicos" }) => {
-  const m = montar(AgentShift, { props });
+  const m = montar(JsmdHerdr, { props });
   abertas.push(m);
   return m;
 };
@@ -71,11 +71,11 @@ beforeEach(() => {
   EPICOS = [{ id: "login", titulo: "Login novo", pasta: "p-loja", temInstrucoes: true, tickets: [tk("t1", "Já feito", "pronto", { relato: "r" })] }];
   PROPOSTAS = [];
   fx.espacos = [espaco("s1", "loja", { active: true, folder: "/w/loja", tabs: [aba("a1", "x", { active: true })] })];
-  fx.compartilhado["agentshift.pastas"] = {
+  fx.compartilhado["jsmd-herdr.pastas"] = {
     v: 1, atribuicoes: {},
     pastas: [{ id: "p-loja", nome: "Loja", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: "/w/loja", maquina: null }] }],
   };
-  fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
+  fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
   fx.terminais = [];
   responder();
 });
@@ -132,7 +132,7 @@ describe("Épicos: o planejador (M7)", () => {
   });
 
   it("Planejar lança por argv com os rótulos e o programa e o modelo do gestor, manda só o caminho e o id, e dá uma aba ao chat", async () => {
-    fx.compartilhado["agentshift.equipe"] = { v: 1, pastas: { "p-loja": { gestor: { programa: "claude", modelo: "opus", esforco: "high" } } } };
+    fx.compartilhado["jsmd-herdr.equipe"] = { v: 1, pastas: { "p-loja": { gestor: { programa: "claude", modelo: "opus", esforco: "high" } } } };
     respostaDoHc = (args) => {
       if (args[0] === "run") return { code: 0, stdout: JSON.stringify({ address: "t9", name: "plan-login" }), stderr: "" };
       if (args[0] === "wait") return { code: 0, stdout: JSON.stringify({ ended: true, exit_code: null, signal: null, status: "idle", turn: 0 }), stderr: "" };
@@ -142,11 +142,11 @@ describe("Épicos: o planejador (M7)", () => {
     clicar(m.render(), "ep-planejar-login", m.cx);
     await m.assentar();
     await m.assentar();
-    const dir = `${CASA}/data/agentshift-mod/orientacoes/p-loja`;
+    const dir = `${CASA}/data/jsmd-herdr-mod/orientacoes/p-loja`;
     expect(fx.chamadas.writeTextFile.map((w: any) => w.caminho)).toEqual([`${dir}/planejador.md`]);
     expect(fx.arquivos[`${dir}/planejador.md`]).toContain("Orientações do planejador");
-    expect(hcs[0]).toEqual(["run", "--bg", "--json", "--name", "plan-login", "--label", "agentshift.epico=login", "--label", "agentshift.papel=planejador",
-      "--label", "agentshift.pasta=p-loja", "--cwd", "/w/loja", "--", "claude", "--model", "opus", "--effort", "high"]);
+    expect(hcs[0]).toEqual(["run", "--bg", "--json", "--name", "plan-login", "--label", "jsmd-herdr.epico=login", "--label", "jsmd-herdr.papel=planejador",
+      "--label", "jsmd-herdr.pasta=p-loja", "--cwd", "/w/loja", "--", "claude", "--model", "opus", "--effort", "high"]);
     expect(hcs[1]).toEqual(["wait", "t9", "--json", "--timeout", "30"]);
     expect(hcs[2][0]).toBe("send");
     expect(hcs[2][2]).toContain(`${dir}/planejador.md`);
@@ -200,7 +200,7 @@ describe("Épicos: o planejador (M7)", () => {
     clicar(m.render(), "ep-planejar-login", m.cx);
     await m.assentar();
     expect(hcs.map((x) => x[0])).toEqual(["run", "ls"]);
-    expect(hcs[1]).toEqual(["ls", "--json", "--label", "agentshift.epico=login"]);
+    expect(hcs[1]).toEqual(["ls", "--json", "--label", "jsmd-herdr.epico=login"]);
     expect(fx.chamadas.run).toContainEqual({ nome: "terminal.keep", args: { terminal: "t22", place: "tab" } });
     expect(() => achar(m.render(), "ep-aviso")).toThrow();
   });
@@ -215,8 +215,8 @@ describe("Épicos: o planejador (M7)", () => {
     clicar(m.render(), "ep-planejar-login", m.cx);
     await m.assentar();
     expect(hcs.map((a) => a[0])).toEqual(["run", "wait"]);
-    expect(fx.compartilhado["agentshift.planejador-pendente"]).toEqual({ v: 1, epicos: { login: { terminal: "t13", pasta: "p-loja", desde: expect.any(Number) } } });
-    expect(fx.compartilhado["agentshift.gestor-pendente"]).toBeUndefined();
+    expect(fx.compartilhado["jsmd-herdr.planejador-pendente"]).toEqual({ v: 1, epicos: { login: { terminal: "t13", pasta: "p-loja", desde: expect.any(Number) } } });
+    expect(fx.compartilhado["jsmd-herdr.gestor-pendente"]).toBeUndefined();
     fx.terminais = [planejador({ address: "t13", status: "blocked", turn: 0 })];
     let a = m.render();
     await m.assentar();
@@ -229,7 +229,7 @@ describe("Épicos: o planejador (M7)", () => {
     const envios = hcs.filter((x) => x[0] === "send");
     expect(envios).toHaveLength(1);
     expect(envios[0][2]).toContain("orientacoes/p-loja/planejador.md");
-    expect(fx.compartilhado["agentshift.planejador-pendente"]).toEqual({ v: 1, epicos: {} });
+    expect(fx.compartilhado["jsmd-herdr.planejador-pendente"]).toEqual({ v: 1, epicos: {} });
     a = m.render();
     expect(texto(achar(a, "ep-aviso"))).toContain("Planejador do épico login iniciado");
   });
@@ -314,7 +314,7 @@ describe("Épicos: o diálogo da proposta (M7)", () => {
     clicar(d.render(), "pr-aprovar", d.cx);
     await d.assentar();
     expect(chamadas.filter((a) => a[0] === "aprovar")).toEqual([["aprovar", "--epico", "login", "--pasta", "p-loja", "--proposta", "p1", "--casa", CASA]]);
-    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "agentshift.epicos.atualizar", args: undefined });
+    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "jsmd-herdr.epicos.atualizar", args: undefined });
     expect(fx.fechados).toEqual(["ov2"]);
   });
 

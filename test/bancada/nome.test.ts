@@ -5,7 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { instalar } from "../../instalar.ts";
-import { argvDe } from "../../mod/agentshift/lib/equipe.js";
+import { argvDe } from "../../mod/jsmd-herdr/lib/equipe.js";
 import { abrirJanela, temBancadaDeJanela, type Janela } from "./app.ts";
 import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
@@ -19,8 +19,8 @@ function preparar(casa: string) {
   mkdirSync(sonda);
   writeFileSync(join(sonda, "mod.json"), JSON.stringify({ place: "none", title: "Sonda da U0" }));
   copyFileSync(join(fixtures, "sonda.js"), join(sonda, "main.js"));
-  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/agentshift/lib", lib), join(sonda, lib));
-  const layout = join(casa, "layouts/agentshift-mod.json");
+  for (const lib of ["publicar.js", "igual.js"]) copyFileSync(join(casa, "mods/jsmd-herdr/lib", lib), join(sonda, lib));
+  const layout = join(casa, "layouts/jsmd-herdr-mod.json");
   const arvore = JSON.parse(readFileSync(layout, "utf8"));
   arvore.children.push({ id: "sonda-u0", type: "block", size: { px: 1 }, content: { mod: "sonda-u0" } });
   writeFileSync(layout, JSON.stringify(arvore));
@@ -47,8 +47,8 @@ async function medir(real: boolean, teste: (j: Janela, nucleo: NucleoIsolado, pa
     }
     nucleo = await nucleoIsolado({ extra });
     j = await abrirJanela({ nucleo, preparar });
-    await j.fazer("layout.switch", { name: "agentshift-mod" });
-    await expect.poll(async () => (await j!.status()).layout).toBe("agentshift-mod");
+    await j.fazer("layout.switch", { name: "jsmd-herdr-mod" });
+    await expect.poll(async () => (await j!.status()).layout).toBe("jsmd-herdr-mod");
     await teste(j, nucleo, pasta);
     expect((await j.status()).errors).toEqual([]);
   } finally {

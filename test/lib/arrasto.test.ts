@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { efeitoDoArrasto, lerAlvo, realceDoArrasto } from "../../mod/agentshift/lib/arrasto.js";
+import { efeitoDoArrasto, lerAlvo, realceDoArrasto } from "../../mod/jsmd-herdr/lib/arrasto.js";
 
 // Três espaços: a e b na pasta P (a máquina local), c na pasta Q; r na pasta P, mas noutra máquina; f fora de pasta
 // por escolha (arrasto para "fora").
@@ -99,6 +99,17 @@ describe("agente e aba", () => {
     expect(efeitoDoArrasto(ag("s1"), { tipo: "agente", id: "s3" }, cenaAg)).toBeNull();
   });
   const cenaAba = { aba: (id: string) => ({ a: { index: 1 }, b: { index: 2 }, c: { index: 3 } })[id] };
+  it("janela do painel sobre outra: a ordem inteira, com a arrastada no lugar do alvo", () => {
+    const cenaJanelas = { janelas: ["arquivos", "git", "worktrees"] };
+    expect(efeitoDoArrasto({ tipo: "janela", id: "arquivos" }, { tipo: "janela", id: "worktrees" }, cenaJanelas)).toEqual({ acao: "moverJanela", ordem: ["git", "worktrees", "arquivos"] });
+    expect(efeitoDoArrasto({ tipo: "janela", id: "worktrees" }, { tipo: "janela", id: "arquivos" }, cenaJanelas)).toEqual({ acao: "moverJanela", ordem: ["worktrees", "arquivos", "git"] });
+    expect(efeitoDoArrasto({ tipo: "janela", id: "git" }, { tipo: "janela", id: "git" }, cenaJanelas)).toBeNull();
+    expect(efeitoDoArrasto({ tipo: "janela", id: "git" }, { tipo: "aba", id: "t1" }, cenaJanelas)).toBeNull();
+    expect(realceDoArrasto({ tipo: "janela", id: "arquivos" }, { tipo: "janela", id: "worktrees" }, cenaJanelas)).toEqual({ tipo: "linha", alvo: "janela:worktrees", lado: "depois" });
+    expect(realceDoArrasto({ tipo: "janela", id: "worktrees" }, { tipo: "janela", id: "git" }, cenaJanelas)).toEqual({ tipo: "linha", alvo: "janela:git", lado: "antes" });
+    expect(lerAlvo("janela:git")).toEqual({ tipo: "janela", id: "git" });
+  });
+
   it("aba sobre aba chama tab.move pelo index do alvo", () => {
     expect(efeitoDoArrasto({ tipo: "aba", id: "a" }, { tipo: "aba", id: "c" }, cenaAba)).toEqual({ acao: "moverAba", id: "a", index: 3 });
   });

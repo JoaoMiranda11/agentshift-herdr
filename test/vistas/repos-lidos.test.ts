@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { cena, pedirRepos } from "../../mod/agentshift/vistas/estado.js";
+import { cena, pedirRepos } from "../../mod/jsmd-herdr/vistas/estado.js";
 import { contagem, fx, zerar } from "../calco/herdr.js";
 import { espaco } from "./cena.ts";
 

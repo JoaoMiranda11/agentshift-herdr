@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
-import { usarPlugins } from "../../mod/agentshift/lib/registro.js";
-import pets from "../../mod/agentshift/plugins/pets/plugin.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
+import { usarPlugins } from "../../mod/jsmd-herdr/lib/registro.js";
+import pets from "../../mod/jsmd-herdr/plugins/pets/plugin.js";
 import { achar, clicar, entrar, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
 import { TODOS } from "../plugins.ts";
 import { aba, espaco } from "./cena.ts";
 
-const ELENCO = "agentshift.pets.elenco";
-const arquivo = () => fx.casa + "/data/agentshift-mod/pets/colecao.json";
-const abrir = (view: string, props = {}) => montar(AgentShift, { props: { view, ...props } });
+const ELENCO = "jsmd-herdr.pets.elenco";
+const arquivo = () => fx.casa + "/data/jsmd-herdr-mod/pets/colecao.json";
+const abrir = (view: string, props = {}) => montar(JsmdHerdr, { props: { view, ...props } });
 let casa = 0;
 function agente(address: string, status = "idle") {
   return { address, status, space: "s", space_name: "Loja", tab: "t", pane: address,
@@ -172,7 +172,7 @@ it("primeiro ovo cria a pasta de sprites ausente e passa do ícone do programa a
     }
   };
   fx.responder = (cmd: string, args: string[]) => {
-    if (cmd === "mkdir" && args.at(-1) === fx.casa + "/data/agentshift-mod/pets/sprites") pastaPronta = true;
+    if (cmd === "mkdir" && args.at(-1) === fx.casa + "/data/jsmd-herdr-mod/pets/sprites") pastaPronta = true;
     return { code: 0, stdout: "", stderr: "" };
   };
   const barra = abrir("barra");

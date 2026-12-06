@@ -1,7 +1,7 @@
 // A vista `git` com os calços: o repositório é o do espaço à frente; leitura só à mostra (periódico) mais a vigia do
 // `.git`; dica em todo clicável; sem repositório e sem git viram mensagem. O git de verdade é testado em test/lib/git.test.ts.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, clicarDireito, texto } from "../calco/gpui-kit.js";
 import { contagem, definirJanela, dispararVigia, fx, recusarVigia, vigiasPendentes, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
@@ -30,7 +30,7 @@ const gits = (...palavras: string[]) => fx.chamadas.exec.filter((c: any) => pala
 // O alocador de vigias é um só no módulo: toda cópia montada fecha no fim do teste, senão a vigia dela vaza para o próximo.
 const abertas: any[] = [];
 const montada = (props: any = { view: "git" }) => {
-  const m = montar(AgentShift, { props });
+  const m = montar(JsmdHerdr, { props });
   abertas.push(m);
   return m;
 };
@@ -64,9 +64,9 @@ describe("git: o painel", () => {
     expect(texto(a)).toContain("↑ 3 para enviar");
     expect(texto(a)).toContain("↓ 1 para receber");
     clicar(a, "git-file-work-src/a.txt", m.cx);
-    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { space: "s1", mod: "agentshift", props: { view: "git", role: "diff", staged: false, file: { path: "src/a.txt" }, cwd: "/repo" } } });
+    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { space: "s1", mod: "jsmd-herdr", props: { view: "git", role: "diff", staged: false, file: { path: "src/a.txt" }, cwd: "/repo" } } });
     clicarDireito(a, "git-file-index-src/a.txt", m.cx);
-    expect(fx.overlays.at(-1)).toMatchObject({ mod: "agentshift", kind: "popup", props: { view: "git", role: "menu", staged: true, file: { path: "src/a.txt" }, cwd: "/repo", on: null } });
+    expect(fx.overlays.at(-1)).toMatchObject({ mod: "jsmd-herdr", kind: "popup", props: { view: "git", role: "menu", staged: true, file: { path: "src/a.txt" }, cwd: "/repo", on: null } });
     clicar(a, "git-log-abc", m.cx);
     expect(fx.chamadas.run.at(-1).args.props).toMatchObject({ role: "diff", commit: "abc" });
   });
@@ -123,7 +123,7 @@ describe("git: o painel", () => {
     expect(gits("commit").length).toBe(2);
     expect(m.vista.vista.mensagem.value()).toBe("");
     expect(leituras()).toBeGreaterThan(antes); // soltou a versão e releu
-    expect(fx.compartilhado["agentshift.git.versao"]).toBeTypeOf("number");
+    expect(fx.compartilhado["jsmd-herdr.git.versao"]).toBeTypeOf("number");
   });
 
   it("preparar e retirar pelo botão da linha e do grupo agem no repositório certo", async () => {
@@ -288,7 +288,7 @@ describe("git: orçamento (por evento, vigia, parada e escondida)", () => {
     m.render();
     await m.assentar();
     const antes = leituras();
-    fx.compartilhado["agentshift.git.versao"] = 123;
+    fx.compartilhado["jsmd-herdr.git.versao"] = 123;
     m.render();
     await m.assentar();
     expect(leituras()).toBe(antes + 1);
@@ -329,7 +329,7 @@ describe("git: o menu", () => {
     expect(texto(a)).toContain("a b.txt");
     expect(achar(a, "git-menu-editor").estilos.find(([n]: any) => n === "tooltip")[1]).toBe("Abrir na aba do editor");
     clicar(a, "git-menu-editor", m.cx);
-    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "agentshift-editor", props: { caminho: "/repo/a b.txt", maquina: "m2" } } });
+    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "jsmd-herdr-editor", props: { caminho: "/repo/a b.txt", maquina: "m2" } } });
     expect(fx.fechados).toContain("ov2");
     clicar(a, "git-menu-copiar", m.cx);
     expect(m.cx.areaDeTransferencia).toBe("a b.txt");
@@ -338,10 +338,10 @@ describe("git: o menu", () => {
     await m.assentar();
     expect(fx.chamadas.exec.at(-1)).toMatchObject({ comando: "git", args: expect.arrayContaining(["add", "--", "a b.txt"]), opcoes: { cwd: "/repo", on: "m2" } });
     expect(fx.fechados.filter((x: string) => x === "ov2").length).toBe(3);
-    expect(fx.compartilhado["agentshift.git.versao"]).toBeTypeOf("number");
+    expect(fx.compartilhado["jsmd-herdr.git.versao"]).toBeTypeOf("number");
     expect(semDica(a)).toEqual([]);
     clicar(a, "git-menu-diff", m.cx);
-    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "agentshift", props: { role: "diff", cwd: "/repo", on: "m2" } } });
+    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "jsmd-herdr", props: { role: "diff", cwd: "/repo", on: "m2" } } });
   });
 
   it("do painel: ações do repositório, com as desabilitadas apagadas e o erro do git à vista", async () => {
@@ -379,7 +379,7 @@ describe("git: a comparação numa aba", () => {
     expect(texto(achar(m.ultimo(), "git-editor"))).toContain("Abrir no editor");
     expect(achar(m.ultimo(), "git-editor").estilos.find(([n]: any) => n === "tooltip")[1]).toBe("Abrir na aba do editor");
     clicar(m.ultimo(), "git-editor", m.cx);
-    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "agentshift-editor", props: { caminho: "/repo/src/a.txt", linha: 1, maquina: null } } });
+    expect(fx.chamadas.run.at(-1)).toMatchObject({ nome: "tab.new", args: { mod: "jsmd-herdr-editor", props: { caminho: "/repo/src/a.txt", linha: 1, maquina: null } } });
     expect(semDica(m.ultimo())).toEqual([]);
   });
 

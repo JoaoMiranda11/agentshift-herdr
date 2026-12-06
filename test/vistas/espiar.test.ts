@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, clicar, entrar, sair, texto } from "../calco/gpui-kit.js";
 import { definirLayout, definirProps, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
 import { cena, espaco } from "./cena.ts";
 
 const arvore = (hidden: boolean) => ({ id: "root", type: "row", children: [{ id: "borda", type: "block" }, { id: "sidebar", type: "column", ...(hidden ? { hidden: true } : {}), children: [] }] });
-const borda = () => montar(AgentShift, { props: { view: "borda" } });
+const borda = () => montar(JsmdHerdr, { props: { view: "borda" } });
 const espiar = () => {
   definirProps({ view: "espiar", overlay: "ov9" });
-  return montar(AgentShift, { props: { view: "espiar", overlay: "ov9" } });
+  return montar(JsmdHerdr, { props: { view: "espiar", overlay: "ov9" } });
 };
 
 beforeEach(() => {
@@ -23,7 +23,7 @@ describe("faixa da borda", () => {
     const m = borda();
     entrar(m.render(), "borda", m.cx);
     expect(fx.overlays).toHaveLength(1);
-    expect(fx.overlays[0]).toMatchObject({ mod: "agentshift", kind: "window", frame: "none", key: "agentshift-espiar", at: { x: 0, y: 0 }, props: { view: "espiar" } });
+    expect(fx.overlays[0]).toMatchObject({ mod: "jsmd-herdr", kind: "window", frame: "none", key: "jsmd-herdr-espiar", at: { x: 0, y: 0 }, props: { view: "espiar" } });
   });
 
   it("sair da faixa não abre nada", () => {
@@ -70,7 +70,7 @@ describe("espiar", () => {
 
   it("um rodapé só: o fixar mora no cabeçalho da barra, e embaixo fica só a área de Notificações (quando há item)", () => {
     fx.agentes = [{ address: "t1", name: "c", space: "s1", tab: "a1", status: "blocked", program: { name: "Claude" } }];
-    fx.compartilhado["agentshift.fila"] = { v: 1, itens: [{ terminal: "t1", espaco: "s1", tipo: "bloqueio", desde: Date.now() }], vistos: [] };
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens: [{ terminal: "t1", espaco: "s1", tipo: "bloqueio", desde: Date.now() }], vistos: [] };
     const m = espiar();
     const a = m.render();
     const cartao = achar(a, "espiar-cartao");

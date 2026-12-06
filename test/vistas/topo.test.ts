@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { usarPlugins } from "../../mod/agentshift/lib/registro.js";
+import { usarPlugins } from "../../mod/jsmd-herdr/lib/registro.js";
 import { TODOS } from "../plugins.ts";
-import AgentShift from "../../mod/agentshift/main.js";
+import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
 import { achar, apertar, clicar, estilo, passar, soltar, texto, todos } from "../calco/gpui-kit.js";
 import { comandar, definirJanela, definirLayout, fx, zerar } from "../calco/herdr.js";
-import { ACOES } from "../../mod/agentshift/lib/teclas.js";
+import { ACOES } from "../../mod/jsmd-herdr/lib/teclas.js";
 import { aba, espaco } from "./cena.ts";
-import { novoEspaco } from "../../mod/agentshift/vistas/estado.js";
+import { novoEspaco } from "../../mod/jsmd-herdr/vistas/estado.js";
 import { montar } from "../calco/montar.ts";
 import { cena } from "./cena.ts";
 
@@ -24,7 +24,7 @@ const zsh = { key: "shell", name: "zsh", icon: null, tint: false, tile: null, co
 
 describe("topo", () => {
   it("mostra o espaço à mostra e as abas dele; o clique escolhe a aba", () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     const a = m.render();
     expect(texto(a)).toContain("api");
     expect(texto(a)).toContain("servidor");
@@ -34,20 +34,24 @@ describe("topo", () => {
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "tab.select", args: { id: "t2" } });
   });
 
-  it("os botões pedem nova aba, escondem a barra e o painel, e abrem as configurações", () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+  it("os botões pedem nova aba e escondem a barra e o painel; Configurações não mora mais aqui (foi para a barra)", () => {
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     clicar(m.render(), "nova-aba", m.cx);
     clicar(m.render(), "alternar-barra", m.cx);
     clicar(m.render(), "alternar-painel", m.cx);
     // o + abre o menu (terminal, agente, retomar sessão, worktree) do espaço à frente
-    expect(fx.overlays.at(-1)).toMatchObject({ mod: "agentshift", kind: "popup", props: { view: "novo", espaco: { id: "s1", folder: "/x", machine: null } } });
+    expect(fx.overlays.at(-1)).toMatchObject({ mod: "jsmd-herdr", kind: "popup", props: { view: "novo", espaco: { id: "s1", folder: "/x", machine: null } } });
     expect(fx.chamadas.run).toEqual([{ nome: "layout.toggle", args: { id: "sidebar" } }, { nome: "layout.toggle", args: { id: "painel" } }]);
-    clicar(m.render(), "configuracoes", m.cx);
-    expect(fx.overlays.at(-1).props.view).toBe("config");
+    expect(() => achar(m.render(), "configuracoes")).toThrow();
+  });
+
+  it("sem adicional, sem separador", () => {
+    const a = montar(JsmdHerdr, { props: { view: "topo" } }).render();
+    expect(achar(a, "ferramentas").filhos.map((f: any) => f.elId)).toEqual(["alternar-geral", "plugins", "alternar-painel"]);
   });
 
   it("só desenha os botões da janela quando o herdr diz que cabe a ele", () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     expect(() => achar(m.render(), "fechar-janela")).toThrow();
     definirJanela({ buttons: true });
     clicar(m.render(), "minimizar", m.cx);
@@ -56,7 +60,7 @@ describe("topo", () => {
 
   it("sem espaço nenhum, mostra o nome do mod", () => {
     fx.espacos = [];
-    expect(texto(montar(AgentShift, { props: { view: "topo" } }).render())).toContain("AgentShift");
+    expect(texto(montar(JsmdHerdr, { props: { view: "topo" } }).render())).toContain("jsmd-herdr");
   });
 
   it("toda coisa clicável tem dica, com os botões da janela e o contador", () => {
@@ -64,7 +68,7 @@ describe("topo", () => {
     pastas();
     emEscopo(P);
     fx.agentes = [agente("a1", "s1", "blocked"), agente("a2", "s2", "blocked")];
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     const a = m.render();
     const clicaveis = elementos(a).filter((e) => e.tratadores.on_click);
     expect(clicaveis.length).toBeGreaterThan(8);
@@ -76,7 +80,7 @@ describe("topo", () => {
   it("o lugar: bloco da pasta com a dica, monograma e nome do espaço; fora de pasta não há bloco", () => {
     pastas();
     emEscopo(null);
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     let a = m.render();
     expect(estilo(achar(a, "pasta-atual"), "tooltip")).toBe("Pasta: Pa");
     expect(estilo(achar(a, "espaco-atual"), "tooltip")).toBe("Espaço: um — /a/1");
@@ -92,7 +96,7 @@ describe("topo", () => {
     fx.espacos[0].tabs = [ABA("t1", "servidor", { active: true }), ABA("t2", "2", { named: false, status: "working" })];
     fx.paineis = [painel("t1", zsh), painel("t2", claude)];
     fx.agentes = [{ ...agente("term-t2", "s1", "working"), tab: "t2", program: claude }];
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     const a = m.render();
     const t1 = achar(a, "aba-t1"), t2 = achar(a, "aba-t2");
     expect(texto(t1)).toContain("servidor");
@@ -106,7 +110,7 @@ describe("topo", () => {
   });
 
   it("ativa e inativa têm a mesma borda, recuo e peso; só a ativa destaca a borda", () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     const a = m.render();
     expect(estilo(achar(a, "aba-t1"), "border")).toBe(1);
     expect(estilo(achar(a, "aba-t1"), "bg")).toBe(fx.tema.raised);
@@ -124,7 +128,7 @@ describe("topo", () => {
     fx.espacos[0].tabs[0].named = false;
     const nome = "[JSMD-42] integração 🔧 das sessões";
     fx.agentes = [{ ...agente("t7", "s1"), tab: "t1", program: claude, title: "✦ " + nome }];
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     const pilula = achar(m.render(), "aba-t1");
     expect(texto(pilula)).toBe("[JSMD-42] integraçã…");
     expect(estilo(pilula, "tooltip")).toBe(nome + " (Claude Code) — /x (arraste para reordenar)");
@@ -138,7 +142,7 @@ describe("topo", () => {
   it("quatro abas: marcas à esquerda do ícone e divisórias só entre vizinhas inativas fora do hover", () => {
     fx.espacos[0].tabs = ["a", "b", "c", "d"].map((id) => ABA(id, id, { active: id === "a" }));
     fx.agentes = ["blocked", "working"].map((estado, i) => ({ ...agente("t" + i, "s1", estado), tab: i ? "c" : "b", program: claude }));
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     let a = m.render();
     const [bloqueio, iconeB] = achar(a, "aba-b").filhos;
     const [spinner, iconeC] = achar(a, "aba-c").filhos;
@@ -160,7 +164,7 @@ describe("topo", () => {
   });
 
   it("o × aparece na ativa e na que está sob o mouse", () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     let a = m.render();
     expect(estilo(achar(a, "fechar-aba-t1"), "tooltip")).toBe("Fechar a aba (ctrl-shift-w)");
     expect(() => achar(a, "fechar-aba-t2")).toThrow();
@@ -173,7 +177,7 @@ describe("topo", () => {
 
   it("o × fecha direto sem agente ocupado, e o clique não escolhe a aba", () => {
     fx.agentes = [{ ...agente("a1", "s1", "idle"), tab: "t1" }];
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     clicar(m.render(), "fechar-aba-t1", m.cx);
     expect(fx.chamadas.run).toEqual([{ nome: "tab.close", args: { id: "t1" } }]);
     expect(fx.overlays).toEqual([]);
@@ -183,11 +187,11 @@ describe("topo", () => {
     for (const status of ["working", "blocked"]) {
       zerar(); cena();
       fx.agentes = [{ ...agente("a1", "s1", status), tab: "t1" }];
-      const m = montar(AgentShift, { props: { view: "topo" } });
+      const m = montar(JsmdHerdr, { props: { view: "topo" } });
       clicar(m.render(), "fechar-aba-t1", m.cx);
       expect(fx.chamadas.run).toEqual([]);
       expect(fx.overlays).toHaveLength(1);
-      expect(fx.overlays[0]).toMatchObject({ mod: "agentshift", kind: "dialog", width: 380, height: 160,
+      expect(fx.overlays[0]).toMatchObject({ mod: "jsmd-herdr", kind: "dialog", width: 380, height: 160,
         props: { view: "confirmar", acao: "tab.close", args: { id: "t1", confirmed: true } } });
       expect(fx.overlays[0].props.texto).toContain("servidor");
     }
@@ -196,13 +200,13 @@ describe("topo", () => {
   it("chama assentarEspacoNovo a cada desenho: o espaço novo vai para a pasta", () => {
     pastas();
     emEscopo(P);
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     (novoEspaco as any)(P, Date.now());
     fx.chamadas.run.length = 0;
     fx.espacos = [...fx.espacos, espaco("s9", "novo", { index: 5, folder: "/c/novo" })];
     m.render();
-    const grav = fx.chamadas.setShared.find((x: any) => x.chave === "agentshift.pastas");
+    const grav = fx.chamadas.setShared.find((x: any) => x.chave === "jsmd-herdr.pastas");
     expect(grav?.valor.atribuicoes).toBeTruthy();
     expect(fx.chamadas.run.some((r: any) => r.nome === "space.move" && r.args.id === "s9")).toBe(true);
   });
@@ -217,12 +221,12 @@ function pastas() {
     espaco("s3", "tres", { index: 3, folder: "/a/2" }),
     espaco("s4", "quatro", { index: 4, folder: "/c" }),
   ];
-  fx.compartilhado["agentshift.pastas"] = { v: 1, atribuicoes: {}, migrados: [], pastas: [
+  fx.compartilhado["jsmd-herdr.pastas"] = { v: 1, atribuicoes: {}, migrados: [], pastas: [
     { id: P, nome: "Pa", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: "/a", maquina: null }] },
     { id: Q, nome: "Qb", cor: "ansi5", dobrada: false, regras: [{ tipo: "caminho", caminho: "/b", maquina: null }] },
   ] };
 }
-const emEscopo = (id: string | null) => (fx.compartilhado["agentshift.escopo"] = { v: 1, escopo: id, ultimo: {} });
+const emEscopo = (id: string | null) => (fx.compartilhado["jsmd-herdr.escopo"] = { v: 1, escopo: id, ultimo: {} });
 const agente = (address: string, space: string, status = "idle") => ({ address, space, tab: "t1", status, program: { name: "claude", key: "claude" }, title: "", pane_name: "", focused: false });
 const tecla = async (m: any, texto: string) => { comandar(texto); await m.assentar(); };
 
@@ -231,12 +235,12 @@ describe("topo: teclas e escopo", () => {
     pastas();
     emEscopo(P);
     fx.agentes = [agente("a1", "s1"), agente("a2", "s3", "blocked")];
-    fx.compartilhado["agentshift.fila"] = { v: 1, itens: [{ terminal: "a2", espaco: "s3", tipo: "bloqueio", desde: 1 }], vistos: [] };
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens: [{ terminal: "a2", espaco: "s3", tipo: "bloqueio", desde: 1 }], vistos: [] };
     fx.focado = { space: "s1", tab: "t1", pane: "p", terminal: "a1", agent: "a1", cwd: null };
     // há para onde voltar (a2) e, depois de voltar, para onde avançar
     fx.terminais = [{ address: "a1", state: "live" }, { address: "a2", state: "live" }];
-    fx.compartilhado["agentshift.historico"] = { v: 1, lista: ["a1", "a2"], cursor: 0 };
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    fx.compartilhado["jsmd-herdr.historico"] = { v: 1, lista: ["a1", "a2"], cursor: 0 };
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await m.assentar();
     for (const acao of ACOES) {
@@ -253,7 +257,7 @@ describe("topo: teclas e escopo", () => {
   it("alt-N, ctrl-alt-up/down respeitam a ordem desenhada e só o escopo", async () => {
     pastas();
     emEscopo(P);
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await tecla(m, "topo.espaco:2");
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "space.select", args: { id: "s3" } });
@@ -269,7 +273,7 @@ describe("topo: teclas e escopo", () => {
 
   it("em Todas a ordem é a das pastas e depois fora de pasta", async () => {
     pastas();
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await tecla(m, "topo.espaco:2");
     expect(fx.chamadas.run.at(-1)?.args).toEqual({ id: "s3" });
@@ -284,7 +288,7 @@ describe("topo: teclas e escopo", () => {
     emEscopo(P);
     fx.agentes = [agente("a1", "s1"), agente("a2", "s2"), agente("a3", "s3")];
     fx.focado = { space: "s1", tab: "t1", pane: "p", terminal: "a1", agent: "a1", cwd: null };
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await tecla(m, "topo.agente-seguinte");
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "agent.focus", args: { terminal: "a3" } });
@@ -294,7 +298,7 @@ describe("topo: teclas e escopo", () => {
 
   it("precisa leva ao primeiro da fila; fila vazia não faz nada", async () => {
     pastas();
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await tecla(m, "topo.precisa");
     expect(fx.chamadas.run).toEqual([]);
@@ -306,19 +310,19 @@ describe("topo: teclas e escopo", () => {
 
   it("escopo-seguinte e todas trocam o escopo; geral alterna o stack", async () => {
     pastas();
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await tecla(m, "topo.escopo-seguinte");
-    expect(fx.compartilhado["agentshift.escopo"].escopo).toBe(P);
+    expect(fx.compartilhado["jsmd-herdr.escopo"].escopo).toBe(P);
     await tecla(m, "topo.todas");
-    expect(fx.compartilhado["agentshift.escopo"].escopo).toBeNull();
+    expect(fx.compartilhado["jsmd-herdr.escopo"].escopo).toBeNull();
     await tecla(m, "topo.geral");
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "layout.select", args: { stack: "centro", child: "geral" } });
   });
 
   it("comando de outra vista e ação desconhecida são ignorados", async () => {
     pastas();
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await tecla(m, "barra.espaco:2");
     await tecla(m, "topo.nada");
@@ -330,7 +334,7 @@ describe("topo: comandos novos, contador e visão geral", () => {
   it("novo-espaço, painel e config chamam o que o estado e o layout pedem", async () => {
     pastas();
     emEscopo(P);
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await tecla(m, "topo.novo-espaco");
     expect(fx.chamadas.run.at(-1)?.nome).toBe("space.new");
@@ -342,8 +346,8 @@ describe("topo: comandos novos, contador e visão geral", () => {
 
   it("espaco-anterior e espaco-seguinte pulam espaço de pasta dobrada, menos o ativo", async () => {
     pastas();
-    fx.compartilhado["agentshift.pastas"].pastas[1].dobrada = true; // Q (s2) dobrada; ordem: s1, s3 (P), s2 (Q), s4
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    fx.compartilhado["jsmd-herdr.pastas"].pastas[1].dobrada = true; // Q (s2) dobrada; ordem: s1, s3 (P), s2 (Q), s4
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     fx.espacos[0].active = false; fx.espacos[2].active = true; // ativo s3
     await tecla(m, "topo.espaco-seguinte");
@@ -360,7 +364,7 @@ describe("topo: comandos novos, contador e visão geral", () => {
     pastas();
     emEscopo(P);
     fx.agentes = [agente("a1", "s1", "blocked")];
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     expect(() => achar(m.render(), "fora-do-escopo")).toThrow();
     fx.agentes = [agente("a1", "s1", "blocked"), agente("a2", "s2", "blocked")];
     const a = m.render();
@@ -368,12 +372,12 @@ describe("topo: comandos novos, contador e visão geral", () => {
     expect(estilo(achar(a, "fora-do-escopo"), "tooltip")).toMatch(/^1 notificação em outras pastas \(1 espera\)/);
     expect(estilo(achar(a, "fora-do-escopo"), "bg")).toBe(fx.tema.raised);
     clicar(a, "fora-do-escopo", m.cx);
-    expect(fx.compartilhado["agentshift.escopo"].escopo).toBeNull();
+    expect(fx.compartilhado["jsmd-herdr.escopo"].escopo).toBeNull();
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "agent.focus", args: { terminal: "a1" } });
   });
 
   it("o botão alterna conforme o layout e fica ativo na visão geral", () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     let a = m.render();
     expect(estilo(achar(a, "alternar-geral"), "bg")).toBeUndefined();
     clicar(a, "alternar-geral", m.cx);
@@ -389,20 +393,20 @@ describe("topo: comandos novos, contador e visão geral", () => {
 describe("topo: manutenção a cada desenho", () => {
   it("publica a fila quando um agente bloqueia, e não de novo num render igual", () => {
     pastas();
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     expect(fx.chamadas.setShared).toEqual([]);
     fx.agentes = [agente("a1", "s1", "blocked")];
     m.render();
-    expect(fx.chamadas.setShared.filter((c: any) => c.chave === "agentshift.fila")).toHaveLength(1);
+    expect(fx.chamadas.setShared.filter((c: any) => c.chave === "jsmd-herdr.fila")).toHaveLength(1);
     m.render();
-    expect(fx.chamadas.setShared.filter((c: any) => c.chave === "agentshift.fila")).toHaveLength(1);
+    expect(fx.chamadas.setShared.filter((c: any) => c.chave === "jsmd-herdr.fila")).toHaveLength(1);
   });
 
   it("fechar o espaço ativo seleciona o de cima na ordem desenhada", () => {
     pastas();
     fx.espacos[2].active = true; fx.espacos[0].active = false; // ativo: s3
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     fx.espacos = fx.espacos.filter((s: any) => s.id !== "s3");
     m.render();
@@ -412,44 +416,44 @@ describe("topo: manutenção a cada desenho", () => {
   it("ir a um espaço de outra pasta por fora muda o escopo", () => {
     pastas();
     emEscopo(P);
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     fx.espacos[0].active = false; fx.espacos[1].active = true; // s2 é da pasta Q
     m.render();
-    expect(fx.compartilhado["agentshift.escopo"].escopo).toBe(Q);
+    expect(fx.compartilhado["jsmd-herdr.escopo"].escopo).toBe(Q);
   });
 
   it("focar uma pasta vazia mantém o foco: o escopo só segue quando o espaço ativo muda", () => {
     pastas();
     const V = "p-cccccccc";
-    fx.compartilhado["agentshift.pastas"].pastas.push({ id: V, nome: "Vazia", cor: "ansi3", dobrada: false, regras: [] });
+    fx.compartilhado["jsmd-herdr.pastas"].pastas.push({ id: V, nome: "Vazia", cor: "ansi3", dobrada: false, regras: [] });
     emEscopo(P);
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     emEscopo(V); // o que irParaEscopo publica; não há espaço para selecionar
     m.render();
     m.render();
-    expect(fx.compartilhado["agentshift.escopo"].escopo).toBe(V);
+    expect(fx.compartilhado["jsmd-herdr.escopo"].escopo).toBe(V);
   });
 
   it("trocar de escopo antes de o space.select chegar não ricocheteia", () => {
     pastas();
     emEscopo(P);
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     emEscopo(Q); // publicado; o herdr ainda mostra s1 (de P)
     m.render();
-    expect(fx.compartilhado["agentshift.escopo"].escopo).toBe(Q);
+    expect(fx.compartilhado["jsmd-herdr.escopo"].escopo).toBe(Q);
     fx.espacos[0].active = false; fx.espacos[1].active = true; // chegou o space.select de s2 (Q)
     m.render();
-    expect(fx.compartilhado["agentshift.escopo"].escopo).toBe(Q);
+    expect(fx.compartilhado["jsmd-herdr.escopo"].escopo).toBe(Q);
   });
 
   it("setAgentOrder recebe a ordem do escopo e só é chamado de novo com mudança", () => {
     pastas();
     emEscopo(P);
     fx.agentes = [agente("a2", "s2"), agente("a3", "s3"), agente("a1", "s1")];
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     m.render();
     expect(fx.ordensDeAgentes).toEqual([["a1", "a3"]]);
@@ -463,7 +467,7 @@ describe("topo: manutenção a cada desenho", () => {
 describe("topo: arrasto de abas", () => {
   it("mostra barra vertical e chama tab.move ao soltar", () => {
     fx.espacos[0].tabs = [ABA("t1", "alfa", { active: true }), ABA("t2", "beta"), ABA("t3", "gama")];
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     const p0 = { position: { x: 2, y: 2 } };
     const p1 = { position: { x: 40, y: 2 } };
     const a = m.render();
@@ -483,7 +487,7 @@ describe("topo: a pílula é a mesma aba das outras vistas", () => {
     const nome = "[U0-42] título longo da sessão de revisão";
     fx.agentes = [{ ...agente("t7", "s1"), title: "[ . ] " + nome }];
     for (const [view, id] of [["geral", "cartao-t1"], ["trocar", "trocar-t7"]]) {
-      const m = montar(AgentShift, { props: { view } });
+      const m = montar(JsmdHerdr, { props: { view } });
       expect(texto(achar(m.render(), id))).toContain(nome);
       await m.fechar();
     }
@@ -493,9 +497,9 @@ describe("topo: a pílula é a mesma aba das outras vistas", () => {
   it("nome: dado à aba, senão o painel do agente, senão o programa (nvim é Neovim); aba do editor usa o título dele", () => {
     fx.espacos[0].tabs = [ABA("t1", "1", { named: false, active: true }), ABA("t2", "2", { named: false }), ABA("t3", "3", { named: false }), ABA("t4", "doc", { named: true })];
     fx.paineis = [painel("t1", nvim), painel("t2", claude),
-      { pane: "p-ed", terminal: null, mod: "agentshift-editor", tab: "t3", title: "main.js", name: null, focused: true, zoomed: false }];
+      { pane: "p-ed", terminal: null, mod: "jsmd-herdr-editor", tab: "t3", title: "main.js", name: null, focused: true, zoomed: false }];
     fx.agentes = [{ ...agente("term-t2", "s1"), tab: "t2", program: claude, pane_name: "revisor" }];
-    const a = montar(AgentShift, { props: { view: "topo" } }).render();
+    const a = montar(JsmdHerdr, { props: { view: "topo" } }).render();
     expect(texto(achar(a, "aba-t1"))).toContain("Neovim");
     expect(texto(achar(a, "aba-t2"))).toContain("revisor");
     expect(texto(achar(a, "aba-t3"))).toContain("main.js");
@@ -513,14 +517,14 @@ describe("topo: a pílula é a mesma aba das outras vistas", () => {
     // o herdr diz `done` e `blocked` nas abas, mas os agentes estão parados e a fila está vazia: nenhuma marca
     fx.espacos[0].tabs = [ABA("t1", "servidor", { active: true, status: "done" }), ABA("t2", "testes", { status: "blocked" }), ABA("t3", "obra", { status: null })];
     fx.agentes = [{ ...agente("a1", "s1", "idle"), tab: "t1" }, { ...agente("a2", "s1", "idle"), tab: "t2" }, { ...agente("a3", "s1", "working"), tab: "t3" }];
-    let a = montar(AgentShift, { props: { view: "topo" } }).render();
+    let a = montar(JsmdHerdr, { props: { view: "topo" } }).render();
     expect([marca(a, "t1"), marca(a, "t2"), marca(a, "t3")]).toEqual([null, null, "working"]);
     // com item da fila: o pronto marca "terminou" e o bloqueio "espera você", mesmo com o tab.status dizendo outra coisa
     fx.espacos[0].tabs[0].status = "working";
     fx.espacos[0].tabs[1].status = null;
     fx.agentes[1].status = "blocked"; // a fila só guarda o bloqueio de quem ainda espera
-    fx.compartilhado["agentshift.fila"] = { v: 1, itens: [{ terminal: "a1", espaco: "s1", tipo: "pronto", desde: 1 }, { terminal: "a2", espaco: "s1", tipo: "bloqueio", desde: 1 }], vistos: [] };
-    a = montar(AgentShift, { props: { view: "topo" } }).render();
+    fx.compartilhado["jsmd-herdr.fila"] = { v: 1, itens: [{ terminal: "a1", espaco: "s1", tipo: "pronto", desde: 1 }, { terminal: "a2", espaco: "s1", tipo: "bloqueio", desde: 1 }], vistos: [] };
+    a = montar(JsmdHerdr, { props: { view: "topo" } }).render();
     expect([marca(a, "t1"), marca(a, "t2")]).toEqual(["done", "blocked"]);
   });
 });
@@ -530,7 +534,7 @@ describe("topo: uma tecla por janela do painel", () => {
     { id: "painel", hidden, children: [{ id: "janelas", type: "stack", active: janela, children: ["git", "branches", "worktrees", "arquivos", "contas", "portas", "entrada", "epicos"].map((id) => ({ id })) }] }] }] });
 
   it("mostra o painel e escolhe a janela; a mesma tecla com ela à mostra esconde o painel", async () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     comPainel("git");
     await tecla(m, "topo.janela:contas");
@@ -546,7 +550,7 @@ describe("topo: uma tecla por janela do painel", () => {
   });
 
   it("janela que o mod não conhece não faz nada", async () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await tecla(m, "topo.janela:nao-existe");
     expect(fx.chamadas.run).toEqual([]);
@@ -554,7 +558,7 @@ describe("topo: uma tecla por janela do painel", () => {
 });
 
 describe("topo: histórico de foco, voltar e avançar", () => {
-  const H = "agentshift.historico";
+  const H = "jsmd-herdr.historico";
   const focar = (terminal: string | null) => (fx.focado = terminal ? { space: "s1", tab: "t1", pane: "p", terminal, agent: null, cwd: null } : null);
   const publicacoes = () => fx.chamadas.setShared.filter((x: any) => x.chave === H).map((x: any) => x.valor);
   const vivos = (...ts: string[]) => void (fx.terminais = ts.map((address) => ({ address, state: "live" })));
@@ -562,7 +566,7 @@ describe("topo: histórico de foco, voltar e avançar", () => {
   const barraEscondida = (escondida = true) => definirLayout({ id: "root", children: [{ id: "sidebar", type: "column", hidden: escondida, children: [] }] });
 
   it("as setas ficam no cabeçalho da barra: no topo, só aparecem com a barra lateral escondida", () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     expect(() => achar(m.render(), "historico")).toThrow(); // sem layout: a barra conta como à mostra
     barraEscondida(false);
     expect(() => achar(m.render(), "historico")).toThrow();
@@ -573,7 +577,7 @@ describe("topo: histórico de foco, voltar e avançar", () => {
   });
 
   it("alimenta só quando o foco muda, publicando do mais recente ao mais antigo", () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     expect(publicacoes()).toEqual([]); // sem foco, nada
     focar("a");
@@ -597,7 +601,7 @@ describe("topo: histórico de foco, voltar e avançar", () => {
     fx.compartilhado[H] = { v: 1, lista: ["a", "b", "c"], cursor: 0 };
     focar("a");
     barraEscondida();
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     let a = m.render();
     expect(estilo(achar(a, "voltar"), "tooltip")).toBe("Voltar ao terminal anterior (alt-←)");
     expect(estilo(achar(a, "avancar"), "tooltip")).toBe("Avançar (alt-→)");
@@ -632,7 +636,7 @@ describe("topo: histórico de foco, voltar e avançar", () => {
     fx.compartilhado[H] = { v: 1, lista: ["a", "b", "c"], cursor: 0 };
     focar("a");
     barraEscondida();
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await tecla(m, "topo.voltar"); // b fechou: vai a c
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "pane.focus", args: { terminal: "c" } });
@@ -649,10 +653,10 @@ describe("topo: histórico de foco, voltar e avançar", () => {
 
   it("ctrl-tab e ctrl-shift-tab abrem o seletor; nova-pasta abre o diálogo da pasta", async () => {
     fx.agentes = [{ address: "a", space: "s1", tab: "t1", status: "idle", program: zsh, title: "", pane_name: "", focused: false }];
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.render();
     await tecla(m, "topo.trocar:1");
-    expect(fx.overlays.at(-1)).toMatchObject({ mod: "agentshift", kind: "dialog", width: 460, props: { view: "trocar", passo: 1 } });
+    expect(fx.overlays.at(-1)).toMatchObject({ mod: "jsmd-herdr", kind: "dialog", width: 460, props: { view: "trocar", passo: 1 } });
     await tecla(m, "topo.trocar:-1");
     expect(fx.overlays.at(-1).props.passo).toBe(-1);
     await tecla(m, "topo.nova-pasta");
@@ -661,35 +665,35 @@ describe("topo: histórico de foco, voltar e avançar", () => {
 });
 
 describe("topo: o botão do escritório (M6-e)", () => {
-  const comEscritorio = () => usarPlugins(TODOS, ["agentshift-editor", "agentshift-escritorio"]);
+  const comEscritorio = () => usarPlugins(TODOS, ["jsmd-herdr-editor", "jsmd-herdr-escritorio"]);
   afterEach(() => usarPlugins(TODOS));
   const centroEm = (ativo: string) => definirLayout({ id: "root", children: [{ id: "centro", type: "stack", active: ativo, children: [{ id: "main" }, { id: "geral" }, { id: "escritorio" }] }] });
 
   it("sem o mod instalado (fora do MODS do índice), nenhum botão nem elemento dele", () => {
-    const a = montar(AgentShift, { props: { view: "topo" } }).render();
+    const a = montar(JsmdHerdr, { props: { view: "topo" } }).render();
     expect(() => achar(a, "alternar-escritorio")).toThrow();
     expect(JSON.stringify(a)).not.toMatch(/escritorio/);
   });
 
   it("revisão 3: instalado mas sem o bloco no centro do layout, nenhum botão; a dica só traz a tecla que o keys() tem", () => {
     comEscritorio();
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     definirLayout({ id: "root", children: [{ id: "centro", type: "stack", active: "main", children: [{ id: "main" }, { id: "geral" }] }] });
     expect(() => achar(m.render(), "alternar-escritorio")).toThrow();
     centroEm("main");
     expect(estilo(achar(m.render(), "alternar-escritorio"), "tooltip")).toBe("Abrir ou fechar o escritório");
-    fx.teclas = [{ section: "layout:agentshift-mod", keys: "ctrl-alt-p", action: "agentshift.topo.centro:escritorio" }];
+    fx.teclas = [{ section: "layout:jsmd-herdr-mod", keys: "ctrl-alt-p", action: "jsmd-herdr.topo.centro:escritorio" }];
     expect(estilo(achar(m.render(), "alternar-escritorio"), "tooltip")).toBe("Abrir ou fechar o escritório (ctrl-alt-p)");
   });
 
-  it("instalado: o botão vem depois da visão geral, com dica e tecla, e alterna o centro", () => {
+  it("instalado: o botão vem com os adicionais (antes do separador), com dica e tecla, e alterna o centro", () => {
     comEscritorio();
-    fx.teclas = [{ section: "layout:agentshift-mod", keys: "ctrl-alt-o", action: "agentshift.topo.centro:escritorio" }];
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    fx.teclas = [{ section: "layout:jsmd-herdr-mod", keys: "ctrl-alt-o", action: "jsmd-herdr.topo.centro:escritorio" }];
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     centroEm("main");
     let a = m.render();
     const ferramentas = achar(a, "ferramentas").filhos.map((f: any) => f.elId);
-    expect(ferramentas.indexOf("alternar-escritorio")).toBe(ferramentas.indexOf("alternar-geral") + 1);
+    expect(ferramentas.indexOf("alternar-escritorio")).toBe(ferramentas.indexOf("separador-ferramentas") - 1);
     expect(estilo(achar(a, "alternar-escritorio"), "tooltip")).toBe("Abrir ou fechar o escritório (ctrl-alt-o)");
     centroEm("main");
     clicar(m.render(), "alternar-escritorio", m.cx);
@@ -702,7 +706,7 @@ describe("topo: o botão do escritório (M6-e)", () => {
   });
 
   it("a tecla (topo.centro:<id>) alterna o centro só para um filho que existe na pilha", () => {
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     centroEm("main");
     m.vista.vista.comando({ acao: "centro", arg: "escritorio" });
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "layout.select", args: { stack: "centro", child: "escritorio" } });
@@ -718,30 +722,41 @@ describe("topo: o botão do escritório (M6-e)", () => {
 describe("topo: o botão de um mod à parte nas ferramentas (ajustes de 2026-12-05; o painel do skillshare)", () => {
   // O núcleo não cita o mod de fora: tudo vem do índice (MODS e BOTOES) e do layout.
   const BOTAO = { mod: "fora", coluna: "fora-panel", icone: "mods/fora/mark.svg", dica: "Painel de fora: abre ou fecha a coluna" };
-  const comFora = () => usarPlugins(TODOS, ["agentshift-editor", "fora"], [BOTAO]);
+  const comFora = () => usarPlugins(TODOS, ["jsmd-herdr-editor", "fora"], [BOTAO]);
   afterEach(() => usarPlugins(TODOS));
   const corpoCom = (lado: any[]) => definirLayout({ id: "root", children: [{ id: "work-body", type: "row", children: [
     { id: "centro", type: "stack", active: "main", children: [{ id: "main" }] }, { id: "painel", type: "column", children: [] }, ...lado,
   ] }] });
   const coluna = (hidden: boolean) => ({ id: "fora-panel", type: "column", hidden, children: [{ id: "fora", type: "block" }] });
 
-  it("sem o mod no índice, ou sem a coluna no lado do layout, nenhum botão", () => {
-    corpoCom([coluna(true)]);
-    expect(() => achar(montar(AgentShift, { props: { view: "topo" } }).render(), "lado-fora-panel")).toThrow();
-    usarPlugins(TODOS, ["agentshift-editor"], [BOTAO]); // botão sem o mod instalado: fora
-    expect(() => achar(montar(AgentShift, { props: { view: "topo" } }).render(), "lado-fora-panel")).toThrow();
-    comFora();
-    corpoCom([]);
-    expect(() => achar(montar(AgentShift, { props: { view: "topo" } }).render(), "lado-fora-panel")).toThrow();
+  it("ferramentas: os adicionais, o separador, e as do mod (visão geral, plugins, mostrar/esconder o painel)", () => {
+    usarPlugins(TODOS, ["jsmd-herdr-editor", "jsmd-herdr-escritorio", "fora"], [BOTAO]);
+    definirLayout({ id: "root", children: [{ id: "work-body", type: "row", children: [
+      { id: "centro", type: "stack", active: "main", children: [{ id: "main" }, { id: "geral" }, { id: "escritorio" }] }, { id: "painel", type: "column", children: [] }, coluna(true),
+    ] }] });
+    const a = montar(JsmdHerdr, { props: { view: "topo" } }).render();
+    expect(achar(a, "ferramentas").filhos.map((f: any) => f.elId)).toEqual(["lado-fora-panel", "alternar-escritorio", "separador-ferramentas", "alternar-geral", "plugins", "alternar-painel"]);
+    expect(estilo(achar(a, "separador-ferramentas"), "w")).toBe(1);
   });
 
-  it("instalado: o ícone do mod e a dica, logo antes de Plugins; o clique alterna a coluna; aceso com ela à mostra", () => {
+  it("sem o mod no índice, ou sem a coluna no lado do layout, nenhum botão", () => {
+    corpoCom([coluna(true)]);
+    expect(() => achar(montar(JsmdHerdr, { props: { view: "topo" } }).render(), "lado-fora-panel")).toThrow();
+    usarPlugins(TODOS, ["jsmd-herdr-editor"], [BOTAO]); // botão sem o mod instalado: fora
+    expect(() => achar(montar(JsmdHerdr, { props: { view: "topo" } }).render(), "lado-fora-panel")).toThrow();
+    comFora();
+    corpoCom([]);
+    expect(() => achar(montar(JsmdHerdr, { props: { view: "topo" } }).render(), "lado-fora-panel")).toThrow();
+  });
+
+  it("instalado: o ícone do mod e a dica, primeiro dos adicionais; o clique alterna a coluna; aceso com ela à mostra", () => {
     comFora();
     corpoCom([coluna(true)]);
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     let a = m.render();
     const ferramentas = achar(a, "ferramentas").filhos.map((f: any) => f.elId);
-    expect(ferramentas.indexOf("lado-fora-panel")).toBe(ferramentas.indexOf("plugins") - 1);
+    expect(ferramentas[0]).toBe("lado-fora-panel");
+    expect(ferramentas).toContain("separador-ferramentas");
     const b = achar(a, "lado-fora-panel");
     expect(estilo(b, "tooltip")).toBe("Painel de fora: abre ou fecha a coluna");
     expect(todos(b).filter((e: any) => e.tipo === "image").map((e: any) => e.arg)).toEqual(["mods/fora/mark.svg"]);
@@ -757,15 +772,15 @@ describe("topo: o botão de um mod à parte nas ferramentas (ajustes de 2026-12-
     comFora();
     const corpo = { id: "work-body", type: "row", children: [{ id: "centro", type: "stack", children: [{ id: "main" }] }, { id: "painel", type: "column", children: [] }, coluna(true)] };
     definirLayout({ id: "root", children: [{ id: "topo-linha", type: "row", children: [{ id: "fora-toggle", type: "block", content: { mod: "fora", props: { role: "toggle" } } }, { id: "topo" }] }, corpo] });
-    expect(() => achar(montar(AgentShift, { props: { view: "topo" } }).render(), "lado-fora-panel")).toThrow();
+    expect(() => achar(montar(JsmdHerdr, { props: { view: "topo" } }).render(), "lado-fora-panel")).toThrow();
     // o bloco do mod dentro da área de trabalho (o painel deles na coluna) não conta
     definirLayout({ id: "root", children: [{ id: "topo" }, corpo] });
-    expect(achar(montar(AgentShift, { props: { view: "topo" } }).render(), "lado-fora-panel")).toBeTruthy();
+    expect(achar(montar(JsmdHerdr, { props: { view: "topo" } }).render(), "lado-fora-panel")).toBeTruthy();
   });
 
   it("a ação topo.lado:<id> só alterna uma coluna do lado que existe (nem o centro, nem o painel, nem outro nó)", () => {
     corpoCom([coluna(true)]);
-    const m = montar(AgentShift, { props: { view: "topo" } });
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
     m.vista.vista.comando({ acao: "lado", arg: "fora-panel" });
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "layout.toggle", args: { id: "fora-panel" } });
     const n = fx.chamadas.run.length;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acaoDaTecla } from "../../mod/agentshift-escritorio/lib/teclado.js";
+import { acaoDaTecla } from "../../mod/jsmd-herdr-escritorio/lib/teclado.js";
 
 const k = (keystroke: string, key_char?: string, modifiers = {}) => ({ keystroke, key_char, modifiers });
 const livre = { busca: "", enquadrado: false };

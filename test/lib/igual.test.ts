@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { igual } from "../../mod/agentshift/lib/igual.js";
+import { igual } from "../../mod/jsmd-herdr/lib/igual.js";
 
 describe("igual", () => {
   it("primitivos", () => {

@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "title": "Editor",
+  "focusable": true,
+  "link_handlers": [{ "kind": "file", "pattern": "." }],
+  "palette": [
+    { "title": "Editor: salvar", "command": "jsmd-herdr-editor.salvar", "group": "Editor", "words": "save gravar" },
+    { "title": "Editor: alternar prévia", "command": "jsmd-herdr-editor.previa", "group": "Editor", "words": "preview markdown csv imagem pdf" },
+    { "title": "Editor: quebrar linhas longas", "command": "jsmd-herdr-editor.quebra", "group": "Editor", "words": "wrap soft quebra" },
+    { "title": "Editor: abrir o link no cursor", "command": "jsmd-herdr-editor.abrir-link", "group": "Editor", "words": "url navegador" },
+    { "title": "Editor: reler o arquivo do disco", "command": "jsmd-herdr-editor.reler", "group": "Editor", "words": "reload refresh" }
+  ]
+}

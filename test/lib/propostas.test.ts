@@ -3,7 +3,7 @@
 // descartar some com a proposta e solta quem dependia dela, com aviso. Dependência por id: o ticket com dependência
 // fora de "pronto" não começa.
 import { describe, expect, it } from "vitest";
-import * as modelo from "../../mod/agentshift/lib/epico.js";
+import * as modelo from "../../mod/jsmd-herdr/lib/epico.js";
 
 const { aprovarProposta, dependenciasAbertas, descartarProposta, escrever, iniciar, ler, mover, novaProposta, novoEpico, novoTicket, reconciliar, resumo, resumoDaProposta } =
   modelo as any;
@@ -137,8 +137,8 @@ describe("lib/epico: propostas (M7)", () => {
 
   it("o planejador vivo não é órfão no reconciliar (como o gestor)", () => {
     const terminais = [
-      { address: "t5", name: "plan-loja", state: "live", labels: { "agentshift.epico": "loja", "agentshift.papel": "planejador" } },
-      { address: "t6", name: "w", state: "live", labels: { "agentshift.epico": "loja", "agentshift.ticket": "t1" } },
+      { address: "t5", name: "plan-loja", state: "live", labels: { "jsmd-herdr.epico": "loja", "jsmd-herdr.papel": "planejador" } },
+      { address: "t6", name: "w", state: "live", labels: { "jsmd-herdr.epico": "loja", "jsmd-herdr.ticket": "t1" } },
     ];
     const r = reconciliar(base(), { terminais, relatosGravados: new Set(), agora: AGORA });
     expect(r.orfaos).toEqual(["t6"]);

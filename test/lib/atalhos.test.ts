@@ -1,8 +1,8 @@
-// Porte dos testes do `atalhos.js` do `as-atalhos` (main), adaptados à seção `layout:agentshift-mod` e aos comandos
-// `agentshift.topo.*` derivados de `TECLAS`.
+// Porte dos testes do `atalhos.js` do `as-atalhos` (main), adaptados à seção `layout:jsmd-herdr-mod` e aos comandos
+// `jsmd-herdr.topo.*` derivados de `TECLAS`.
 import { describe, expect, it } from "vitest";
-import * as lib from "../../mod/agentshift/lib/atalhos.js";
-import { ACOES, SECAO, TECLAS } from "../../mod/agentshift/lib/teclas.js";
+import * as lib from "../../mod/jsmd-herdr/lib/atalhos.js";
+import { ACOES, SECAO, TECLAS } from "../../mod/jsmd-herdr/lib/teclas.js";
 
 const ORIGINAL = {
   global: { "alt-left": "pane.go:left", "ctrl-shift-n": "space.new" },
@@ -25,16 +25,16 @@ describe("atalhos.js", () => {
     expect(lib.secoes(ORIGINAL).map((s: any) => s.secao)).toEqual([SECAO, "global", "terminal", "mod:editor"]);
     expect(lib.lerKeys("[]").ok).toBe(false);
     expect(lib.lerKeys(null)).toEqual({ ok: true, keys: {} });
-    expect(lib.nomeDaSecao(SECAO)).toContain("agentshift-mod");
+    expect(lib.nomeDaSecao(SECAO)).toContain("jsmd-herdr-mod");
   });
 
   it("definir troca no lugar, substitui a tecla repetida e não mexe nas outras seções", () => {
-    const k = lib.definir(ORIGINAL, "global", "alt-left", "alt-h", "agentshift.topo.geral");
+    const k = lib.definir(ORIGINAL, "global", "alt-left", "alt-h", "jsmd-herdr.topo.geral");
     expect(Object.keys(k.global)).toEqual(["alt-h", "ctrl-shift-n"]);
     expect(k.terminal).toBe(ORIGINAL.terminal);
     const dup = lib.definir(ORIGINAL, "global", null, "ctrl-shift-n", "tab.new");
     expect(dup.global).toEqual({ "alt-left": "pane.go:left", "ctrl-shift-n": "tab.new" });
-    expect(lib.definir({}, SECAO, null, "ctrl-space", "agentshift.topo.precisa")).toEqual({ [SECAO]: { "ctrl-space": "agentshift.topo.precisa" } });
+    expect(lib.definir({}, SECAO, null, "ctrl-space", "jsmd-herdr.topo.precisa")).toEqual({ [SECAO]: { "ctrl-space": "jsmd-herdr.topo.precisa" } });
     expect(lib.remover({ a: { x: "1" } }, "a", "x")).toEqual({});
   });
 
@@ -43,7 +43,7 @@ describe("atalhos.js", () => {
     expect(lib.avisos(ORIGINAL, "global", null, "ctrl-shift-n", "space.new", cmds)).toEqual(["substitui Ctrl+Shift+N → space.new"]);
     expect(lib.avisos(ORIGINAL, "global", null, "ctrl-r", "space.new", cmds)).toEqual(["Ctrl+R deixa de chegar aos programas do terminal"]);
     expect(lib.avisos(ORIGINAL, "global", null, "f5", "sumiu", cmds)).toEqual(["comando desconhecido: sumiu"]);
-    expect(lib.avisos(ORIGINAL, "global", null, "f5", "agentshift.topo.geral", cmds)).toEqual([]);
+    expect(lib.avisos(ORIGINAL, "global", null, "f5", "jsmd-herdr.topo.geral", cmds)).toEqual([]);
     expect(lib.avisos(ORIGINAL, "global", "ctrl-shift-n", "ctrl-shift-n", "space.new", cmds)).toEqual([]);
   });
 
@@ -51,8 +51,8 @@ describe("atalhos.js", () => {
     expect(lib.filtrar(lib.secoes(ORIGINAL), "editor.save").map((s: any) => s.secao)).toEqual(["mod:editor"]);
     expect(lib.filtrar(lib.secoes(ORIGINAL), "")).toHaveLength(4);
     expect(lib.filtrar(lib.secoes(ORIGINAL), "space.new")[0].linhas).toHaveLength(1);
-    const s = lib.sugestoes("agentshift.topo.nov", [{ name: "x", about: "agentshift.topo.nov" }]);
-    expect(s[0].name).toBe("agentshift.topo.novo-espaco");
+    const s = lib.sugestoes("jsmd-herdr.topo.nov", [{ name: "x", about: "jsmd-herdr.topo.nov" }]);
+    expect(s[0].name).toBe("jsmd-herdr.topo.novo-espaco");
     expect(lib.sugestoes("", [])).toEqual([]);
   });
 });
@@ -63,8 +63,8 @@ describe("comandos do mod", () => {
     const nomes = lib.COMANDOS_DO_MOD.map((c: any) => c.name);
     for (const c of Object.values(TECLAS)) expect(nomes).toContain(String(c).split(":")[0]);
     expect(lib.COMANDOS_DO_MOD.every((c: any) => c.about)).toBe(true);
-    expect(lib.sobre("agentshift.topo.espaco:3")).toContain("espaço");
+    expect(lib.sobre("jsmd-herdr.topo.espaco:3")).toContain("espaço");
     expect(lib.sobre("send:x")).toContain("Digita");
-    expect(lib.avisos({}, SECAO, null, "f5", "agentshift.topo.painel", [])).toEqual([]);
+    expect(lib.avisos({}, SECAO, null, "f5", "jsmd-herdr.topo.painel", [])).toEqual([]);
   });
 });

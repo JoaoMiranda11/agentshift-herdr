@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contar, corDoTipo, destino, espacoDoTerminal, idade, ordenar, reconciliar } from "../../mod/agentshift/lib/fila.js";
+import { contar, corDoTipo, destino, espacoDoTerminal, idade, ordenar, reconciliar } from "../../mod/jsmd-herdr/lib/fila.js";
 
 const ag = (address: string, status: string, space = "s1") => ({ address, status, space });
 const T0 = 1_000_000;

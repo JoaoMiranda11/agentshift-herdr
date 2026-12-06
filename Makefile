@@ -1,4 +1,4 @@
-# AgentShift (mod do herdr-app). Uso: make (lista os comandos)
+# jsmd-herdr (mod do herdr-app). Uso: make (lista os comandos)
 .DEFAULT_GOAL := help
 .PHONY: help core test check hooks captura instalar instalar-usuario
 
@@ -26,9 +26,9 @@ captura: ## Abre o mod na janela isolada e grava a captura. Uso: make captura AR
 
 instalar: ## Instala o mod e os layouts numa casa do herdr-app (pergunta antes). Uso: make instalar CASA=<pasta> [TECLAS=1]
 	@test -n "$(CASA)" || { echo "defina CASA=<pasta da casa do herdr-app>; nada vai para ~/.config sem um caminho explícito"; exit 1; }
-	@echo "Vai copiar mod/agentshift para $(CASA)/mods/agentshift e layouts/*.json para $(CASA)/layouts."
+	@echo "Vai copiar mod/jsmd-herdr para $(CASA)/mods/jsmd-herdr e layouts/*.json para $(CASA)/layouts."
 	@echo "Arquivos editados por você ou que não são deste instalador ficam como estão."
-	@test -z "$(TECLAS)" || echo "Também vai juntar as teclas do AgentShift à seção layout:agentshift-mod de $(CASA)/keys.json (nenhuma tecla sua é trocada)."
+	@test -z "$(TECLAS)" || echo "Também vai juntar as teclas do jsmd-herdr à seção layout:jsmd-herdr-mod de $(CASA)/keys.json (nenhuma tecla sua é trocada)."
 	@printf 'Instalar em %s? [s/N] ' "$(CASA)"; read r; [ "$$r" = s ] || { echo "nada feito"; exit 1; }
 	node instalar.ts --casa "$(CASA)"$(if $(TECLAS), --teclas)
 

@@ -1,0 +1,14 @@
+Orca for Herdr
+Copyright 2026 VladTemp27
+
+This layout's mods include code adapted from Herdr Desktop's shipped mods
+(https://github.com/herdrdev/herdr-app), licensed under the Apache License, Version 2.0.
+
+mods/as-portas of jsmd-herdr is derived from Orca's mods/live-ports (scan.js, main.js)
+and mods/resources (measure.js, main.js), and modified: one panel with ports and resources
+grouped by Herdr space, no stop/kill button, no git, Linux first (ss and /proc), texts in
+Portuguese. See varredura.js and main.js for the changes.
+
+Since 2026-12-02 this code lives in mods/jsmd-herdr/lib/portas.js and mods/jsmd-herdr/vistas/portas.js
+(the single jsmd-herdr mod), modified again: a view of the right panel, read only while shown with the
+window active, missing commands shown as a message.

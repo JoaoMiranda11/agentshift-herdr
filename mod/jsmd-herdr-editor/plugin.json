@@ -1,8 +1,8 @@
 {
   "id": "editor",
   "nome": "Editor",
-  "descricao": "O editor de arquivos numa aba central (mod à parte, com teclado próprio). Sem ele, os arquivos abrem no editor externo.",
-  "forma": "mod",
+  "descricao": "O editor de arquivos numa aba central (plugin de pasta própria, com teclado próprio). Sem ele, os arquivos abrem no editor externo.",
+  "forma": "plugin",
   "mod": "jsmd-herdr-editor",
   "layout": { "link_handlers": ["jsmd-herdr-editor"] }
 }

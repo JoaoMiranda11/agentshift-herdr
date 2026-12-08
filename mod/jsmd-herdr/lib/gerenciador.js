@@ -25,7 +25,7 @@ export function linhasDaOrigem(origem) {
 /** O que a forma diz para quem lê, e a dica do chip. */
 export const FORMAS = {
   embutido: { rotulo: "embutido", dica: "Fica em plugins/ dentro do jsmd-herdr; instalar ou remover recarrega o mod (~100 ms)" },
-  mod: { rotulo: "mod à parte", dica: "Roda como um mod separado, que troca estado com o jsmd-herdr por shared" },
+  plugin: { rotulo: "pasta própria", dica: "Fica na pasta dele em mods/, ao lado do jsmd-herdr, e troca estado com ele por shared" },
   terceiro: { rotulo: "de terceiros", dica: "Vem de um repositório público da lista permitida, com commit e hash fixos" },
 };
 
@@ -123,7 +123,7 @@ export function textosDoPlano(plano) {
 /** A procedência do plano: a cópia local (os nossos) ou o repositório permitido com commit e hash (terceiros). */
 export function procedencia(plugin) {
   const o = plugin?.origem;
-  const forma = plugin?.forma === "embutido" ? `embutido em plugins/${plugin.id}/` : `mod à parte em mods/${plugin?.mod ?? plugin?.id}/`;
+  const forma = plugin?.forma === "embutido" ? `embutido em plugins/${plugin.id}/` : `plugin de pasta própria em mods/${plugin?.mod ?? plugin?.id}/`;
   if (o?.tipo === "terceiro") return [`Repositório: ${o.repositorio} ✓ permitido`, `Commit: ${o.commit}`, `Hash: sha256:${o.hash}`, `Forma: ${forma}`];
   return [...(linhasDaOrigem(o) ?? ["Origem: cópia local"]), `Forma: ${forma}`];
 }

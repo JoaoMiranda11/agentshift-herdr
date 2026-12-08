@@ -236,9 +236,9 @@ describe("instalar", () => {
   });
 });
 
-describe("o editor (mod/jsmd-herdr-editor): plugin, mod à parte, desde a MP-b", () => {
+describe("o editor (mod/jsmd-herdr-editor): plugin de pasta própria, desde a MP-b", () => {
   it("o núcleo não o instala; pelo gerenciador ele entra com dono e hash, atualiza, preserva o editado e desinstala", () => {
-    escrever(fonte, "mod/jsmd-herdr-editor/plugin.json", JSON.stringify({ id: "editor", nome: "Editor", forma: "mod", mod: "jsmd-herdr-editor" }));
+    escrever(fonte, "mod/jsmd-herdr-editor/plugin.json", JSON.stringify({ id: "editor", nome: "Editor", forma: "plugin", mod: "jsmd-herdr-editor" }));
     escrever(fonte, "mod/jsmd-herdr-editor/main.js", "editor v1");
     escrever(fonte, "mod/jsmd-herdr-editor/lib/edit.js", "edit v1");
     escrever(fonte, "mod/jsmd-herdr/lib/registro.js", "registro");
@@ -269,7 +269,7 @@ describe("o editor (mod/jsmd-herdr-editor): plugin, mod à parte, desde a MP-b",
 
   it("a fonte deste repositório tem o editor como plugin, com mod.json focusable e o link.js", () => {
     const e = pluginsDaFonte(FONTE).get("editor")!;
-    expect(e.manifesto).toMatchObject({ forma: "mod", mod: "jsmd-herdr-editor" });
+    expect(e.manifesto).toMatchObject({ forma: "plugin", mod: "jsmd-herdr-editor" });
     expect([...e.arquivos!.keys()]).toEqual(expect.arrayContaining(["mods/jsmd-herdr-editor/main.js", "mods/jsmd-herdr-editor/link.js", "mods/jsmd-herdr-editor/mod.json"]));
     expect(JSON.parse(e.arquivos!.get("mods/jsmd-herdr-editor/mod.json")!.toString())).toMatchObject({ focusable: true, place: "none" });
   });

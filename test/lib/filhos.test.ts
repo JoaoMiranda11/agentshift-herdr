@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  agentesVisiveis, alternarDobrarFilhos, arvoreDeFilhos, estadoDoFilho, filhosQueEsperam, lerFilhos, limparFilhos, nomeDoFilho, origemDoFilho,
+  agentesVisiveis, alternarDobrarFilhos, arvoreDeFilhos, espacoDoPai, estadoDoFilho, filhosQueEsperam, lerFilhos, limparFilhos, nomeDoFilho, origemDoFilho,
   promoverFilho, temPainel, tipoDoFilho, voltarAFilho,
 } from "../../mod/jsmd-herdr/lib/filhos.js";
 import { estadoNosso } from "../../mod/jsmd-herdr/lib/arvore.js";
@@ -146,5 +146,20 @@ describe("dobrar e promover", () => {
   it("voltar a filho tira dos promovidos", () => {
     const e = voltarAFilho(promoverFilho(estadoVazio(), "b"), "b");
     expect(e.promovidos).toEqual([]);
+  });
+});
+describe("espacoDoPai (HERDR-115, decisão 9)", () => {
+  it("é o espaço do ancestral que está na barra; o neto vai ao do avô", () => {
+    const terms = [term("pai"), term("filho", { parent: "pai" }), term("neto", { parent: "filho" })];
+    const agentes = [{ address: "pai", space: "s1" }];
+    expect(espacoDoPai(terms, agentes, estadoVazio(), "filho")).toBe("s1");
+    expect(espacoDoPai(terms, agentes, estadoVazio(), "neto")).toBe("s1");
+  });
+
+  it("null quando não está sob um agente da barra, ou o pai não tem espaço", () => {
+    const terms = [term("pai"), term("filho", { parent: "pai" }), term("solto")];
+    expect(espacoDoPai(terms, [{ address: "pai", space: "s1" }], estadoVazio(), "solto")).toBeNull();
+    expect(espacoDoPai(terms, [{ address: "pai", space: null }], estadoVazio(), "filho")).toBeNull();
+    expect(espacoDoPai(terms, [], estadoVazio(), "filho")).toBeNull();
   });
 });

@@ -8,13 +8,13 @@ import { JANELAS } from "./janela.js";
 import { VISTAS_DO_NUCLEO, montarRegistro } from "./plugins.js";
 
 const opcoes = (mods, botoes) => ({ vistasDoNucleo: VISTAS_DO_NUCLEO, janelasDoNucleo: JANELAS.map((j) => j.id), mods, botoes });
-// `BOTOES` (os botões dos mods à parte no topo) só existe no índice que tem algum; o de antes não o exporta.
+// `BOTOES` (os botões dos plugins de pasta própria no topo) só existe no índice que tem algum; o de antes não o exporta.
 let atual = montarRegistro(indice.PLUGINS ?? [], opcoes(indice.MODS ?? [], /** @type {any} */ (indice).BOTOES ?? []));
 
 /** O registro (`lib/plugins.js`, `montarRegistro`). */
 export const registro = () => atual;
 
-/** Só para os testes: troca os plugins "instalados" (e os mods à parte: o padrão é o editor instalado; e os botões deles). */
+/** Só para os testes: troca os plugins "instalados" (e os plugins de pasta própria: o padrão é o editor instalado; e os botões deles). */
 export function usarPlugins(lista, mods = ["jsmd-herdr-editor"], botoes = []) {
   atual = montarRegistro(lista, opcoes(mods, botoes));
   return atual;

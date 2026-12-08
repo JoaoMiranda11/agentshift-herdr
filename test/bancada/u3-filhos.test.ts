@@ -1,8 +1,9 @@
 // Chats filhos de verdade na janela isolada: o pai num espaço e três filhos abertos por `hc run --bg --parent` (um que
 // espera, um de relato pelo rótulo, um que não é agente). Mede o que o calço não mede: o filho em segundo plano não vem
 // em `agents()` (pesquisa 6.17) e mesmo assim aparece sob o pai e em Notificações; promover pelo botão dá uma aba ao
-// filho (`terminal.keep`) e o botão direito na linha dele, já promovida, o devolve (`terminal.park`). AS_CAPTURAS
-// guarda as capturas. As coordenadas saem delas (janela sem gerenciador); AS_U3=<json> troca sem editar o teste.
+// filho no espaço do pai (rótulos `herdr.space`/`herdr.tab`, HERDR-115) e o botão direito na linha dele, já promovida,
+// o devolve (`terminal.park`). AS_CAPTURAS guarda as capturas. As coordenadas saem delas (janela sem gerenciador);
+// AS_U3=<json> troca sem editar o teste.
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

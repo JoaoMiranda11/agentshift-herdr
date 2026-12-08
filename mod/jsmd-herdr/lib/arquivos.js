@@ -295,7 +295,7 @@ export function itensDoMenu(alvo) {
       mais("excluir", "Excluir…", "arquivos/lixeira", { perigo: true });
     }
   } else {
-    // Sem o editor (um plugin, mod à parte), o item não existe: o externo abre o arquivo.
+    // Sem o editor (um plugin de pasta própria), o item não existe: o externo abre o arquivo.
     if (!alvo.semEditor) mais("editor", "Abrir no editor", "file-text");
     if (local) {
       mais("externo", alvo.padrao ? `Abrir com ${alvo.padrao}` : "Abrir com o editor externo", "link");

@@ -54,7 +54,7 @@ O orçamento de desempenho é a seção 4.1 do plano. Escreva o código já assi
   (`../../vistas/ui.js`, `../../vistas/estado.js`, `../../lib/*`), como qualquer vista; o `plugin.js` continua sem a
   plataforma. O bloco do layout e a tecla vão no `plugin.json`: o instalador gera o layout e junta a tecla.
 - **Sem um plugin, nada dele existe** (L14): nem aba, nem tecla, nem bloco no layout, nem item de menu. O editor é
-  plugin (mod à parte): pergunte a `editorInstalado()` (`vistas/estado.js`) antes de oferecer "Abrir no editor".
+  plugin de pasta própria: pergunte a `editorInstalado()` (`vistas/estado.js`) antes de oferecer "Abrir no editor".
 - **O que espera um `await` depois de um clique vai numa tarefa** (`cx.spawn(async (cx) => …)`), cujo `cx` vale
   enquanto ela vive.
 

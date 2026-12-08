@@ -31,6 +31,7 @@ export function nomeDaAba(aba, paineis = [], agentes = []) {
   if (aba?.named && aba.name) return aba.name;
   const agente = agenteDaAba(aba, agentes);
   if (agente?.pane_name) return agente.pane_name;
+  if (agente?.remoto) return "Remote Control"; // o título do terminal é o do bash: o claude rc não põe título
   const painel = painelDaAba(aba, paineis);
   const titulo = tituloUtil(agente?.title, agente?.program, pastaDoAgente(agente, paineis))
     ?? tituloUtil(painel?.title, painel?.program, painel?.cwd);
@@ -111,12 +112,16 @@ export function arvoreDoGrupo(espacos, repoDe) {
   return soltos.map((s) => ({ espaco: s, worktrees: filhos.get(s.id) ?? [] }));
 }
 
-/** O que a pílula da aba (e a linha guardada na barra) mostram. */
-export function dadosDaAba(a, espaco, paineis, agentes, itemDe = new Map()) {
+/**
+ * O que a pílula da aba (e a linha guardada na barra) mostram. `fixados`: os endereços dos terminais fixados
+ * (`fixadosDe`, lib/fixar.js); a aba está fixada se um terminal dela estiver.
+ */
+export function dadosDaAba(a, espaco, paineis, agentes, itemDe = new Map(), fixados = new Set()) {
   const painel = painelDaAba(a, paineis);
   const programa = agenteDaAba(a, agentes)?.program ?? painel?.program ?? null;
   return {
     id: a.id, nome: nomeDaAba(a, paineis, agentes), programa, pasta: painel?.cwd ?? espaco?.folder ?? null,
     estado: estadoDaAba(a, agentes, itemDe), ativa: a.active,
+    fixada: (paineis ?? []).some((p) => p?.tab === a.id && p.terminal && fixados.has(p.terminal)),
   };
 }

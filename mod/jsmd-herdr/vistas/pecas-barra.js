@@ -7,7 +7,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { idade as idadeRelativa } from "../lib/sessoes.js";
 import { corDoTipo } from "../lib/fila.js";
-import { MAX_NOME, nomeComPrograma, nomeCurto } from "../lib/nome.js";
+import { nomeComPrograma } from "../lib/nome.js";
 import { blocoDePasta, botao, contador, etiqueta, icone, iconeDoPrograma, marcaDeEstado, monograma, palavraDoEstado, segurar, selo, translucida } from "./ui.js";
 
 /** Título de seção: 11 px, maiúsculas, apagado. */
@@ -138,12 +138,13 @@ export function linhaAgente(t, {
     .when(Boolean(aoDireito), (el) => el.on_mouse_down("right", aoDireito))
     .when(Boolean(realce?.linha), (el) => el.child(linhaDeQueda(t, `queda-${id}`, realce.linha)))
     .child(icone ?? iconeDoPrograma(t, a.program, 14))
-    .child(div().flex_1().min_w(0).truncate().child(nomeCurto(nome, MAX_NOME.linha)))
+    .child(div().flex_1().min_w(0).truncate().child(nome))
     .when(temFilhos && filhos.dobrado && Boolean(filhos.urgenteFilhos), (el) => el.child(div().id(`urgente-filhos-${a.address}`).flex_none()
       .child(marcaDeEstado(t, filhos.urgenteFilhos, 6))))
     .when(temFilhos && filhos.dobrado, (el) => el.child(div().id(`chip-filhos-${a.address}`).h(15).px(4).flex_none().rounded(6).bg(t.raised)
       .text_size(10).text_color(t.muted).tooltip(`${filhos.n} chats filhos ocultos`).child(String(filhos.n))))
-    .child(div().id(`estado-${a.address}`).flex_none().child(marcaDeEstado(t, estado, 7)))
+    // o Remote Control não informa estado: sem marca (um anel "parado" diria o que não se sabe)
+    .when(!a.remoto, (el) => el.child(div().id(`estado-${a.address}`).flex_none().child(marcaDeEstado(t, estado, 7))))
     .when(sobre, (el) => el.child(botao(t, { id: `fechar-${a.address}`, icone: "close", dica: "Fechar o terminal", tamanho: 18, aoClicar: aoFechar })))
     .when(temFilhos && Boolean(filhos.aoDobrar), (el) => el.child(botao(t, {
       id: `dobrar-filhos-${a.address}`, icone: filhos.dobrado ? "chevron-right" : "chevron-down", tamanho: 18,
@@ -170,7 +171,7 @@ export function linhaFilho(t, {
     .on_click(aoClicar)
     .on_mouse_down("right", aoDireito)
     .child(iconeDoPrograma(t, agente?.program ?? term.program, 12))
-    .child(div().flex_1().min_w(0).truncate().child(nomeCurto(nome, MAX_NOME.linha)))
+    .child(div().flex_1().min_w(0).truncate().child(nome))
     .child(seloTipoFilho(t, tipo, seloDica))
     .child(div().id(`estado-filho-${term.address}`).flex_none().child(marcaDeEstado(t, estado, 6)))
     .when(sobre && !promovido, (el) => el.child(botao(t, {
@@ -200,7 +201,7 @@ export function linhaPrecisa(t, { terminal, programa, nome, tipo, origem, idade,
     .on_click(aoClicar)
     .child(h_flex().gap(7).items_center().text_size(12.5)
       .child(iconeDoPrograma(t, programa, 14))
-      .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(nomeCurto(nome, MAX_NOME.linha)))
+      .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(nome))
       .child(etiqueta(t, estado, cor, `palavra-${terminal}`)))
     .child(h_flex().pl(21).gap(6).items_center().text_size(11).text_color(t.dim)
       .child(div().flex_1().min_w(0).truncate().child(origem))
@@ -352,7 +353,7 @@ export function linhaArquivada(t, { id, entrada, programa, recuo, agora, sobre, 
     .on_hover(aoPassar)
     .when(Boolean(aoDireito), (el) => el.on_mouse_down("right", aoDireito))
     .child(iconeDoPrograma(t, programa, 14).opacity(0.75))
-    .child(div().flex_1().min_w(0).truncate().child(nomeCurto(entrada.titulo || "(sem título)", MAX_NOME.linha)))
+    .child(div().flex_1().min_w(0).truncate().child(entrada.titulo || "(sem título)"))
     .when(!sobre, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(idadeTxt)))
     .when(sobre, (el) => el
       .child(botao(t, { id: `retomar-${id}`, icone: "refresh", rotulo: "Retomar", tamanho: 20,
@@ -369,7 +370,7 @@ export function linhaAbaGuardada(t, { id, nome, programa, estado, recuo, sobre, 
     .on_click(aoClicar)
     .on_hover(aoPassar)
     .child(iconeDoPrograma(t, programa, 14))
-    .child(div().flex_1().min_w(0).truncate().child(nomeCurto(nome, MAX_NOME.linha)))
+    .child(div().flex_1().min_w(0).truncate().child(nome))
     .child(marcaDeEstado(t, estado, 7))
     .when(sobre, (el) => el.child(botao(t, { id: `fechar-guardada-${id}`, icone: "close", tamanho: 18, dica: "Fechar a aba guardada", aoClicar: aoFechar })));
 }

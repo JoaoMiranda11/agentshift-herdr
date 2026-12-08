@@ -1,5 +1,5 @@
 // MP-b: a extensão do contrato (lib/plugins.js) para o plugin com tela (Q1, Q2): vistas, janelas do painel e o ponto
-// de extensão da barra; os mods à parte no índice; e o layout instalado gerado a partir do layout base mais os blocos
+// de extensão da barra; os plugins de pasta própria no índice; e o layout instalado gerado a partir do layout base mais os blocos
 // dos plugins (o herdr mostra erro num bloco de mod ausente e mexe sozinho no `link_handlers`: pesquisa 6.15).
 import { describe, expect, it } from "vitest";
 import { canonicoDoLayout, gerarIndice, montarLayout, montarRegistro, validarBotoesDoPlugin, validarLayoutDoPlugin } from "../../mod/jsmd-herdr/lib/plugins.js";
@@ -35,7 +35,7 @@ describe("montarRegistro: vistas, janelas e barra", () => {
     expect(r.barra.botaoDoCabecalho).toEqual([]);
   });
 
-  it("sem plugin: nenhuma vista, janela ou gancho, e nenhum mod à parte", () => {
+  it("sem plugin: nenhuma vista, janela ou gancho, e nenhum plugin de pasta própria", () => {
     const r = montarRegistro([]);
     expect(r).toMatchObject({ vistas: {}, janelas: [], barra: { iconeDoAgente: [], botaoDoCabecalho: [] }, mods: [] });
   });
@@ -53,7 +53,7 @@ describe("montarRegistro: vistas, janelas e barra", () => {
     expect(r.erros.join("\n")).toMatch(/b: vista ok repetida/);
   });
 
-  it("os mods à parte instalados vêm do índice (só nomes válidos, sem o próprio jsmd-herdr)", () => {
+  it("os plugins de pasta própria instalados vêm do índice (só nomes válidos, sem o próprio jsmd-herdr)", () => {
     expect(montarRegistro([], { mods: ["jsmd-herdr-editor", "jsmd-herdr", "X", "skillshare-mod"] }).mods).toEqual(["jsmd-herdr-editor", "skillshare-mod"]);
   });
 });
@@ -68,8 +68,8 @@ describe("as vistas do núcleo", () => {
   });
 });
 
-describe("gerarIndice com os mods à parte", () => {
-  it("exporta PLUGINS (imports estáticos) e MODS (os nomes dos mods à parte instalados)", () => {
+describe("gerarIndice com os plugins de pasta própria", () => {
+  it("exporta PLUGINS (imports estáticos) e MODS (os nomes dos plugins de pasta própria instalados)", () => {
     const t = gerarIndice(["portas"], ["jsmd-herdr-editor"]);
     expect(t).toContain('import p_portas from "./portas/plugin.js";');
     expect(t).toContain("export const PLUGINS = [p_portas];");
@@ -106,7 +106,7 @@ describe("montarLayout", () => {
   });
 });
 
-describe("montarLayout: os encaixes de um mod à parte com painel próprio (M5, a receita do skillshare)", () => {
+describe("montarLayout: os encaixes de um plugin de pasta própria com painel próprio (M5, a receita do skillshare)", () => {
   // O pedaço do layout de verdade que importa: a barra de cima (`topo`) numa coluna e a área de trabalho (`work-body`).
   const BASE_M5 = {
     id: "root", type: "row", titlebar: "none",
@@ -151,14 +151,14 @@ describe("montarLayout: os encaixes de um mod à parte com painel próprio (M5, 
   });
 });
 
-describe("o botão de um mod à parte nas ferramentas do topo (botoes, ajustes de 2026-12-05)", () => {
+describe("o botão de um plugin de pasta própria nas ferramentas do topo (botoes, ajustes de 2026-12-05)", () => {
   const COLUNA = { id: "ss-panel", type: "column", hidden: true, children: [{ id: "ss", type: "block", content: { mod: "ss" } }] };
   const BOTAO = { coluna: "ss-panel", icone: "mark.svg", dica: "Painel do ss: abre ou fecha a coluna" };
   const m = (extra: any = {}) => ({ forma: "terceiro", mod: "ss", layout: { lado: [COLUNA] }, botoes: [BOTAO], ...extra });
 
   it("valida: um botão por coluna do lado do próprio plugin, ícone dentro da pasta do mod (SVG) e dica", () => {
     expect(validarBotoesDoPlugin(m())).toEqual([]);
-    expect(validarBotoesDoPlugin({ forma: "mod", mod: "x" })).toEqual([]);
+    expect(validarBotoesDoPlugin({ forma: "plugin", mod: "x" })).toEqual([]);
     const erros = (botoes: any, extra: any = {}) => validarBotoesDoPlugin(m({ botoes, ...extra })).join("\n");
     expect(erros([{ ...BOTAO, coluna: "painel" }])).toMatch(/coluna/);
     expect(erros([{ ...BOTAO, icone: "../jsmd-herdr/icones/gear.svg" }])).toMatch(/ícone/);
@@ -167,10 +167,10 @@ describe("o botão de um mod à parte nas ferramentas do topo (botoes, ajustes d
     expect(erros([{ ...BOTAO, dica: "" }])).toMatch(/dica/);
     expect(erros([BOTAO, BOTAO])).toMatch(/repetid/);
     expect(erros("x")).toMatch(/lista/);
-    expect(validarBotoesDoPlugin({ forma: "embutido", botoes: [BOTAO] }).join("\n")).toMatch(/mod à parte/);
+    expect(validarBotoesDoPlugin({ forma: "embutido", botoes: [BOTAO] }).join("\n")).toMatch(/plugin de pasta própria/);
   });
 
-  it("o índice leva os botões dos mods à parte (sem nenhum, nem a linha); o registro só aceita botão de mod instalado", () => {
+  it("o índice leva os botões dos plugins de pasta própria (sem nenhum, nem a linha); o registro só aceita botão de mod instalado", () => {
     const b = { mod: "ss", coluna: "ss-panel", icone: "mods/ss/mark.svg", dica: "Painel do ss" };
     expect(gerarIndice([], ["ss"])).not.toContain("BOTOES");
     expect(gerarIndice([], ["ss"], [b])).toContain(`export const BOTOES = ${JSON.stringify([b])};`);

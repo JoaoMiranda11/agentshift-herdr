@@ -52,6 +52,19 @@ export function iconeDoPrograma(t, programa, tamanho = 14) {
 }
 
 /**
+ * O ícone de uma linha com selos pequenos nos cantos da direita: `remoto` (a antena do Remote Control, embaixo) e
+ * `fixado` (o alfinete do pin, em cima). Cada selo é o id do elemento (para os testes), ou null para não ter.
+ */
+export function comSelos(t, base, { remoto = null, fixado = null }, tamanho = 14) {
+  // sem fundo: o da linha muda com o foco e o hover, e um círculo fixo vira mancha
+  const selo = (id, nome) => div().id(id).absolute().right(-6).size(10).child(svg(icone(nome)).size(10).text_color(t.accent));
+  return div().relative().size(tamanho).flex_none()
+    .child(base)
+    .when(Boolean(remoto), (el) => el.child(selo(remoto, "remoto").bottom(-5)))
+    .when(Boolean(fixado), (el) => el.child(selo(fixado, "fixado").top(-5)));
+}
+
+/**
  * A marca do estado de um agente: trabalhando gira; espera você é um ponto cheio de alerta; terminou (não lido) é um
  * ponto cheio de "pronto"; ocioso é um anel apagado. Sempre devolve um elemento.
  */

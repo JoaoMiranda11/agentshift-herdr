@@ -1,6 +1,6 @@
 // Instala o mod do jsmd-herdr numa casa do herdr-app: `mod/jsmd-herdr/**` vai para `<casa>/mods/jsmd-herdr/**` e
 // `layouts/*.json` para `<casa>/layouts/` (o `jsmd-herdr-mod.json` é gerado: o base mais os blocos dos plugins
-// instalados). O editor (`mod/jsmd-herdr-editor/`) é um plugin, mod à parte, que entra pelo gerenciador (MP-b).
+// instalados). O editor (`mod/jsmd-herdr-editor/`) é um plugin de pasta própria, que entra pelo gerenciador (MP-b).
 //
 // Só mexe no que é dele. O que instalou fica em `<casa>/data/jsmd-herdr-mod/instalado.json` com o sha256 de cada arquivo:
 //  - arquivo cujo conteúdo ainda bate com o registro é nosso e pode ser atualizado ou removido;
@@ -44,7 +44,7 @@ const REGISTRO = REGISTRO_DA_INSTALACAO;
 export { PASTAS_DE_DADOS };
 /** O que o instalador pode possuir na casa; o registro com outro caminho é ignorado (não apaga o que não é do mod). */
 const PREFIXOS = ["mods/jsmd-herdr/", "mods/jsmd-herdr-editor/", "layouts/"];
-/** O mod do núcleo (`mod/jsmd-herdr`). Os outros mods da fonte (o editor) são plugins, mod à parte (MP-b). */
+/** O mod do núcleo (`mod/jsmd-herdr`). Os outros mods da fonte (o editor) são plugins de pasta própria (MP-b). */
 const MODS = ["jsmd-herdr"];
 /** O keys.json da casa: só é tocado com `--teclas`, e só para acrescentar. */
 const TECLAS_ARQUIVO = "keys.json";
@@ -363,7 +363,7 @@ export function instalar(o: Opcoes): Resumo {
 
 /**
  * Os plugins que a reinstalação do núcleo traz numa casa que já tinha o mod: os da configuração (a primeira vez depois
- * dos plugins, MP-a), os que substituem arquivos que o núcleo tinha (Portas, MP-b) e os mods à parte que eram do núcleo
+ * dos plugins, MP-a), os que substituem arquivos que o núcleo tinha (Portas, MP-b) e os plugins de pasta própria que eram do núcleo
  * (o editor): estes são adotados, com os arquivos onde estão.
  */
 function migracao(casa: string, raiz: string, antes: Record<string, string>, jaTinhaOMod: boolean) {
@@ -376,7 +376,7 @@ function migracao(casa: string, raiz: string, antes: Record<string, string>, jaT
   for (const [id, e] of cat) {
     if (reg.plugins[id]) continue;
     if (e.manifesto.substitui?.some((f) => antes[f])) migrar.add(id);
-    const mod = e.manifesto.forma === "mod" ? e.manifesto.mod : null;
+    const mod = e.manifesto.forma === "plugin" ? e.manifesto.mod : null;
     const doNucleo = mod ? Object.fromEntries(Object.entries(antes).filter(([rel]) => rel.startsWith(`mods/${mod}/`))) : {};
     if (Object.keys(doNucleo).length) {
       adotar[id] = doNucleo;
@@ -389,14 +389,14 @@ function migracao(casa: string, raiz: string, antes: Record<string, string>, jaT
 // --- plugins ------------------------------------------------------------------------------------------------------
 //
 // Três formas (D81, D82, D84; MP-b): o embutido (`mod/jsmd-herdr/plugins/<id>/`, entra pelo índice de imports), o mod à
-// parte nosso (`mod/<nome>/plugin.json` com `forma: "mod"`, como o editor: os arquivos vão para `mods/<nome>/`) e o de
+// parte nosso (`mod/<nome>/plugin.json` com `forma: "plugin"`, como o editor: os arquivos vão para `mods/<nome>/`) e o de
 // terceiros (só da `LISTA_PERMITIDA`, com repositório público, commit e hash fixos; o único que usa `git` e rede). Um
 // plugin com tela traz no `plugin.json` o bloco do layout (`layout.janelas`/`layout.centro`, `layout.link_handlers`) e a
 // tecla (`teclas`): o layout instalado é gerado (`montarLayout`) e a tecla vai à seção do keys.json, se a pessoa a tem.
 // Ordem de gravação (pesquisa 6.13.2 e 6.15): ao instalar, arquivos, teclas, layout e o índice por último; ao remover,
 // layout, teclas e o índice primeiro, depois os arquivos.
 
-/** O que é do registro dos plugins, e não do núcleo: `mods/jsmd-herdr/plugins/**` e as pastas dos mods à parte dele. */
+/** O que é do registro dos plugins, e não do núcleo: `mods/jsmd-herdr/plugins/**` e as pastas dos plugins de pasta própria dele. */
 const PREFIXO_DOS_PLUGINS = `mods/${MODS[0]}/${PASTA_DOS_PLUGINS}/`;
 const CAMINHO_DO_INDICE = `mods/${MODS[0]}/${INDICE}`;
 /** O layout do mod: gerado do `layouts/jsmd-herdr-mod.json` da fonte mais os blocos dos plugins instalados. */
@@ -411,8 +411,8 @@ const MODS_RESERVADOS = new Set(["jsmd-herdr", "jsmd-herdr-editor", "toast", "pa
 export type Origem =
   | { tipo: "local"; caminho: string; commit: string | null; alterada: boolean }
   | { tipo: "terceiro"; repositorio: string; commit: string; hash: string };
-type Forma = "embutido" | "mod" | "terceiro";
-/** Um botão do mod à parte nas ferramentas do topo: abre e fecha a coluna do `lado` dele (ajustes de 2026-12-05). */
+type Forma = "embutido" | "plugin" | "terceiro";
+/** Um botão do plugin de pasta própria nas ferramentas do topo: abre e fecha a coluna do `lado` dele (ajustes de 2026-12-05). */
 type BotaoDoPlugin = { coluna: string; icone: string; dica: string };
 type ItemDoPlugin = { nome: string; forma: Forma; origem: Origem; instaladoEm: string; mod?: string; layout?: any; teclas?: Record<string, string>; botoes?: BotaoDoPlugin[] };
 /** O registro dos plugins: a fonte do mod, os plugins instalados, cada arquivo com dono e hash, e a forma do layout gerado. */
@@ -600,8 +600,8 @@ function arquivosDaPasta(dir: string, prefixo: string): Map<string, Buffer> {
 }
 
 /**
- * Os plugins nossos que a fonte oferece: os embutidos (`mod/jsmd-herdr/plugins/<id>/plugin.json`) e os mods à parte
- * (`mod/<nome>/plugin.json` com `forma: "mod"` e `mod` igual ao nome da pasta), com os arquivos de cada um.
+ * Os plugins nossos que a fonte oferece: os embutidos (`mod/jsmd-herdr/plugins/<id>/plugin.json`) e os plugins de pasta própria
+ * (`mod/<nome>/plugin.json` com `forma: "plugin"` e `mod` igual ao nome da pasta), com os arquivos de cada um.
  */
 export function pluginsDaFonte(raiz: string): Map<string, Entrada> {
   const achados = new Map<string, Entrada>();
@@ -630,8 +630,8 @@ export function pluginsDaFonte(raiz: string): Map<string, Entrada> {
       } catch {
         continue;
       }
-      if (m?.forma !== "mod" || m.mod !== d.name || typeof m.id !== "string" || !RE_ID.test(m.id) || achados.has(m.id)) continue;
-      achados.set(m.id, { manifesto: manifestoDe(m, m.id, "mod", base), arquivos: arquivosDaPasta(join(mods, d.name), `mods/${d.name}/`) });
+      if (m?.forma !== "plugin" || m.mod !== d.name || typeof m.id !== "string" || !RE_ID.test(m.id) || achados.has(m.id)) continue;
+      achados.set(m.id, { manifesto: manifestoDe(m, m.id, "plugin", base), arquivos: arquivosDaPasta(join(mods, d.name), `mods/${d.name}/`) });
     }
   return new Map([...achados].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
@@ -726,7 +726,16 @@ function buscarTerceiro(t: Terceiro, git = "git"): Map<string, Buffer> {
 
 const REGISTRO_VAZIO = (): RegistroDosPlugins => ({ versao: 1, origem: null, plugins: {}, arquivos: {} });
 
-/** Os mods à parte do registro (o editor, os de terceiros). */
+/**
+ * A forma gravada no registro. `"mod"` é o nome antigo de `"plugin"` (até 2026-12-06, quando "mod à parte" virou plugin
+ * de pasta própria): a casa instalada antes passa ao nome novo na próxima gravação do registro.
+ */
+export function formaDoRegistro(forma: unknown): Forma {
+  if (forma === "plugin" || forma === "mod") return "plugin";
+  return forma === "terceiro" ? "terceiro" : "embutido";
+}
+
+/** Os plugins de pasta própria do registro (o editor, os de terceiros). */
 const modsDoRegistro = (reg: { plugins: Record<string, ItemDoPlugin> }) =>
   [...new Set(Object.values(reg.plugins).filter((p) => p.forma !== "embutido" && typeof p.mod === "string" && RE_ID.test(p.mod) && p.mod !== MODS[0]).map((p) => p.mod!))].sort();
 const ehDosPlugins = (rel: string, mods: string[]) => rel.startsWith(PREFIXO_DOS_PLUGINS) || mods.some((m) => rel.startsWith(`mods/${m}/`));
@@ -746,7 +755,7 @@ export function lerRegistroDosPlugins(casa: string): { registro: RegistroDosPlug
     if (r.origem && (typeof r.origem.caminho === "string" || typeof r.origem.repositorio === "string")) reg.origem = r.origem;
     for (const [id, v] of Object.entries(r.plugins ?? {})) {
       if (!RE_ID.test(id) || !ehObjeto(v)) continue;
-      const item = { ...(v as ItemDoPlugin), forma: (["mod", "terceiro"].includes((v as any).forma) ? (v as any).forma : "embutido") as Forma };
+      const item = { ...(v as ItemDoPlugin), forma: formaDoRegistro((v as any).forma) };
       if (item.forma !== "embutido" && (typeof item.mod !== "string" || !RE_ID.test(item.mod) || item.mod === MODS[0])) continue;
       reg.plugins[id] = item;
     }
@@ -808,7 +817,7 @@ function gravarDoPlugin(casa: string, reg: RegistroDosPlugins, rel: string, cont
 /** O `plugin.js` do plugin embutido está na casa, como arquivo comum. */
 const temPluginJs = (casa: string, id: string) => olhar(join(casa, `${PREFIXO_DOS_PLUGINS}${id}/plugin.js`)).tipo === "arquivo";
 
-/** O texto do índice para o registro: os embutidos cujo `plugin.js` está na casa, e os mods à parte. */
+/** O texto do índice para o registro: os embutidos cujo `plugin.js` está na casa, e os plugins de pasta própria. */
 function indiceDo(casa: string, reg: RegistroDosPlugins): { texto: string; fora: string[] } {
   const embutidos = Object.keys(reg.plugins).filter((id) => reg.plugins[id].forma === "embutido").sort();
   const fora = embutidos.filter((id) => !temPluginJs(casa, id));
@@ -909,7 +918,7 @@ function alinharTerceiros(reg: RegistroDosPlugins, cat: Map<string, Entrada>): v
 }
 
 /**
- * Com o layout editado à mão (preservado), o que ele ainda tem de um mod à parte com botão nosso fora da área de
+ * Com o layout editado à mão (preservado), o que ele ainda tem de um plugin de pasta própria com botão nosso fora da área de
  * trabalho: o encaixe antigo (o `skillshare-toggle` da M5). Um aviso por bloco; o topo, enquanto isso, não desenha o
  * nosso botão para a mesma coluna (seriam dois).
  */
@@ -932,7 +941,7 @@ function avisosDoEncaixeAntigo(casa: string, reg: RegistroDosPlugins): string[] 
   return achados;
 }
 
-/** Os botões dos mods à parte do registro, com o ícone já no caminho da casa (para o índice). */
+/** Os botões dos plugins de pasta própria do registro, com o ícone já no caminho da casa (para o índice). */
 const botoesDoRegistro = (reg: { plugins: Record<string, ItemDoPlugin> }) =>
   Object.keys(reg.plugins).sort().flatMap((id) => {
     const p = reg.plugins[id];
@@ -942,7 +951,7 @@ const botoesDoRegistro = (reg: { plugins: Record<string, ItemDoPlugin> }) =>
 
 /**
  * A ordem em que os arquivos de um plugin são gravados: cada arquivo salvo recarrega o mod, então o que importa os
- * outros vai por último. No embutido, o `plugin.js` (o índice pode já importá-lo); no mod à parte, o `main.js` e, por
+ * outros vai por último. No embutido, o `plugin.js` (o índice pode já importá-lo); no plugin de pasta própria, o `main.js` e, por
  * fim, o `version.js` (a receita do skillshare: a cópia que lê a versão nova já tem todos os arquivos novos).
  */
 export function ordemDeGravacao(rels: string[], id: string, mod?: string): string[] {
@@ -1471,7 +1480,7 @@ function estadoDe(casa: string, reg: RegistroDosPlugins, id: string, e: Entrada 
 }
 
 /**
- * No registro, mas fora do que a casa usa: o embutido que o índice não importa, o mod à parte fora do `MODS` do índice,
+ * No registro, mas fora do que a casa usa: o embutido que o índice não importa, o plugin de pasta própria fora do `MODS` do índice,
  * ou um bloco do layout dele que o layout da casa não tem (uma instalação que caiu entre as fases).
  */
 function pendenteDe(casa: string, reg: RegistroDosPlugins, id: string): boolean {
@@ -1570,7 +1579,7 @@ function sincronizarPlugins({ casa, raiz, forcar, migrar, adotar, indiceNovo, nu
   const origem = origemDe(raiz);
   reg.origem = origem;
   const resumo: ResumoDosPlugins = { instalados: [], atualizados: [], preservados: [], removidos: [], indice: "igual" };
-  // O mod à parte que era do núcleo (o editor antes da MP-b): os arquivos passam ao plugin com o hash que tinham.
+  // O plugin de pasta própria que era do núcleo (o editor antes da MP-b): os arquivos passam ao plugin com o hash que tinham.
   for (const [id, arquivos] of Object.entries(adotar)) for (const [rel, hash] of Object.entries(arquivos)) reg.arquivos[rel] ??= { dono: id, hash };
   // Os instalados que a fonte ainda tem seguem a fonte (os de terceiros ficam no commit fixado); os que ela não tem
   // mais ficam como estão.
@@ -1622,7 +1631,7 @@ export function pluginsUsados(casa: string, disponiveis: Manifesto[]): string[] 
   return [...new Set([...usados, ...esperas].map((m) => m.id))].sort();
 }
 
-/** Desinstalar o mod: o índice primeiro, depois os arquivos intactos de cada plugin (e dos mods à parte), e o registro. */
+/** Desinstalar o mod: o índice primeiro, depois os arquivos intactos de cada plugin (e dos plugins de pasta própria), e o registro. */
 function desinstalarPlugins(casa: string, ficaram: Set<string>, removidos: string[]): void {
   const { registro: reg, existe, ilegivel } = lerRegistroDosPlugins(casa);
   if (!existe) return;

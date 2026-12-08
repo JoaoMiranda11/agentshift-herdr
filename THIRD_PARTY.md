@@ -26,7 +26,7 @@ executado.
 - **Origem:** minchenlee/flockbook, pasta `herdr-app/`, licença MIT (Copyright 2026 Minchen Lee; texto em
   `mod/jsmd-herdr/licencas/flockbook-LICENSE`), commit 06de854 (`refs/flockbook/`, só leitura).
 - **Ícones (refeitura da M1, 2026-12-02):** os 30 SVGs de `mods/flockbook/icons/` copiados sem mudança para
-  `mod/jsmd-herdr/icones/` (os de `icones/arquivos/` são do próprio jsmd-herdr, da H2f).
+  `mod/jsmd-herdr/icones/` (os de `icones/arquivos/` são do próprio jsmd-herdr, da H2f, e o `remoto.svg` e o `fixado.svg` também).
 - **Visão geral:** `mods/flockbook/overview.js`.
 - **O que veio (M1, 2026-12-02):** só o desenho, reescrito em `mod/jsmd-herdr/vistas/geral.js`, sem copiar trechos: um
   cartão por aba, de altura fixa (64 px), em grade de colunas iguais calculada pela largura, agrupado por estado ou

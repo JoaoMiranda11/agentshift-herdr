@@ -92,11 +92,27 @@ const cenaAg = {
 const ag = (id: string) => ({ tipo: "agente", id });
 
 describe("agente e aba", () => {
-  it("agente no mesmo espaço reordena; outro espaço não", () => {
+  it("agente no mesmo espaço reordena; outro espaço sem `cena.espaco` não faz nada", () => {
     expect(efeitoDoArrasto(ag("s1"), { tipo: "agente", id: "s2" }, cenaAg)).toEqual({
       acao: "moverAgente", espaco: "s1", chave: "k1", ordem: ["s2", "s1"],
     });
     expect(efeitoDoArrasto(ag("s1"), { tipo: "agente", id: "s3" }, cenaAg)).toBeNull();
+  });
+  it("HERDR-115: agente sobre outro espaço, ou sobre agente de outro espaço, muda o chat de espaço e realça o espaço", () => {
+    const cena2 = {
+      ...cenaAg,
+      espaco: (id: string) => ({ s1: { maquina: null }, s2: { maquina: null }, r1: { maquina: "pc2" } } as any)[id] ?? null,
+    };
+    expect(efeitoDoArrasto(ag("s1"), { tipo: "espaco", id: "s2" }, cena2)).toEqual({ acao: "moverParaEspaco", terminal: "s1", espaco: "s2" });
+    expect(efeitoDoArrasto(ag("s1"), { tipo: "agente", id: "s3" }, cena2)).toEqual({ acao: "moverParaEspaco", terminal: "s1", espaco: "s2" });
+    expect(realceDoArrasto(ag("s1"), { tipo: "espaco", id: "s2" }, cena2)).toEqual({ tipo: "espaco", espaco: "s2" });
+    expect(realceDoArrasto(ag("s1"), { tipo: "agente", id: "s3" }, cena2)).toEqual({ tipo: "espaco", espaco: "s2" });
+    // o próprio espaço, espaço de outra máquina ou que não existe: nada
+    expect(efeitoDoArrasto(ag("s1"), { tipo: "espaco", id: "s1" }, cena2)).toBeNull();
+    expect(efeitoDoArrasto(ag("s1"), { tipo: "espaco", id: "r1" }, cena2)).toBeNull();
+    expect(efeitoDoArrasto(ag("s1"), { tipo: "espaco", id: "x" }, cena2)).toBeNull();
+    // no mesmo espaço continua só reordenando
+    expect(efeitoDoArrasto(ag("s1"), { tipo: "agente", id: "s2" }, cena2)).toMatchObject({ acao: "moverAgente" });
   });
   const cenaAba = { aba: (id: string) => ({ a: { index: 1 }, b: { index: 2 }, c: { index: 3 } })[id] };
   it("janela do painel sobre outra: a ordem inteira, com a arrastada no lugar do alvo", () => {

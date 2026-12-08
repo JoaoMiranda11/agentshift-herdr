@@ -23,7 +23,7 @@ export function filhoAtivo(arvore, idDoStack) {
 }
 
 /**
- * As colunas do lado (o encaixe `lado` de um mod à parte com painel próprio): os filhos da área de trabalho
+ * As colunas do lado (o encaixe `lado` de um plugin de pasta própria com painel próprio): os filhos da área de trabalho
  * (`work-body`) fora do `centro` e do `painel`. Só elas a ação `topo.lado:<id>` mostra e esconde.
  */
 export function colunasDoLado(arvore) {
@@ -32,7 +32,7 @@ export function colunasDoLado(arvore) {
 }
 
 /**
- * Os mods que têm algum bloco fora da área de trabalho (`work-body`): o botão antigo de um mod à parte que ficou num
+ * Os mods que têm algum bloco fora da área de trabalho (`work-body`): o botão antigo de um plugin de pasta própria que ficou num
  * layout editado à mão. O topo não desenha um segundo botão para a mesma coluna.
  */
 export function modsForaDaArea(arvore) {

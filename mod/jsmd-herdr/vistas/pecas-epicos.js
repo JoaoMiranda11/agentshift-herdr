@@ -39,10 +39,10 @@ export function contagens(t, id, grupos) {
 
 /**
  * Um agente (o gestor ou quem está no ticket): ícone do programa, nome, marca e palavra do estado nosso. Clicável:
- * foca o terminal. `estado`: "blocked" | "done" | "working" | null. A palavra do estado não se repete quando o rótulo já
+ * foca o terminal; `aoDireito`, o botão direito (o menu "Mover para o espaço…"). `estado`: "blocked" | "done" | "working" | null. A palavra do estado não se repete quando o rótulo já
  * a diz ("gestor espera você"). `largo`: ocupa a linha (o gestor e o planejador no cartão do épico).
  */
-export function linhaDoAgente(t, { id, terminal, rotulo, estado, dica, aoClicar, largo = false }) {
+export function linhaDoAgente(t, { id, terminal, rotulo, estado, dica, aoClicar, aoDireito = null, largo = false }) {
   const pede = estado === "blocked";
   const palavra = estado === "blocked" || estado === "working" ? palavraDoEstado(estado) : null;
   return h_flex().id(id).h(largo ? 26 : 22).px(5).gap(5).items_center().rounded(5).cursor_pointer()
@@ -53,6 +53,7 @@ export function linhaDoAgente(t, { id, terminal, rotulo, estado, dica, aoClicar,
     .tooltip(dica)
     .on_mouse_down("left", segurar)
     .on_click((e, cx) => aoClicar?.(e, cx))
+    .when(Boolean(aoDireito), (el) => el.on_mouse_down("right", (e, cx) => aoDireito?.(e, cx)))
     .child(iconeDoPrograma(t, terminal?.program, largo ? 14 : 12))
     .child(div().min_w(0).truncate().when(largo, (el) => el.font_weight(600).text_color(t.foreground)).child(rotulo))
     .child(marcaDeEstado(t, estado, 6))

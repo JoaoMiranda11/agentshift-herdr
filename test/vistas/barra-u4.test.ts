@@ -66,6 +66,46 @@ describe("U4 na barra", () => {
     expect(fx.compartilhado["jsmd-herdr.arquivadas"].porEspaco).toEqual({});
   });
 
+  it("HERDR-120: a arquivada sem pasta se retoma na pasta do espaço, não na do terminal em foco", () => {
+    const chave = chaveDoEspaco({ folder: "/w/loja", machine: null });
+    fx.espacos = [
+      espaco("s1", "loja", { active: true, folder: "/w/loja", tabs: [aba("t1", "um", { active: true })] }),
+      espaco("s2", "outra", { folder: "/w/outra", tabs: [aba("t2", "dois", { active: true })] }),
+    ];
+    fx.agentes = [agente("a1", "s1", "t1")];
+    fx.focado = { space: "s2", terminal: "a9", cwd: "/w/outra" };
+    fx.compartilhado["jsmd-herdr.arquivadas"] = { v: 1, porEspaco: { [chave]: [{ programa: "claude", id: "abc-2", titulo: "Sem pasta", quando: Date.now() }] },
+      abertas: { [chave]: { arquivadas: true, guardadas: false } } };
+    const m = montar(JsmdHerdr, { props: { view: "barra" } });
+    clicar(m.render(), `arq-${chave}-abc-2`, m.cx);
+    expect(fx.chamadas.run).toEqual([{ nome: "tab.new", args: { space: "s1", folder: "/w/loja", argv: ["claude", "--resume", "abc-2"] } }]);
+  });
+
+  it("o menu do agente renomeia a aba dele pelo herdr (ele pergunta o nome) e fecha", () => {
+    fx.espacos = [espaco("s1", "loja", { active: true, folder: "/w/loja", tabs: [aba("t1", "um", { active: true })] })];
+    fx.agentes = [agente("a1", "s1", "t1")];
+    const m = montar(JsmdHerdr, { props: { view: "pasta", modo: "agente", agente: { address: "a1", nome: "Um", tab: "t1", espaco: "s1", folder: "/w/loja", machine: null, programa, estado: null }, overlay: "ov3" } });
+    const a = m.render();
+    expect(ids(a).filter((id: string) => ["focar-agente", "renomear-agente", "arquivar"].includes(id))).toEqual(["focar-agente", "renomear-agente", "arquivar"]);
+    expect(estilo(achar(a, "renomear-agente"), "tooltip")).toBe("Dar outro nome a Um");
+    clicar(a, "renomear-agente", m.cx);
+    expect(fx.chamadas.run).toEqual([{ nome: "tab.rename", args: { id: "t1" } }]);
+    expect(fx.fechados).toEqual(["ov3"]);
+  });
+
+  it("o menu da aba do topo tem Renomear…, com ou sem agente", () => {
+    fx.espacos = [espaco("s1", "loja", { active: true, folder: "/w/loja", tabs: [aba("t1", "um", { active: true }), aba("t2", "dois")] })];
+    fx.agentes = [agente("a1", "s1", "t1")];
+    for (const id of ["t1", "t2"]) {
+      fx.chamadas.run.length = 0;
+      const m = montar(JsmdHerdr, { props: { view: "pasta", modo: "aba", aba: { id, nome: id, espaco: "s1", folder: "/w/loja", machine: null } } });
+      const a = m.render();
+      expect(estilo(achar(a, "renomear-aba"), "tooltip")).toBe(`Dar outro nome à aba ${id} (o herdr pergunta o nome)`);
+      clicar(a, "renomear-aba", m.cx);
+      expect(fx.chamadas.run).toEqual([{ nome: "tab.rename", args: { id } }]);
+    }
+  });
+
   it("arquivar sem histórico salvo deixa o terminal vivo e diz por quê no próprio menu", async () => {
     fx.espacos = [espaco("s1", "loja", { active: true, folder: "/w/loja", tabs: [aba("t1", "um", { active: true })] })];
     fx.agentes = [agente("a1", "s1", "t1")];

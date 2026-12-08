@@ -25,6 +25,11 @@ describe("nomeDaAba", () => {
     expect(nomeDaAba(aba, paineis, [ag({ title: "Claude Code" })])).toBe("logs");
     expect(nomeDaAba(aba, [painel("t2", { title: "~/dados" })], [ag({ title: "t7" })])).toBe("Claude Code");
   });
+  it("o Remote Control (claude rc) se chama assim, a menos que a aba tenha nome dado", () => {
+    const rc = ag({ remoto: true, title: "eu@maquina: ~", status: null });
+    expect(nomeDaAba(semNome("t2"), [painel("t2", { title: "eu@maquina: ~" })], [rc])).toBe("Remote Control");
+    expect(nomeDaAba({ id: "t2", name: "celular", named: true }, [], [rc])).toBe("celular");
+  });
   it("sem agente: o programa do terminal da aba (o focado); um nvim é Neovim, nunca Terminal", () => {
     const nvim = painel("t3", { focused: true, program: { name: "Neovim" } });
     expect(nomeDaAba(semNome("t3"), [painel("t3"), nvim], [])).toBe("Neovim");

@@ -1,4 +1,4 @@
-// MP-b no instalador (D82, D84; plano 4.2 e E1 seção 5): o catálogo com as três formas (embutido, mod à parte e de
+// MP-b no instalador (D82, D84; plano 4.2 e E1 seção 5): o catálogo com as três formas (embutido, plugin de pasta própria e de
 // terceiros), o plano só de leitura com os arquivos e o que muda, a confirmação que aplica exatamente o plano, o layout
 // instalado gerado (base + blocos dos plugins, tolerante ao herdr mexer no link_handlers, pesquisa 6.15), a tecla do
 // plugin no keys.json, a conferência no herdr-app antes de gravar o índice, a migração de Portas e do editor e a lista
@@ -50,7 +50,7 @@ const BASE = {
 const TEXTO_BASE = JSON.stringify(BASE, null, 2) + "\n";
 const BLOCO_PORTA = { id: "porta", type: "block", content: { mod: "jsmd-herdr", props: { view: "porta" } } };
 
-/** Uma fonte num repositório git: o núcleo, um plugin com tela (porta), um sem (alfa) e o editor como mod à parte. */
+/** Uma fonte num repositório git: o núcleo, um plugin com tela (porta), um sem (alfa) e o editor como plugin de pasta própria. */
 function fonteCompleta(): string {
   const f = pasta("fonte");
   escrever(f, "mod/jsmd-herdr/main.js", "main v1");
@@ -66,7 +66,7 @@ function fonteCompleta(): string {
   }));
   escrever(f, "mod/jsmd-herdr/plugins/porta/plugin.js", "export default { id: 'porta' };\n");
   escrever(f, "mod/jsmd-herdr/plugins/porta/vista.js", "export class Porta {}\n");
-  escrever(f, "mod/jsmd-herdr-editor/plugin.json", JSON.stringify({ id: "editor", nome: "Editor", descricao: "o editor", forma: "mod", mod: "jsmd-herdr-editor", layout: { link_handlers: ["jsmd-herdr-editor"] } }));
+  escrever(f, "mod/jsmd-herdr-editor/plugin.json", JSON.stringify({ id: "editor", nome: "Editor", descricao: "o editor", forma: "plugin", mod: "jsmd-herdr-editor", layout: { link_handlers: ["jsmd-herdr-editor"] } }));
   escrever(f, "mod/jsmd-herdr-editor/main.js", "editor v1");
   escrever(f, "mod/jsmd-herdr-editor/mod.json", "{}");
   escrever(f, LAYOUT, TEXTO_BASE);
@@ -93,17 +93,17 @@ afterEach(() => {
 const janelasDoLayout = (l: any) => l.children.find((c: any) => c.id === "janelas").children.map((c: any) => c.id);
 
 describe("o núcleo sem o editor e o layout base", () => {
-  it("instalar o mod não traz o editor (é plugin, mod à parte) e o layout é o base, sem bloco de plugin nem link_handlers", () => {
+  it("instalar o mod não traz o editor (é plugin de pasta própria) e o layout é o base, sem bloco de plugin nem link_handlers", () => {
     instalar({ casa, fonte });
     expect(existsSync(join(casa, "mods/jsmd-herdr-editor"))).toBe(false);
     expect(ler(casa, LAYOUT)).toBe(TEXTO_BASE);
     expect(ler(casa, INDICE)).toBe(gerarIndice([], []));
   });
 
-  it("o catálogo tem as três formas: embutido, mod à parte (com os arquivos do mod) e os de terceiros da lista", () => {
+  it("o catálogo tem as três formas: embutido, plugin de pasta própria (com os arquivos do mod) e os de terceiros da lista", () => {
     instalar({ casa, fonte });
     const l = listarPlugins({ casa, fonte, env: { PATH: "", HOME: pasta("home") } });
-    expect(l.disponiveis.map((p: any) => [p.id, p.forma, p.instalado])).toEqual([["alfa", "embutido", false], ["editor", "mod", false], ["porta", "embutido", false], ["skillshare", "terceiro", false]]);
+    expect(l.disponiveis.map((p: any) => [p.id, p.forma, p.instalado])).toEqual([["alfa", "embutido", false], ["editor", "plugin", false], ["porta", "embutido", false], ["skillshare", "terceiro", false]]);
     expect(l.disponiveis.find((p: any) => p.id === "editor")!.arquivos).toEqual(["mods/jsmd-herdr-editor/main.js", "mods/jsmd-herdr-editor/mod.json", "mods/jsmd-herdr-editor/plugin.json"]);
     expect(l.ambiente.git).toBe(true);
     expect(l.origem).toMatchObject({ caminho: fonte, commit: git(fonte, "rev-parse", "HEAD"), alterada: false });
@@ -317,7 +317,7 @@ describe("conferência no herdr-app antes de gravar o índice com um plugin novo
     expect(foto(casa)).toEqual(antes);
   });
 
-  it("o mod à parte (editor) não passa pelo check do jsmd-herdr: não muda o código do mod", () => {
+  it("o plugin de pasta própria (editor) não passa pelo check do jsmd-herdr: não muda o código do mod", () => {
     instalar({ casa, fonte });
     process.env.AS_CHECK_FALHA = "1";
     instalarPlugins({ casa, fonte, nomes: ["editor"] });
@@ -325,7 +325,7 @@ describe("conferência no herdr-app antes de gravar o índice com um plugin novo
   });
 });
 
-describe("o editor como plugin (mod à parte)", () => {
+describe("o editor como plugin de pasta própria", () => {
   it("instalar copia o mod, o índice passa a listá-lo em MODS e o layout ganha o link_handlers; remover tira tudo", () => {
     instalar({ casa, fonte });
     const antes = foto(casa);
@@ -334,7 +334,7 @@ describe("o editor como plugin (mod à parte)", () => {
     expect(ler(casa, INDICE)).toBe(gerarIndice([], ["jsmd-herdr-editor"]));
     expect(lerJson(casa, LAYOUT).link_handlers).toEqual(["jsmd-herdr-editor"]);
     const reg = lerJson(casa, REGISTRO_P);
-    expect(reg.plugins.editor).toMatchObject({ forma: "mod", mod: "jsmd-herdr-editor" });
+    expect(reg.plugins.editor).toMatchObject({ forma: "plugin", mod: "jsmd-herdr-editor" });
     expect(reg.arquivos["mods/jsmd-herdr-editor/main.js"]).toEqual({ dono: "editor", hash: sha("editor v1") });
     removerPlugins({ casa, fonte, nomes: ["editor"] });
     expect(foto(casa)).toEqual(antes);
@@ -468,10 +468,10 @@ describe("terceiros: só da lista permitida, com commit e hash fixos (D82)", () 
 });
 
 describe("a fonte deste repositório", () => {
-  it("Portas é plugin embutido com bloco e tecla; o editor é plugin mod à parte; o layout base não cita nenhum dos dois", () => {
+  it("Portas é plugin embutido com bloco e tecla; o editor é plugin de pasta própria; o layout base não cita nenhum dos dois", () => {
     const f = pluginsDaFonte(FONTE);
     expect(f.get("portas")?.manifesto).toMatchObject({ forma: "embutido", layout: { janelas: [{ id: "portas" }] }, teclas: { "ctrl-alt-6": "jsmd-herdr.topo.janela:portas" } });
-    expect(f.get("editor")?.manifesto).toMatchObject({ forma: "mod", mod: "jsmd-herdr-editor", layout: { link_handlers: ["jsmd-herdr-editor"] } });
+    expect(f.get("editor")?.manifesto).toMatchObject({ forma: "plugin", mod: "jsmd-herdr-editor", layout: { link_handlers: ["jsmd-herdr-editor"] } });
     const base = ler(FONTE, LAYOUT);
     expect(base).not.toContain("portas");
     expect(base).not.toContain("jsmd-herdr-editor");

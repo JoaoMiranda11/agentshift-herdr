@@ -131,15 +131,15 @@ describe("cabeçalho e rodapé", () => {
 });
 
 describe("Notificações", () => {
-  it("linha e notificação mostram o mesmo nome em 24 caracteres e o nome inteiro na dica", () => {
+  it("linha e notificação mostram o nome inteiro, cortado só pela largura (truncate), e o nome com o programa na dica", () => {
     cenaDePastas();
     const nome = "[JSMD-42] integração 🔧 das sessões";
     fx.agentes = [agente("t7", "s1", { title: "[ ! ] " + nome, tab: "t9", status: "blocked" })];
     fila([{ terminal: "t7", espaco: "s1", tipo: "bloqueio", desde: T0 }]);
     const a = montada().render();
-    const rotulo = "[JSMD-42] integração 🔧…";
+    const rotulo = nome;
     const rotuloAgente = achar(a, "agente-t7");
-    expect(estilo(rotuloAgente, "tooltip")).toBe(nome + " (Claude Code) — ir para o agente (arraste para reordenar neste espaço)");
+    expect(estilo(rotuloAgente, "tooltip")).toBe(nome + " (Claude Code) — ir para o agente (arraste para reordenar ou para levá-lo a outro espaço)");
     const rotuloNotif = achar(a, "precisa-t7");
     expect(estilo(rotuloNotif, "tooltip")).toBe(nome + " (Claude Code) — espera você: ir para o agente");
     for (const linha of [rotuloAgente, rotuloNotif]) {
@@ -545,6 +545,57 @@ describe("arrasto", () => {
     passar(a, "agente-a2", m.cx, p1);
     soltar(m.render(), "agente-a2", m.cx, p1);
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "space.move", args: { id: "s1", index: 2 } });
+  });
+
+  it("HERDR-115: agente sobre outro espaço (ou sobre um agente dele) muda o chat para lá, com o espaço realçado; o foco fica", async () => {
+    cenaDePastas();
+    const hcs: string[][] = [];
+    fx.responder = (cmd: string, args: string[]) => {
+      if (cmd === "hc") hcs.push(args);
+      return { code: 0, stdout: "{}", stderr: "" };
+    };
+    fx.agentes = [agente("a1", "s1"), agente("a2", "s2", { tab_name: null })];
+    fx.terminais = [{ address: "a1", name: "api-claude", state: "live" }, { address: "a2", name: "site-claude", state: "live" }];
+    fx.paineis = [{ id: "p-a1", terminal: "a1", tab: "t1" }, { id: "p-a2", terminal: "a2", tab: "tx" }];
+    const m = montada();
+    const a = m.render();
+    apertar(a, "agente-a1", m.cx, "left", p0);
+    passar(a, "espaco-s2", m.cx, p1);
+    const b = m.render();
+    expect(temBorda(b, "espaco-s2")).toBe(true);
+    expect(ids(b, "queda-")).toEqual([]);
+    soltar(b, "espaco-s2", m.cx, p1);
+    await m.assentar();
+    // com painel: sai de lá (park) e ganha os rótulos de s2
+    expect(fx.chamadas.run.filter((r: any) => r.nome === "terminal.park")).toEqual([{ nome: "terminal.park", args: { terminal: "a1" } }]);
+    expect(hcs).toEqual([["label", "a1", "herdr.space=s2", expect.stringMatching(/^herdr\.tab=tbjh/)]]);
+    // a aba nova leva o nome da aba de antes ("servidor"), sem tirar o foco de onde ele está
+    const idDaAba = hcs[0][3].slice("herdr.tab=".length);
+    fx.paineis = [{ id: "p-a1b", terminal: "a1", tab: idDaAba }, { id: "p-a2", terminal: "a2", tab: "tx" }];
+    m.render();
+    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "tab.rename", args: { id: idDaAba, name: "servidor" } });
+    // sobre um agente de outro espaço também; sem nome de aba, o do terminal
+    hcs.length = 0;
+    arrastar(m, "agente-a2", "agente-a1");
+    await m.assentar();
+    expect(hcs).toEqual([["label", "a2", "herdr.space=s1", expect.stringMatching(/^herdr\.tab=tbjh/)]]);
+  });
+
+  it("HERDR-115: agente sobre espaço de outra máquina não é alvo; o hc falhando avisa", async () => {
+    cenaDePastas();
+    fx.agentes = [agente("a1", "s1")];
+    fx.responder = (cmd: string) => (cmd === "hc" ? { code: 3, stdout: "", stderr: "no such terminal" } : { code: 0, stdout: "", stderr: "" });
+    const m = montada();
+    const a = m.render();
+    apertar(a, "agente-a1", m.cx, "left", p0);
+    passar(a, "espaco-s5", m.cx, p1);
+    expect(temBorda(m.render(), "espaco-s5")).toBe(false);
+    soltar(m.render(), "espaco-s5", m.cx, p1);
+    await m.assentar();
+    expect(fx.chamadas.notify).toEqual([]);
+    arrastar(m, "agente-a1", "espaco-s2");
+    await m.assentar();
+    expect(fx.chamadas.notify.at(-1)).toMatchObject({ title: "Mover para outro espaço", level: "error" });
   });
 
   it("a faixa Tirar da pasta só aparece enquanto se arrasta espaço de pasta, e soltar nela tira", () => {

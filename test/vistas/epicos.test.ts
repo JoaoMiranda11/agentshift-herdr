@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
-import { achar, clicar, estilo, texto } from "../calco/gpui-kit.js";
+import { achar, clicar, clicarDireito, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { comandar, contagem, dispararVigia, fx, recusarVigia, vigiasPendentes, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
 import { aba, espaco } from "./cena.ts";
@@ -23,6 +23,10 @@ const trabalhador = (extra = {}) => ({ address: "t8", name: "w1", state: "live",
 
 let chamadasDeTickets: string[][] = [];
 let hcs: string[][] = [];
+// O chat sem painel ganha a aba no espaço da pasta do épico (s1) pelos rótulos (HERDR-115), não pelo `terminal.keep`.
+const rotulos = () => hcs.filter((x) => x[0] === "label");
+const semRotulos = () => hcs.filter((x) => x[0] !== "label");
+const rotulo = (t: string) => ["label", t, "herdr.space=s1", expect.stringMatching(/^herdr\.tab=tbjh[a-z0-9]+$/)];
 let respostaDoHc: (args: string[]) => any = () => ({ code: 0, stdout: "{}", stderr: "" });
 function responder() {
   fx.responder = (cmd: string, args: string[]) => {
@@ -129,8 +133,106 @@ describe("janela Épicos", () => {
     // O gestor nasce em segundo plano (`hc run --bg`): sem painel, "Ir ao gestor" dá uma aba a ele (o `pane.focus` de
     // antes falhava com "no such pane", conferência de 2026-12-05).
     clicar(a, "ep-ir-login", m.cx);
-    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "terminal.keep", args: { terminal: "t7", place: "tab" } });
+    await m.assentar();
+    expect(rotulos()).toEqual([rotulo("t7")]);
     expect(() => achar(a, "ep-iniciar-login")).toThrow();
+  });
+
+  it("HERDR-115: com o foco num espaço de outra pasta, 'Ir ao gestor' abre a aba no espaço da pasta do épico, com o nome, e vai a ela", async () => {
+    fx.espacos = [
+      espaco("s1", "loja", { folder: "/w/loja", tabs: [aba("a1", "x", { active: true })] }),
+      espaco("s2", "outra", { active: true, folder: "/w/outra", tabs: [aba("a2", "y", { active: true })] }),
+    ];
+    fx.terminais = [gestor({ address: "t31" }), trabalhador()];
+    const m = await aparecer();
+    clicar(m.render(), "ep-ir-login", m.cx);
+    await m.assentar();
+    expect(rotulos()).toEqual([rotulo("t31")]); // s1, a da pasta, não o s2 à frente
+    expect(fx.chamadas.run.some((r: any) => r.nome === "terminal.keep" || r.nome === "terminal.park")).toBe(false);
+    const idDaAba = rotulos()[0][3].slice("herdr.tab=".length);
+    // a aba ainda não apareceu: nada de nome nem foco
+    m.render();
+    expect(fx.chamadas.run.some((r: any) => r.nome === "tab.rename")).toBe(false);
+    fx.paineis = [{ id: "pn31", terminal: "t31", tab: idDaAba }];
+    m.render();
+    expect(fx.chamadas.run.slice(-2)).toEqual([
+      { nome: "tab.rename", args: { id: idDaAba, name: "gestor-login" } },
+      { nome: "pane.focus", args: { terminal: "t31" } },
+    ]);
+    m.render();
+    expect(fx.chamadas.run.filter((r: any) => r.nome === "tab.rename")).toHaveLength(1); // uma vez só
+  });
+
+  it("HERDR-115: sem espaço da pasta do épico aberto, 'Ir ao gestor' espia, sem mudar o gestor de lugar", async () => {
+    fx.espacos = [espaco("s2", "outra", { active: true, folder: "/w/outra", tabs: [aba("a2", "y", { active: true })] })];
+    fx.terminais = [gestor({ address: "t32" }), trabalhador()];
+    const m = await aparecer();
+    clicar(m.render(), "ep-ir-login", m.cx);
+    await m.assentar();
+    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "terminal.peek", args: { terminal: "t32" } });
+    expect(rotulos()).toEqual([]);
+    // espiou, fechou a espiada e clicou de novo logo: espia de novo (a trava de 10 s é só do pedido de aba)
+    clicar(m.render(), "ep-ir-login", m.cx);
+    expect(fx.chamadas.run.filter((r: any) => r.nome === "terminal.peek")).toHaveLength(2);
+  });
+
+  it("HERDR-115: o hc label falhando vira aviso de erro, e um novo clique tenta de novo", async () => {
+    respostaDoHc = (args) => (args[0] === "label" ? { code: 3, stdout: "", stderr: "no such terminal" } : { code: 0, stdout: "{}", stderr: "" });
+    fx.terminais = [gestor({ address: "t33" }), trabalhador()];
+    const m = await aparecer();
+    clicar(m.render(), "ep-ir-login", m.cx);
+    await m.assentar();
+    const aviso = achar(m.render(), "ep-aviso");
+    expect(texto(aviso)).toContain("Não deu para mover gestor-login");
+    expect(texto(aviso)).toContain("no such terminal");
+    clicar(m.render(), "ep-ir-login", m.cx);
+    await m.assentar();
+    expect(rotulos()).toHaveLength(2);
+  });
+
+  it("HERDR-119: botão direito na linha do gestor abre 'Mover para o espaço…'; escolher leva o gestor para lá, sem tirar o foco", async () => {
+    fx.espacos = [
+      espaco("s1", "loja", { active: true, folder: "/w/loja", tabs: [aba("a1", "x", { active: true })] }),
+      espaco("s2", "outra", { folder: "/w/outra", tabs: [aba("a2", "y", { active: true })] }),
+      espaco("m/s9", "longe", { folder: "/w/loja", machine: "m" }),
+    ];
+    fx.terminais = [gestor({ address: "t41" }), trabalhador()];
+    const m = await aparecer();
+    clicarDireito(m.render(), "ep-gestor-login", m.cx);
+    const ov = fx.overlays.at(-1);
+    expect(ov.props).toEqual({ view: "pasta", modo: "mover-chat", chat: { terminal: "t41", nome: "gestor-login", pasta: "p-loja", atual: null } });
+    // o menu: os espaços desta máquina, os da pasta do épico primeiro
+    const menu = ligar(ov.props);
+    const a = menu.render();
+    expect(todos(a).map((e: any) => e.elId).filter((id: any) => String(id).startsWith("mover-para-"))).toEqual(["mover-para-s1", "mover-para-s2"]);
+    expect(estilo(achar(a, "mover-para-s1"), "tooltip")).toContain("da pasta do épico");
+    clicar(a, "mover-para-s2", menu.cx);
+    await menu.assentar();
+    await m.assentar();
+    expect(rotulos()).toEqual([["label", "t41", "herdr.space=s2", expect.stringMatching(/^herdr\.tab=tbjh/)]]);
+    const idDaAba = rotulos()[0][3].slice("herdr.tab=".length);
+    fx.paineis = [{ id: "pn41", terminal: "t41", tab: idDaAba }];
+    m.render();
+    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "tab.rename", args: { id: idDaAba, name: "gestor-login" } }); // sem foco
+  });
+
+  it("HERDR-119: o gestor já num espaço: o menu não o oferece de novo, e escolher outro o tira de lá (park)", async () => {
+    fx.espacos = [
+      espaco("s1", "loja", { active: true, folder: "/w/loja", tabs: [aba("a1", "x", { active: true })] }),
+      espaco("s2", "outra", { folder: "/w/outra", tabs: [aba("a2", "y", { active: true })] }),
+    ];
+    fx.terminais = [gestor({ address: "t42" }), trabalhador()];
+    fx.agentes = [{ address: "t42", space: "s1", status: "working" }];
+    fx.paineis = [{ id: "pn42", terminal: "t42", tab: "a1" }];
+    const m = await aparecer();
+    clicarDireito(m.render(), "ep-gestor-login", m.cx);
+    const menu = ligar(fx.overlays.at(-1).props);
+    const a = menu.render();
+    expect(() => achar(a, "mover-para-s1")).toThrow();
+    clicar(a, "mover-para-s2", menu.cx);
+    await menu.assentar();
+    expect(fx.chamadas.run).toContainEqual({ nome: "terminal.park", args: { terminal: "t42" } });
+    expect(rotulos()).toEqual([["label", "t42", "herdr.space=s2", expect.stringMatching(/^herdr\.tab=tbjh/)]]);
   });
 
   it("gestor com painel (já numa aba): 'Ir ao gestor' foca o painel, sem outra aba", async () => {
@@ -172,8 +274,9 @@ describe("janela Épicos", () => {
     expect(estilo(achar(a, "ep-gestor-login"), "bg")).toBe(fx.tema.blocked + "26");
     expect(() => achar(a, "ep-iniciar-login")).toThrow();
     clicar(a, "ep-ir-login", m.cx);
-    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "terminal.keep", args: { terminal: "t17", place: "tab" } });
-    expect(hcs).toEqual([]);
+    await m.assentar();
+    expect(rotulos()).toEqual([rotulo("t17")]);
+    expect(semRotulos()).toEqual([]);
   });
 
   it("pasta fora de repositório com worktree nova: 'Iniciar gestor' desativado, a dica diz por quê e o que fazer", async () => {

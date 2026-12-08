@@ -29,7 +29,7 @@ const LISTAGEM = {
   ambiente: { git: true },
   disponiveis: [
     item("codex", "Codex", { instalado: true, estado: "atualizado", nArquivos: 5 }),
-    item("editor", "Editor", { forma: "mod", mod: "jsmd-herdr-editor", nArquivos: 30 }),
+    item("editor", "Editor", { forma: "plugin", mod: "jsmd-herdr-editor", nArquivos: 30 }),
     item("portas", "Portas"),
   ],
   instalados: [],
@@ -103,7 +103,7 @@ describe("a seção Plugins", () => {
     expect(t).toContain("Disponíveis (2)");
     expect(t).toContain(ORIGEM);
     expect(t).toContain("0123456");
-    expect(t).toContain("mod à parte");
+    expect(t).toContain("pasta própria");
     expect(t).toContain("embutido");
   });
 
@@ -326,7 +326,7 @@ describe("o plugin de terceiros (M5: o painel do skillshare)", () => {
     expect(t).toContain(`Repositório: ${REPO} ✓ permitido`);
     expect(t).toContain(`Commit: ${COMMIT_SS}`);
     expect(t).toContain(`Hash: sha256:${HASH}`);
-    expect(t).toContain("Forma: mod à parte em mods/skillshare/");
+    expect(t).toContain("Forma: plugin de pasta própria em mods/skillshare/");
     expect(t).toContain("topo: skillshare-toggle, lado: skillshare-panel");
     expect(t).toContain("mods/skillshare/main.js");
   });

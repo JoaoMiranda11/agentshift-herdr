@@ -10,7 +10,10 @@ As regras para quem trabalha aqui (pessoa ou agente) estão em [AGENTS.md](AGENT
 
 - **Pastas e escopo.** A barra lateral junta os espaços do herdr-app em pastas (com regras, inclusive por
   repositório) e escolhe o escopo do resto da janela. O topo mostra as abas com o nome da sessão e o estado de cada
-  agente.
+  agente; dois cliques numa aba (ou Renomear… no botão direito) dão outro nome a ela. Uma sessão fixada (Fixar no
+  botão direito, o pin do herdr) vai para a esquerda do topo só com o ícone, abre o nome com o mouse em cima, pergunta
+  antes de fechar pelo × e ganha um alfinete na barra. O Remote Control do Claude (`claude rc`) aparece na barra com
+  uma antena.
 - **Notificações.** Uma fila do que precisa de você (pedido de permissão, confiar na pasta, turno que terminou), com
   o estado de cada item numa badge, aviso pelo sistema, e uma visão geral dos agentes em raias por estado.
 - **Painel da direita.** Arquivos, Git, Worktrees, Branches, Épicos, Tickets e Agentes, e Portas como plugin; arraste
@@ -58,7 +61,7 @@ Três formas:
   a tecla de um plugin com tela, e um `plugin.js` com o contrato de `mod/jsmd-herdr/lib/plugins.js`). Instalar ou
   remover recarrega o mod (uns 90 ms). Antes de gravar o índice com um embutido novo, o instalador roda o
   `herdr-app check` do mod com ele numa casa descartável; se falhar, não instala.
-- **Mod à parte nosso** (`mod/<nome>/plugin.json` com `"forma": "mod"`): o editor e o escritório. Os arquivos vão
+- **Plugin de pasta própria nosso** (`mod/<nome>/plugin.json` com `"forma": "plugin"`): o editor e o escritório. Os arquivos vão
   para `<casa>/mods/<nome>/` e o índice só lista o nome (`MODS`): é por ali que o núcleo sabe que ele está instalado.
 - **De terceiros**: só da lista permitida que mora no `instalar.ts` (`LISTA_PERMITIDA`: hoje, só o painel do
   skillshare), com repositório público, commit, o hash de cada arquivo e o da subpasta fixos. O único que usa `git` e
@@ -151,7 +154,7 @@ colocação vêm do herdr-cozy-office (MIT; a Nunito, OFL): ver `THIRD_PARTY.md`
 | Pasta | O que tem |
 |---|---|
 | `mod/jsmd-herdr/` | O mod: `main.js` (roteador), `vistas/` (uma por arquivo), `lib/` (módulos sem dependência da plataforma, mais as pontes para a API) e `plugins/` (os plugins embutidos, instalados à parte, e o índice gerado) |
-| `mod/jsmd-herdr-editor/`, `mod/jsmd-herdr-escritorio/` | Os plugins nossos que são mod à parte (o editor e o escritório), cada um com o `plugin.json` |
+| `mod/jsmd-herdr-editor/`, `mod/jsmd-herdr-escritorio/` | Os plugins nossos que são de pasta própria (o editor e o escritório), cada um com o `plugin.json` |
 | `layouts/` | O layout base `jsmd-herdr-mod` (nome próprio para conviver com a instalação antiga, cujo layout é `jsmd-herdr`); o instalado é este mais os blocos dos plugins |
 | `test/` | Vitest. `calco/` troca os módulos do herdr-app por falsos com relógio virtual; `bancada/` sobe o core e a janela isolados |
 | `scripts/` | `core.sh` (baixa o herdr-core da versão fixa) e `varredura.ts` (regras do orçamento lidas no código) |

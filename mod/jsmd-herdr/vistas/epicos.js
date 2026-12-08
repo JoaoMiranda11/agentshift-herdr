@@ -38,7 +38,7 @@ import { ROTULOS as ROTULOS_DO_ESTADO } from "../lib/epico.js";
 import { tickets } from "../lib/tickets-do-mod.js";
 import { publicar } from "../lib/publicar.js";
 import { vigias } from "../lib/vigias-do-mod.js";
-import { cena, focarFilho, focarTerminal, nomeDoEscopo } from "./estado.js";
+import { abrirMenuMoverChat, cena, cumprirPedidosDeAba, espacoDaPastaNaCena, focarFilho, focarTerminal, moverParaEspaco, nomeDoEscopo } from "./estado.js";
 import {
   botoesDeMover, cabecaDoEstado, campoDoFormulario, contagens, faixa, linhaDoAgente, seloDoTicket, tituloDoEpico,
 } from "./pecas-epicos.js";
@@ -83,34 +83,44 @@ const NOME_DO_PAPEL = { [PAPEL_GESTOR]: "Gestor", [PAPEL_PLANEJADOR]: "Planejado
 
 /**
  * Vai ao chat do gestor ou do planejador: o que já tem painel ganha o foco; o que roda em segundo plano (os dois nascem
- * por `hc run --bg`) ganha uma aba, porque o chat é para a pessoa conversar (`terminal.keep` termina em segundo plano e
- * avisa se falhar). Focar sem painel falha com "no such pane".
+ * por `hc run --bg`) ganha uma aba NO ESPAÇO DA PASTA DO ÉPICO, e o foco, porque o chat é para a pessoa conversar. Antes
+ * era o `terminal.keep`, que põe a aba no espaço à frente, mesmo sendo de outro contexto (HERDR-115; spec
+ * `espaco-do-chat`, decisões 6 e 7). Sem espaço da pasta aberto, espia (`terminal.peek`), sem mudá-lo de lugar.
+ * `pasta`: o id da pasta do épico; `cx`: o do clique ou da tarefa (a mudança espera o `hc`); `aoFalhar(erro, cx)`.
  */
-function irAoChat(terminal) {
+function irAoChat(terminal, pasta, cx, aoFalhar) {
   if (temPainel(terminal, panes() ?? [])) return focarTerminal(terminal);
+  const espaco = espacoDaPastaNaCena(pasta);
+  if (!espaco) return run("terminal.peek", { terminal });
   // O comando (a paleta) chega a toda cópia à mostra, e cada uma pediria a sua aba: uma só por terminal enquanto o
-  // `terminal.keep` termina (o estado é do módulo, comum às cópias). Passado o prazo, outro clique pede de novo.
+  // pedido anda (o estado é do módulo, comum às cópias). Passado o prazo, outro clique pede de novo.
   if (Date.now() - (abasDadas.get(terminal) ?? -Infinity) < ESPERA_DA_ABA_MS) return;
   abasDadas.set(terminal, Date.now());
-  run("terminal.keep", { terminal, place: "tab" });
+  const nome = (terminals() ?? []).find((t) => t?.address === terminal)?.name ?? null;
+  cx.spawn(async (x) => {
+    const r = await moverParaEspaco(terminal, espaco, { nome, focar: true });
+    if (r.ok) return;
+    abasDadas.delete(terminal);
+    aoFalhar?.(r.erro, x);
+  });
 }
-const abasDadas = new Map(); // terminal → quando o `terminal.keep` saiu
+const abasDadas = new Map(); // terminal → quando o pedido de aba saiu
 const ESPERA_DA_ABA_MS = 10_000;
 
-// Os planejadores recém-nascidos que esperam a aba: terminal → quando. A janela aprende o terminal do core um instante
-// depois do `hc run` e o `terminal.keep` antes disso falha ("no running terminal", pesquisa 6.14 e 6.28): a aba é pedida
-// no desenho em que ele aparece nos `terminals()` (o herdr redesenha quando a lista muda). Desiste em 60 s.
+// Os planejadores recém-nascidos que esperam a aba: terminal → { desde, pasta }. A janela aprende o terminal do core um
+// instante depois do `hc run` e, antes disso, mudar o terminal de lugar falha (pesquisa 6.14 e 6.28): a aba é pedida no
+// desenho em que ele aparece nos `terminals()` (o herdr redesenha quando a lista muda). Desiste em 60 s.
 const abasPedidas = new Map();
 const PRAZO_DA_ABA_MS = 60_000;
-function pedirAba(terminal) {
-  if ((terminals() ?? []).some((t) => t?.address === terminal)) irAoChat(terminal);
-  else abasPedidas.set(terminal, Date.now());
+function pedirAba(terminal, pasta, cx, aoFalhar) {
+  if ((terminals() ?? []).some((t) => t?.address === terminal)) irAoChat(terminal, pasta, cx, aoFalhar);
+  else abasPedidas.set(terminal, { desde: Date.now(), pasta });
 }
-function darAbasPedidas(terms) {
-  for (const [terminal, desde] of [...abasPedidas]) {
+function darAbasPedidas(terms, cx, aoFalhar) {
+  for (const [terminal, { desde, pasta }] of [...abasPedidas]) {
     if (terms.some((t) => t?.address === terminal)) {
       abasPedidas.delete(terminal);
-      irAoChat(terminal);
+      irAoChat(terminal, pasta, cx, aoFalhar);
     } else if (Date.now() - desde > PRAZO_DA_ABA_MS) abasPedidas.delete(terminal);
   }
 }
@@ -128,6 +138,8 @@ const lerArg = (arg) => {
 
 export class Epicos {
   init(_dado, cx) {
+    /** O aviso de quando a aba do chat não veio (`irAoChat`). */
+    this.falhaDaAba = (erro, x) => this.avisar(erro, true, x);
     const p = props() ?? {};
     if (p.modo === "novo-epico" || p.modo === "novo-ticket" || p.modo === "editar-epico") {
       this.dialogo = new Dialogo(p, cx);
@@ -271,13 +283,13 @@ export class Epicos {
   /** "Planejar": com um planejador vivo no épico, vai a ele; senão o inicia e dá a ele uma aba (o chat fica aberto). */
   planejar(pasta, epico, cx) {
     const vivo = planejadorDoEpico(terminals() ?? [], epico);
-    if (vivo) return irAoChat(vivo.address);
+    if (vivo) return irAoChat(vivo.address, pasta, cx, this.falhaDaAba);
     const cwd = this.cwdDaPasta(pasta);
     this.acao(`planejador:${epico}`, cx, async (x) => {
       const r = await iniciarPlanejador({ idDoEpico: epico, idDaPasta: pasta, cwd });
       // Nasceu (ou outra cópia acabou de iniciá-lo): vai a ele, com uma aba. Um que falhou na subida, não.
-      if (r.terminal && r.jaVivo) irAoChat(r.terminal);
-      else if (r.terminal && r.ok) pedirAba(r.terminal);
+      if (r.terminal && r.jaVivo) irAoChat(r.terminal, pasta, x, this.falhaDaAba);
+      else if (r.terminal && r.ok) pedirAba(r.terminal, pasta, x, this.falhaDaAba);
       if (r.jaVivo) return;
       if (!r.ok) this.avisar(r.erro, true, x);
       else if (r.esperandoConfianca) this.avisar("O planejador espera você confiar na pasta, na aba dele (a decisão é sua). Respondido, a primeira mensagem vai sozinha.", false, x);
@@ -428,7 +440,8 @@ export class Epicos {
     const erro = d && !d.ok ? d.erro : this.p.erro ? String(this.p.erro?.message ?? this.p.erro) : null;
     const lista = d?.ok ? d.epicos ?? [] : [];
     if (!checking()) {
-      if (abasPedidas.size) darAbasPedidas(terms);
+      if (abasPedidas.size) darAbasPedidas(terms, cx, this.falhaDaAba);
+      cumprirPedidosDeAba();
       this.despacharPendentes(terms, cx);
       this.reconciliarSozinho(lista, terms, rot, cx);
     }
@@ -536,7 +549,7 @@ export class Epicos {
         ? botaoDeTexto(t, {
           id: `ep-ir-planejador-${e.id}`, rotulo: "Ir ao planejador", primario: confiancaPl,
           dica: confiancaPl ? "Responda à confiança da pasta na aba do planejador; depois a primeira mensagem vai sozinha" : `Ir ao chat do planejador (${pl.name ?? pl.address}): peça para dividir mais ou juntar`,
-          aoClicar: () => irAoChat(pl.address),
+          aoClicar: (_ev, x) => irAoChat(pl.address, e.pasta, x, this.falhaDaAba),
         })
         : botaoDeTexto(t, {
           id: `ep-planejar-${e.id}`, rotulo: ocupadoPl ? "Abrindo…" : "Planejar", ativo: !ocupadoPl && comInstrucoes && Boolean(cwd),
@@ -549,7 +562,7 @@ export class Epicos {
         ? botaoDeTexto(t, {
           id: `ep-ir-${e.id}`, rotulo: "Ir ao gestor", primario: confianca,
           dica: confianca ? "Responda à confiança da pasta na aba do gestor; depois a primeira mensagem vai sozinha" : `Ir ao chat do gestor (${g.name ?? g.address}); sem painel, ele ganha uma aba`,
-          aoClicar: () => irAoChat(g.address),
+          aoClicar: (_ev, x) => irAoChat(g.address, e.pasta, x, this.falhaDaAba),
         })
         : botaoDeTexto(t, {
           id: `ep-iniciar-${e.id}`, rotulo: ocupado ? "Iniciando…" : "Iniciar gestor", primario: true, ativo: !ocupado && !naoPode,
@@ -565,7 +578,8 @@ export class Epicos {
         : botaoDeTexto(t, { id: `ep-parar-${e.id}`, rotulo: "Parar", ativo: false, dica: "Nada rodando neste épico" });
       const linhaDoGestor = h_flex().id(`ep-linha-gestor-${e.id}`).gap(6).items_center().min_w(0)
         .child(g
-          ? linhaDoAgente(t, { id: `ep-gestor-${e.id}`, largo: true, terminal: g, rotulo: confianca ? PALAVRA_DO_GESTOR.confianca : estGestor === "working" ? "gestor" : PALAVRA_DO_GESTOR[eg.estado], estado: estGestor, dica: `Ir ao chat do gestor (${g.name ?? g.address})`, aoClicar: () => irAoChat(g.address) })
+          ? linhaDoAgente(t, { id: `ep-gestor-${e.id}`, largo: true, terminal: g, rotulo: confianca ? PALAVRA_DO_GESTOR.confianca : estGestor === "working" ? "gestor" : PALAVRA_DO_GESTOR[eg.estado], estado: estGestor, dica: `Ir ao chat do gestor (${g.name ?? g.address}); botão direito: mover para outro espaço`, aoClicar: (_ev, x) => irAoChat(g.address, e.pasta, x, this.falhaDaAba),
+            aoDireito: () => abrirMenuMoverChat({ terminal: g.address, nome: g.name ?? null, pasta: e.pasta }) })
           : h_flex().id(`ep-gestor-${e.id}`).flex_1().min_w(0).h(26).px(5).gap(5).items_center()
             .child(marcaDeEstado(t, null, 6))
             .child(div().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(PALAVRA_DO_GESTOR.parado)))
@@ -576,7 +590,8 @@ export class Epicos {
           .child(linhaDoAgente(t, {
             id: `ep-planejador-${e.id}`, largo: true, terminal: pl, estado: estPl,
             rotulo: confiancaPl ? PALAVRA_DO_PLANEJADOR.confianca : estPl === "working" ? "planejador" : PALAVRA_DO_PLANEJADOR[ePl.estado] ?? "planejador",
-            dica: `Ir ao chat do planejador (${pl?.name ?? pl?.address})`, aoClicar: () => pl && irAoChat(pl.address),
+            dica: `Ir ao chat do planejador (${pl?.name ?? pl?.address}); botão direito: mover para outro espaço`, aoClicar: (_ev, x) => pl && irAoChat(pl.address, e.pasta, x, this.falhaDaAba),
+            aoDireito: () => pl && abrirMenuMoverChat({ terminal: pl.address, nome: pl.name ?? null, pasta: e.pasta }),
           }))
           .child(botaoDoPlanejador)
         : null;

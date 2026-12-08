@@ -113,7 +113,7 @@ function concluir(e, p, cx) {
 
 /** O corpo da seção. `irPara(secao, cx)` troca a seção do diálogo. */
 export function corpoPlugins(t, e) {
-  const cab = tituloDaSecao(t, "Plugins", "Recursos opcionais: embutidos (em plugins/) ou mods à parte. Os nossos vêm da cópia local do repositório; os de terceiros, só da lista permitida, com commit e hash fixos.");
+  const cab = tituloDaSecao(t, "Plugins", "Recursos opcionais: embutidos (em plugins/) ou plugins de pasta própria. Os nossos vêm da cópia local do repositório; os de terceiros, só da lista permitida, com commit e hash fixos.");
   if (!e) return v_flex().gap(8).child(cab).child(nota(t, "plugins-checagem", "Plugins indisponíveis durante a checagem do herdr-app."));
   return e.modo === "confirmar" && e.plano ? confirmacao(t, e, cab) : lista(t, e, cab);
 }

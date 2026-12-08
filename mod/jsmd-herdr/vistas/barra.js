@@ -6,7 +6,7 @@
 // arvore, fila); as peças de desenho em pecas-barra.js.
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, openOverlay, panes, run, shared, spaces, terminals, theme } from "herdr";
+import { agents, notify, openOverlay, panes, run, shared, spaces, terminals, theme } from "herdr";
 import { CHAVE as HISTORICO, anterior, lerHistorico, seguinte } from "../lib/historico.js";
 import { confiar } from "../lib/confianca-do-mod.js";
 import { atribuir, dobrarEspaco, dobrarPasta, espacoEstaDobrado, moverPasta, removerGuardado } from "../lib/pastas.js";
@@ -22,6 +22,8 @@ import { tetoNotificacoesPx, tetoPadrao } from "../lib/interface.js";
 import { esquecer as esquecerArquivada, secaoAberta, visiveisNoEspaco } from "../lib/arquivadas.js";
 import { idade as idadeSessao } from "../lib/sessoes.js";
 import { nomeComPrograma } from "../lib/nome.js";
+import { fixadosDe } from "../lib/fixar.js";
+import { comRemotos } from "../lib/remoto.js";
 import { dadosDaAba } from "../lib/arvore.js";
 import { registro } from "../lib/registro.js";
 import { criarPeriodico } from "../lib/periodico.js";
@@ -29,10 +31,10 @@ import { gerarIdRepo, recusarSugestao, reassociar } from "../lib/repos.js";
 import { abrirMenuNovo } from "./novo.js";
 import {
   abrirConfiguracoes, abrirDialogoDaPasta, abrirMenuCriar, abrirMenuArquivada, abrirMenuDoAgente, abrirMenuDoEspaco, abrirMenuDoFilho, abrirMenuFilhosDoPai,
-  alternarSubsecaoEspaco, cena, fecharComPergunta, filaDoEscopo, focarFilho, irParaEscopo, mudarArquivadas, mudarFilhos, mudarOrdem,
+  alternarSubsecaoEspaco, cena, cumprirPedidosDeAba, fecharComPergunta, moverParaEspaco, filaDoEscopo, focarFilho, irParaEscopo, mudarArquivadas, mudarFilhos, mudarOrdem,
   agentesComConfianca, mudarPastas, mudarRepos, mudarUi, novoEspaco, pastaDoItem, promoverChatFilho, reabrirEspacoGuardado, restaurarAbaGuardada, retomarArquivada,
 } from "./estado.js";
-import { botao, icone, setasDoHistorico } from "./ui.js";
+import { botao, comSelos, icone, iconeDoPrograma, setasDoHistorico } from "./ui.js";
 import {
   areaNotificacoes, blocoFilhos, cabecalhoDaPasta, cabecalhoSubsecao, divisaNotificacoes, faixaTirar, itemDeEscopo, linhaAgente, linhaArquivada,
   linhaAbaGuardada, linhaEspaco, linhaEspacoVazio, linhaFilho, linhaPrecisa, seletorDeEscopo, sugestao,
@@ -43,9 +45,19 @@ const RECUO_FORA = 8;
 const RECUO_AGENTE = 28; // do começo do espaço: o ícone do agente fica sob o nome do espaço
 const RECUO_RAMO = 22; // o worktree começa com o `├─` um pouco para dentro do principal
 
-// Aplica o efeito de `efeitoDoArrasto`.
-function aplicar(e) {
+// Aplica o efeito de `efeitoDoArrasto`. `cx`: o do soltar (mudar o chat de espaço espera o `hc`).
+function aplicar(e, cx) {
   if (!e) return;
+  if (e.acao === "moverParaEspaco") {
+    // O nome da aba nova: o da aba em que ele estava (se tinha), senão o do terminal; o foco fica onde está.
+    const a = (agents() ?? []).find((x) => x.address === e.terminal);
+    const nome = a?.tab_name || (terminals() ?? []).find((x) => x?.address === e.terminal)?.name || null;
+    cx.spawn(async () => {
+      const r = await moverParaEspaco(e.terminal, e.espaco, { nome });
+      if (!r.ok) notify({ title: "Mover para outro espaço", body: r.erro, level: "error" });
+    });
+    return;
+  }
   if (e.acao === "moverPasta") mudarPastas((x) => moverPasta(x, e.id, e.indice));
   else if (e.acao === "atribuir") mudarPastas((x) => atribuir(x, e.chave, e.pasta));
   else if (e.acao === "moverEspaco") run("space.move", { id: e.id, index: e.index });
@@ -103,7 +115,7 @@ export class Barra {
       }));
       if (abertaG) {
         const paineis = panes() ?? [];
-        const ags = agents() ?? [];
+        const ags = comRemotos(agents() ?? [], terminals() ?? [], paineis, spaces() ?? []); // o Remote Control guardado
         for (const tab of tabsGuardadas) {
           const d = dadosDaAba(tab, s, paineis, ags, itemDe);
           el.push(linhaAbaGuardada(t, {
@@ -197,6 +209,9 @@ export class Barra {
 
   render(cx) {
     this.relogio.noRender(cx);
+    // A aba que um chat ganhou ao mudar de espaço (`moverParaEspaco`): nome e foco quando ela aparece. A barra está
+    // sempre à mostra; a janela que pediu pode já não estar.
+    cumprirPedidosDeAba();
     this.primeiro ??= Date.now();
     const agora = this.relogio.valor ?? this.primeiro;
     const t = theme();
@@ -210,7 +225,9 @@ export class Barra {
     const lista = spaces() ?? [];
     const paineis = panes() ?? [];
     // O codex no diálogo de confiança num painel ganha linha (o item da fila é a fonte; para o herdr não é agente).
-    const agentes = agentesComConfianca(agents(), c.fila.itens, paineis, terminals());
+    const terms = terminals() ?? [];
+    const agentes = agentesComConfianca(agents(), c.fila.itens, paineis, terms);
+    const fixados = fixadosDe(terms);
     // O nome de um agente é o da aba dele (o mesmo do topo e da visão geral); na aba com dois, o do painel distingue.
     const nomeDoAgente = (a, abas) => nomeDoAgenteEm(a, abas, paineis, agentes);
     const pastaPorId = new Map(c.estado.pastas.map((p) => [p.id, p]));
@@ -225,8 +242,6 @@ export class Barra {
       espera.porPasta[k] = (espera.porPasta[k] ?? 0) + 1;
       espera.soPronto[k] = (espera.soPronto[k] ?? true) && it.tipo === "pronto";
     }
-
-    const terms = terminals() ?? [];
 
     // --- arrasto (a regra mora em lib/arrasto.js) ---
     const porId = new Map(lista.map((s) => [s.id, s]));
@@ -283,7 +298,7 @@ export class Barra {
       soltar: (_e, k) => {
         const a = this.arrasto;
         this.arrasto = null;
-        if (a?.movendo && a.alvo === chaveAlvo) aplicar(efeitoDoArrasto(a, lerAlvo(chaveAlvo), daCena));
+        if (a?.movendo && a.alvo === chaveAlvo) aplicar(efeitoDoArrasto(a, lerAlvo(chaveAlvo), daCena), k);
         if (a) k.notify();
       },
     });
@@ -295,7 +310,8 @@ export class Barra {
     };
     const movendo = (tipo, id) => Boolean(this.arrasto?.movendo) && this.arrasto.tipo === tipo && this.arrasto.id === id;
     const realceDe = (chaveAlvo, tipo, id, pastaId) => ({
-      alvo: realce?.tipo === "pasta" && pastaId !== undefined && realce.pasta === pastaId,
+      alvo: (realce?.tipo === "pasta" && pastaId !== undefined && realce.pasta === pastaId)
+        || (realce?.tipo === "espaco" && tipo === "espaco" && realce.espaco === id),
       linha: realce?.tipo === "linha" && realce.alvo === chaveAlvo ? realce.lado : null,
       origem: movendo(tipo, id),
     });
@@ -368,7 +384,7 @@ export class Barra {
       const estado = estadoNosso(itemDe.get(a.address), a);
       const chaveAlvo = `agente:${a.address}`;
       const evEspaco = eventos(`espaco:${s.id}`, { arrastavel: false });
-      const evAgente = eventos(chaveAlvo, { arrastavel: !a.confianca }); // quem não é agente não entra na ordem do herdr
+      const evAgente = eventos(chaveAlvo, { arrastavel: !a.confianca && !a.remoto }); // quem não é agente não entra na ordem do herdr
       const filhos = filhosPorPai.get(a.address) ?? [];
       const temFilhos = filhos.length > 0;
       // O filho promovido tem linha de agente; o botão direito dela oferece voltar para baixo do pai, se ele vive.
@@ -381,10 +397,17 @@ export class Barra {
         : `Recolher chats filhos (${filhos.length})`;
       // A linha tem um só ícone. O primeiro plugin que o desenhar ocupa o lugar do programa.
       let icone;
-      for (const { f } of contribuicoes.iconeDoAgente) {
+      for (const { f } of a.remoto ? [] : contribuicoes.iconeDoAgente) {
         icone = f(t, a, cx, { dono: this, nome, terminal: arvoreFilhos.porEndereco.get(a.address) });
         if (icone != null) break;
       }
+      const fixado = fixados.has(a.address);
+      // Selos no ícone: a antena do Remote Control e o alfinete de fixado (o pin do herdr, lib/fixar.js).
+      if (a.remoto || fixado) {
+        icone = comSelos(t, icone ?? iconeDoPrograma(t, a.program, 14),
+          { remoto: a.remoto ? `remoto-${a.address}` : null, fixado: fixado ? `fixado-${a.address}` : null });
+      }
+      const rotulo = nomeComPrograma(nome, a.program, fixado ? "fixado" : null);
       const linha = linhaAgente(t, {
         icone,
         a, nome, estado, recuo, sobre: this.sobre === a.address && !this.arrasto?.movendo, // arrastando, nenhuma linha oferece o ×
@@ -395,9 +418,10 @@ export class Barra {
           soltar: (e, k) => (this.arrasto?.tipo === "espaco" ? evEspaco.soltar(e, k) : evAgente.soltar(e, k)),
         },
         // o nome inteiro mora na dica; quem está no diálogo de confiança não se arrasta (não entra na ordem do herdr)
-        dica: a.confianca ? `${nomeComPrograma(nome, a.program)} — espera você confiar na pasta: ir ao terminal (o Confiar está nas Notificações)`
-          : `${nomeComPrograma(nome, a.program)} — ir para o agente (arraste para reordenar neste espaço)`,
-        aoClicar: () => run(a.confianca ? "pane.focus" : "agent.focus", { terminal: a.address }),
+        dica: a.confianca ? `${rotulo} — espera você confiar na pasta: ir ao terminal (o Confiar está nas Notificações)`
+          : a.remoto ? `${rotulo} — sessões do Claude comandadas do celular ou do claude.ai: ir ao terminal`
+            : `${rotulo} — ir para o agente (arraste para reordenar ou para levá-lo a outro espaço)`,
+        aoClicar: () => run(a.confianca || a.remoto ? "pane.focus" : "agent.focus", { terminal: a.address }),
         aoPassar: (dentro, k) => {
           const novo = dentro ? a.address : this.sobre === a.address ? null : this.sobre;
           if (novo !== this.sobre) {
@@ -425,7 +449,7 @@ export class Barra {
         aoDireito: temFilhos
           ? (_e, k) => {
             k.stop_propagation();
-            abrirMenuFilhosDoPai({ address: a.address, n: filhos.length, dobrado, nome });
+            abrirMenuFilhosDoPai({ address: a.address, n: filhos.length, dobrado, nome, tab: a.tab });
           }
           : promovidoDe ? (_e, k) => {
             k.stop_propagation();
@@ -435,6 +459,7 @@ export class Barra {
               k.stop_propagation();
               abrirMenuDoAgente({
                 address: a.address, nome, tab: a.tab, espaco: s.id, folder: s.folder, machine: s.machine ?? null, programa: a.program, estado,
+                ...(a.remoto ? { remoto: true } : {}),
               });
             },
       });
@@ -460,7 +485,7 @@ export class Barra {
           },
           aoPromover: (_e, k) => {
             k.stop_propagation();
-            promoverChatFilho(term.address);
+            promoverChatFilho(term.address, k);
           },
           aoDireito: (_e, k) => {
             k.stop_propagation();

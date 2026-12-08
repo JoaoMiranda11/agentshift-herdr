@@ -1,4 +1,5 @@
-export const MAX_NOME = { aba: 20, linha: 24 };
+// Só a aba do topo corta por letras (as abas dividem a largura); as linhas da barra cortam pela largura (`truncate`).
+export const MAX_NOME = { aba: 20 };
 
 // Medido em 2026-12-04 (test/fixtures/u0, teste REAL de test/bancada/nome.test.ts): o Claude Code põe "Claude Code"
 // até a primeira mensagem e depois o título que ele dá à sessão, sem símbolo na frente; o Codex põe o nome da pasta e
@@ -40,6 +41,8 @@ export function nomeCurto(nome, max) {
   return letras.slice(0, max - 1).join("").trimEnd() + "…";
 }
 
-/** Nome inteiro para a dica comum às abas e linhas de agente. */
-export const nomeComPrograma = (nome, programa) =>
-  programa?.name && programa.name !== nome ? `${nome} (${programa.name})` : nome;
+/** Nome inteiro para a dica comum às abas e linhas de agente. `extra` ("fixada") vai nos parênteses, depois do programa. */
+export const nomeComPrograma = (nome, programa, extra = null) => {
+  const partes = [programa?.name && programa.name !== nome ? programa.name : null, extra].filter(Boolean);
+  return partes.length ? `${nome} (${partes.join(", ")})` : nome;
+};

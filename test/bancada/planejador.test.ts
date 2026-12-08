@@ -34,6 +34,7 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
   const capturas = process.env.AS_CAPTURAS || join(raiz, "capturas");
   const loja = join(raiz, "livros");
   mkdirSync(loja, { recursive: true });
+  mkdirSync(join(raiz, "outra"), { recursive: true });
   execFileSync("git", ["init", "-q", "-b", "main", loja]);
   writeFileSync(join(loja, "LEIAME.md"), "# livros\n");
   execFileSync("git", ["-C", loja, "add", "."]);
@@ -58,7 +59,11 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
         const sh = JSON.parse(readFileSync(join(casa, "shared.json"), "utf8"));
         sh["jsmd-herdr.pastas"] = {
           v: 1, atribuicoes: {},
-          pastas: [{ id: "p-loja", nome: "Livraria", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: loja, maquina: null }] }],
+          pastas: [
+            { id: "p-loja", nome: "Livraria", cor: "ansi2", dobrada: false, regras: [{ tipo: "caminho", caminho: loja, maquina: null }] },
+            // outro contexto, para o foco num espaço que não é o do épico (HERDR-115)
+            { id: "p-outra", nome: "Outra", cor: "ansi4", dobrada: false, regras: [{ tipo: "caminho", caminho: join(raiz, "outra"), maquina: null }] },
+          ],
         };
         sh["jsmd-herdr.escopo"] = { v: 1, escopo: "p-loja", ultimo: {} };
         writeFileSync(join(casa, "shared.json"), JSON.stringify(sh));
@@ -98,6 +103,10 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
     tk(["epico-novo", "--pasta", "p-loja", "--id", "livros", "--titulo", "Livraria", "--instrucoes", arq]);
     await dorme(1200);
     await j.captura(join(capturas, "m7-planejar.png")); // o épico com instruções: "Planejar" ativo
+    // HERDR-115: o foco num espaço de outra pasta (outro contexto) não puxa o planejador para lá
+    const outraPasta = join(raiz, "outra");
+    await j.fazer("space.new", { name: "outra", folder: outraPasta });
+    await ate(async () => (await j.ls()).spaces.find((s: any) => s.name === "outra")?.id === (await j.status()).space, 10_000, "o foco no espaço outra");
     await j.fazer("jsmd-herdr.epicos.planejar:p-loja|livros");
     await ate(() => propostas("livros").length === 3, 30_000, "as três propostas");
     // o planejador seguiu as orientações gravadas pelo mod: leu as instruções, as proibições, e propôs com dependências
@@ -119,10 +128,15 @@ describe.skipIf(!temBancadaDeJanela())("M7: o planejador falso na janela isolada
     expect(g.labels).toMatchObject({ "jsmd-herdr.epico": "livros", "jsmd-herdr.papel": "planejador", "jsmd-herdr.pasta": "p-loja" });
     expect(g.cwd ?? loja).toBe(loja);
     // a aba vem do `terminal.keep`, pedido quando o planejador aparece nos `terminals()` da janela (pesquisa 6.28)
-    const abaDoPlanejador = async () => (await j.ls()).spaces[0].tabs.find((t: any) => t.terminals.some((x: any) => x.terminal === pl.address));
+    const abaDoPlanejador = async () => (await j.ls()).spaces.find((s: any) => s.name === "livros").tabs.find((t: any) => t.terminals.some((x: any) => x.terminal === pl.address));
+    const naOutra = async () => (await j.ls()).spaces.find((s: any) => s.name === "outra").tabs.some((t: any) => t.terminals.some((x: any) => x.terminal === pl.address));
     await ate(async () => Boolean(await abaDoPlanejador()), 15_000, "a aba do planejador");
     const abaDele = await abaDoPlanejador();
     expect(abaDele.name).toBe("plan-livros");
+    expect(await naOutra()).toBe(false);
+    // o espaço "outra" sai: os casos abaixo clicam por coordenada na janela de um espaço só
+    await j.fazer("space.close", { id: (await j.ls()).spaces.find((s: any) => s.name === "outra").id, confirmed: true });
+    await ate(async () => !(await j.ls()).spaces.some((s: any) => s.name === "outra"), 10_000, "o espaço outra fechar");
     await ate(async () => (await j.status()).tab === abaDele.id, 15_000, "o foco na aba do planejador");
     // a janela Épicos mostra as propostas (a vigia de epicos/<pasta> relê sozinha)
     await j.fazer("jsmd-herdr.epicos.atualizar");

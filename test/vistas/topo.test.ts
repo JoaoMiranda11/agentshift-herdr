@@ -34,6 +34,12 @@ describe("topo", () => {
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "tab.select", args: { id: "t2" } });
   });
 
+  it("o duplo clique na aba pede ao herdr para renomeá-la (ele pergunta o nome), como a barra de abas dele", () => {
+    const m = montar(JsmdHerdr, { props: { view: "topo" } });
+    clicar(m.render(), "aba-t2", m.cx, { click_count: 2 });
+    expect(fx.chamadas.run).toEqual([{ nome: "tab.select", args: { id: "t2" } }, { nome: "tab.rename", args: { id: "t2" } }]);
+  });
+
   it("os botões pedem nova aba e escondem a barra e o painel; Configurações não mora mais aqui (foi para a barra)", () => {
     const m = montar(JsmdHerdr, { props: { view: "topo" } });
     clicar(m.render(), "nova-aba", m.cx);
@@ -466,7 +472,7 @@ describe("topo: manutenção a cada desenho", () => {
 
 describe("topo: arrasto de abas", () => {
   it("mostra barra vertical e chama tab.move ao soltar", () => {
-    fx.espacos[0].tabs = [ABA("t1", "alfa", { active: true }), ABA("t2", "beta"), ABA("t3", "gama")];
+    fx.espacos[0].tabs = [ABA("t1", "alfa", { active: true, index: 1 }), ABA("t2", "beta", { index: 2 }), ABA("t3", "gama", { index: 3 })];
     const m = montar(JsmdHerdr, { props: { view: "topo" } });
     const p0 = { position: { x: 2, y: 2 } };
     const p1 = { position: { x: 40, y: 2 } };
@@ -719,7 +725,7 @@ describe("topo: o botão do escritório (M6-e)", () => {
   });
 });
 
-describe("topo: o botão de um mod à parte nas ferramentas (ajustes de 2026-12-05; o painel do skillshare)", () => {
+describe("topo: o botão de um plugin de pasta própria nas ferramentas (ajustes de 2026-12-05; o painel do skillshare)", () => {
   // O núcleo não cita o mod de fora: tudo vem do índice (MODS e BOTOES) e do layout.
   const BOTAO = { mod: "fora", coluna: "fora-panel", icone: "mods/fora/mark.svg", dica: "Painel de fora: abre ou fecha a coluna" };
   const comFora = () => usarPlugins(TODOS, ["jsmd-herdr-editor", "fora"], [BOTAO]);

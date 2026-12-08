@@ -1,5 +1,5 @@
 // O escritório do jsmd-herdr (M6-e, B11; escritório antigo no plugin, 5.12b): os agentes numa sala, cada um com o
-// estado NOSSO (o da fila "Precisa de você"). Mod à parte e opcional (D78, D81): entra e sai pelo gerenciador de
+// estado NOSSO (o da fila "Precisa de você"). Plugin de pasta própria e opcional (D78, D81): entra e sai pelo gerenciador de
 // plugins, tem teclado próprio (`focusable`, que o `jsmd-herdr` não pode ter, D46) e lê do núcleo, só leitura, as chaves
 // que já existem no `shared` (`jsmd-herdr.pastas`, `jsmd-herdr.escopo`, `jsmd-herdr.fila`). O estado dele fica em
 // `jsmd-herdr-escritorio.*` (`lib/sala.js`, `PROPRIAS`).

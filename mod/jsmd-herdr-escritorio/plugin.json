@@ -1,8 +1,8 @@
 {
   "id": "escritorio",
   "nome": "Escritório",
-  "descricao": "Os agentes na sala do escritório antigo: trabalhando à mesa, esperando você no balcão, terminou no descanso, cada ilha com o nome do espaço. Abre no centro (botão no topo, ctrl-alt-o) ou como janela flutuante. Mod à parte, com teclado próprio; arte de herdr-cozy-office (MIT).",
-  "forma": "mod",
+  "descricao": "Os agentes na sala do escritório antigo: trabalhando à mesa, esperando você no balcão, terminou no descanso, cada ilha com o nome do espaço. Abre no centro (botão no topo, ctrl-alt-o) ou como janela flutuante. Plugin de pasta própria, com teclado próprio; arte de herdr-cozy-office (MIT).",
+  "forma": "plugin",
   "mod": "jsmd-herdr-escritorio",
   "layout": {
     "centro": [

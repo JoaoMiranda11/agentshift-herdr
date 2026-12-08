@@ -4,21 +4,24 @@
 // `pedirRepoDoEspaco`, nunca daqui. Nenhum timer: o `shared` mudando re-renderiza a vista.
 import { div } from "gpui-kit";
 import { Input, InputState, h_flex, v_flex } from "gpui-base";
-import { agents, appHome, checking, closeOverlay, exec, home, machines, openOverlay, pickFolder, props, run, spaces, terminals, theme } from "herdr";
+import { agents, appHome, checking, closeOverlay, exec, home, machines, openOverlay, panes, pickFolder, props, run, spaces, terminals, theme } from "herdr";
 import { esquecer as esquecerArquivada } from "../lib/arquivadas.js";
 import { candidatas, idDoArgv, precisaEscolher, programaArquivavel } from "../lib/arquivar.js";
 import { marcarArquivarPendente } from "../lib/arquivar-pendente.js";
 import { CORES, adicionarRegra, apagarPasta, atribuir, chaveDoEspaco, criarPasta, dobrarEspaco, mudarCor, removerRegra, renomearPasta, soltarAtribuicao } from "../lib/pastas.js";
 import { caminhoDoNode } from "../lib/node-do-mod.js";
 import { agenteDaAba, estadoDaAba } from "../lib/arvore.js";
+import { estaFixado, fixadosDe, pinsDaAba } from "../lib/fixar.js";
+import { comRemotos } from "../lib/remoto.js";
 import { textoArquivar, textoDaConfirmacao } from "../lib/fechar.js";
 import { lerSessoes, MAX_POR_PROGRAMA } from "../lib/sessoes.js";
 import { chaveDaPasta, repoDaPasta } from "../lib/repos.js";
 import { alternarDobrarFilhos } from "../lib/filhos.js";
 import {
-  abrirDialogoDaPasta, cena, fecharComPergunta, novoEspaco, focarFilho, gravarSessaoArquivada, marcarFechamentoEspaco, mudarArquivadas, mudarFilhos, mudarPastas,
-  pedirRepoDoEspaco, promoverChatFilho, relerRepoDoEspaco, retomarArquivada, voltarChatFilho,
+  abrirDialogoDaPasta, abrirDialogoNomeDoPainel, cena, fecharComPergunta, novoEspaco, focarFilho, gravarSessaoArquivada, marcarFechamentoEspaco, mudarArquivadas, mudarFilhos, mudarPastas,
+  moverChatSemEsperar, pedirRepoDoEspaco, promoverChatFilho, relerRepoDoEspaco, retomarArquivada, voltarChatFilho,
 } from "./estado.js";
+import { ordemDosEspacos } from "../lib/espaco-do-chat.js";
 import { abrirMenuNovo } from "./novo.js";
 import { coluna, erroTexto, titulo } from "./pecas-pasta.js";
 import { amostraDeCor, botaoDeTexto, itemDeMenu } from "./ui.js";
@@ -29,7 +32,7 @@ const SCRIPT = "mods/jsmd-herdr/scripts/sessoes.mjs";
 export class Pasta {
   init(_dado, cx) {
     const p = props() ?? {};
-    this.modo = ["espaco", "filho", "filhos-pai", "agente", "aba", "arquivada", "escolher-sessao", "criar"].includes(p.modo) ? p.modo : "pasta";
+    this.modo = ["espaco", "filho", "filhos-pai", "agente", "aba", "arquivada", "escolher-sessao", "criar", "nome-painel", "mover-chat"].includes(p.modo) ? p.modo : "pasta";
     this.espaco = this.modo === "espaco" ? p.espaco : null;
     this.espacoDobrado = Boolean(p.dobrado);
     this.arquivando = false; // "Arquivar sessão" procurando o id da sessão
@@ -49,6 +52,43 @@ export class Pasta {
       this.nome.on("submit", (_e, cx) => this.salvar(cx));
       this.nome.focus();
     }
+    if (this.modo === "nome-painel" && !checking()) {
+      const atual = p.painel?.nome ?? "";
+      this.nome = InputState.new({ placeholder: "Nome do agente", value: atual });
+      this.nome.on("submit", () => this.salvarNomeDoPainel());
+      this.nome.focus();
+      this.nome.set_selected_range({ start: 0, end: atual.length }); // digitar troca o nome todo (posições UTF-16)
+    }
+  }
+
+  /** O nome do painel (`pane.rename`): o herdr não pergunta sem `name` (medido em 2026-12-07), então pergunta o mod. */
+  salvarNomeDoPainel() {
+    const pane = props()?.painel?.pane;
+    if (pane) run("pane.rename", { pane, name: (this.nome?.value() ?? "").trim() });
+    this.fechar();
+  }
+
+  dialogoNomeDoPainel(t) {
+    const nome = props()?.painel?.nome ?? "";
+    return v_flex().id("dialogo-nome").size_full().min_h(0).gap(10)
+      .child(div().text_size(14).truncate().child(nome ? `Renomear ${nome}` : "Renomear agente"))
+      .child(coluna(titulo(t, "Nome (vazio: volta ao título da sessão)"), this.nome ? div().w_full().child(Input.new(this.nome)) : div()))
+      .child(h_flex().gap(6).flex_none().items_center().child(div().flex_1())
+        .child(botaoDeTexto(t, { id: "cancelar-nome", rotulo: "Cancelar", dica: "Fechar sem mudar o nome", aoClicar: () => this.fechar() }))
+        .child(botaoDeTexto(t, { id: "salvar-nome", rotulo: "Renomear", dica: "Dar este nome ao painel do agente", primario: true,
+          aoClicar: () => this.salvarNomeDoPainel() })));
+  }
+
+  /**
+   * Renomear um agente: sozinho na aba, o nome é o da aba (`tab.rename`, o herdr pergunta); com vizinhos na aba, a
+   * linha dele mostra o nome do painel (`nomeDoAgente`), e o diálogo do mod grava o `pane.rename`.
+   */
+  renomearAgente(address, tab, nome) {
+    const ags = agents() ?? [];
+    const vizinhos = ags.filter((a) => a?.tab === tab).length;
+    const pane = ags.find((a) => a?.address === address)?.pane ?? (panes() ?? []).find((p) => p?.terminal === address)?.pane;
+    if (vizinhos > 1 && pane) abrirDialogoNomeDoPainel({ pane, nome });
+    else run("tab.rename", { id: tab });
   }
 
   close() {
@@ -104,7 +144,9 @@ export class Pasta {
               : this.modo === "arquivada" ? this.menuArquivada(t)
                 : this.modo === "escolher-sessao" ? this.menuEscolherSessao(t)
                   : this.modo === "criar" ? this.menuCriar(t)
-                  : this.dialogo(t, cx);
+                    : this.modo === "nome-painel" ? this.dialogoNomeDoPainel(t)
+                      : this.modo === "mover-chat" ? this.menuMoverChat(t)
+                      : this.dialogo(t, cx);
     return v_flex().size_full().min_h(0).bg(t.popover).text_color(t.foreground).p(12).gap(8).child(corpo);
   }
 
@@ -231,17 +273,44 @@ export class Pasta {
         dica: "Fechar este chat filho", aoClicar: this.eDepois(fechar) }));
   }
 
+  /**
+   * "Mover para o espaço…" (HERDR-115, decisão 12): os espaços desta máquina, os da pasta do épico primeiro; o chat
+   * vai para o escolhido (com painel, sai de onde está) e o foco fica onde está.
+   */
+  menuMoverChat(t) {
+    const chat = (props() ?? {}).chat ?? {};
+    const lista = ordemDosEspacos({ pasta: chat.pasta ?? null, espacos: spaces() ?? [], info: cena().info, atual: chat.atual ?? null });
+    const nome = chat.nome ?? chat.terminal;
+    return v_flex().id("menu-mover-chat").gap(2)
+      .child(div().px(10).pb(2).text_size(11).font_weight(700).text_color(t.dim).child("MOVER PARA O ESPAÇO"))
+      .when(lista.length === 0, (el) => el.child(div().px(10).text_size(12).text_color(t.muted).child("Nenhum outro espaço aberto nesta máquina")))
+      .children(lista.map((e) => itemDeMenu(t, {
+        id: `mover-para-${e.id}`, rotulo: e.nome, icone: e.daPasta ? "folder" : null,
+        dica: `Levar ${nome} para uma aba nova do espaço ${e.nome}${e.daPasta ? " (da pasta do épico)" : ""}`,
+        aoClicar: this.eDepois(() => moverChatSemEsperar(chat.terminal, e.id, chat.nome ?? null)),
+      })));
+  }
+
   /** O menu do chat que tem filhos: recolher ou expandir os filhos. */
   menuFilhosDoPai(t) {
     const p = props() ?? {};
     const pai = p.pai ?? {};
     const dobrado = Boolean(p.dobrado);
+    const fixado = estaFixado((terminals() ?? []).find((x) => x?.address === pai.address));
     return v_flex().id("menu-filhos-pai").gap(2).child(itemDeMenu(t, {
       id: "toggle-filhos",
       rotulo: dobrado ? "Expandir chats filhos" : "Recolher chats filhos",
       dica: dobrado ? `Expandir chats filhos (${pai.n ?? 0})` : `Recolher chats filhos (${pai.n ?? 0})`,
       aoClicar: this.eDepois(() => mudarFilhos((e) => alternarDobrarFilhos(e, pai.address))),
-    }));
+    }))
+      // o agente com filhos abre este menu no lugar do menu do agente: renomear e fixar também moram aqui
+      .when(Boolean(pai.tab), (el) => el
+        .child(itemDeMenu(t, { id: "renomear-agente", rotulo: "Renomear…", dica: `Dar outro nome a ${pai.nome ?? "este agente"}`,
+          aoClicar: this.eDepois(() => this.renomearAgente(pai.address, pai.tab, pai.nome)) }))
+        .child(this.itemFixar(t, "fixar-agente", fixado, fixado
+          ? "Soltar este agente: a aba volta ao lugar dela no topo"
+          : "Fixar este agente: a aba dele vai para a esquerda do topo, só com o ícone (o × pergunta antes de fechar)",
+        [{ terminal: pai.address, pinned: !fixado }])));
   }
 
   menuDoEspaco(t, cx) {
@@ -378,14 +447,28 @@ export class Pasta {
   }
 
   /** O menu do botão direito de uma linha de agente na barra. */
+  /** Fixar ou Desafixar (o pin do herdr, `terminal.pin`; lib/fixar.js). `pins`: os `{ terminal, pinned }` a mandar. */
+  itemFixar(t, id, fixado, dica, pins) {
+    return itemDeMenu(t, { id, rotulo: fixado ? "Desafixar" : "Fixar", dica: pins.length ? dica : "Esta aba não tem terminal para fixar", ativo: pins.length > 0,
+      aoClicar: this.eDepois(() => { for (const p of pins) run("terminal.pin", p); }) });
+  }
+
   menuDoAgente(t, cx) {
     const ag = props()?.agente ?? {};
+    const fixado = estaFixado((terminals() ?? []).find((x) => x?.address === ag.address));
     return v_flex().id("menu-agente").gap(2)
       .child(div().px(10).h(24).flex_none().truncate().text_size(11.5).text_color(t.dim).child(ag.nome ?? ""))
       .child(itemDeMenu(t, { id: "focar-agente", rotulo: "Ir para o agente", dica: "Focar este terminal",
-        aoClicar: this.eDepois(() => run("agent.focus", { terminal: ag.address })) }))
+        aoClicar: this.eDepois(() => run(ag.remoto ? "pane.focus" : "agent.focus", { terminal: ag.address })) }))
+      .child(itemDeMenu(t, { id: "renomear-agente", rotulo: "Renomear…", dica: `Dar outro nome a ${ag.nome ?? "este agente"}`,
+        aoClicar: this.eDepois(() => this.renomearAgente(ag.address, ag.tab, ag.nome)) }))
+      .child(this.itemFixar(t, "fixar-agente", fixado, fixado
+        ? "Soltar este agente: a aba volta ao lugar dela no topo"
+        : "Fixar este agente: a aba dele vai para a esquerda do topo, só com o ícone (o × pergunta antes de fechar)",
+      [{ terminal: ag.address, pinned: !fixado }]))
       .child(div().h(1).flex_none().bg(t.border))
-      .child(this.itemArquivar(t, cx, ag))
+      // o Remote Control não é uma sessão com histórico: não há o que arquivar
+      .when(!ag.remoto, (el) => el.child(this.itemArquivar(t, cx, ag)))
       .child(itemDeMenu(t, { id: "guardar-aba", rotulo: "Guardar aba",
         dica: "Esconde a aba com o programa rodando (aparece em Guardadas; volta sozinha se precisar de você)",
         aoClicar: this.eDepois(() => run("tab.settle", { id: ag.tab })) }))
@@ -398,8 +481,12 @@ export class Pasta {
   menuDaAba(t, cx) {
     const aba = props()?.aba ?? {};
     const tab = (spaces() ?? []).flatMap((s) => s.tabs ?? []).find((x) => x.id === aba.id);
-    const ags = agents() ?? [];
+    const paineis = panes() ?? [];
+    const terms = terminals() ?? [];
+    // o Remote Control também fala pela aba dele (lib/remoto.js): Guardar aba sim, Arquivar não
+    const ags = comRemotos(agents() ?? [], terms, paineis, spaces() ?? []);
     const agente = tab ? agenteDaAba(tab, ags) : null;
+    const pins = pinsDaAba({ id: aba.id }, paineis, ags, fixadosDe(terms));
     const itemDe = new Map(cena().fila.itens.map((i) => [i.terminal, i]));
     const ag = agente ? {
       address: agente.address, nome: aba.nome, tab: aba.id, espaco: aba.espaco, folder: aba.folder, machine: aba.machine,
@@ -407,8 +494,14 @@ export class Pasta {
     } : null;
     return v_flex().id("menu-aba").gap(2)
       .child(div().px(10).h(24).flex_none().truncate().text_size(11.5).text_color(t.dim).child(aba.nome ?? ""))
+      .child(itemDeMenu(t, { id: "renomear-aba", rotulo: "Renomear…", dica: `Dar outro nome à aba ${aba.nome ?? ""} (o herdr pergunta o nome)`,
+        aoClicar: this.eDepois(() => run("tab.rename", { id: aba.id })) }))
+      .child(this.itemFixar(t, "fixar-aba", pins[0]?.pinned === false, pins[0]?.pinned === false
+        ? "Soltar a aba: ela volta ao lugar dela no topo"
+        : "Fixar a aba à esquerda do topo, só com o ícone (o × pergunta antes de fechar)", pins))
+      .child(div().h(1).flex_none().bg(t.border))
       .when(Boolean(ag), (el) => el
-        .child(this.itemArquivar(t, cx, ag))
+        .when(!agente?.remoto, (el) => el.child(this.itemArquivar(t, cx, ag)))
         .child(itemDeMenu(t, { id: "guardar", rotulo: "Guardar aba",
           dica: "Esconde a aba com o programa rodando (aparece em Guardadas; volta sozinha se precisar de você)",
           aoClicar: this.eDepois(() => run("tab.settle", { id: aba.id })) }))

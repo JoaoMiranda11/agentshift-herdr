@@ -2,5 +2,5 @@
 // vazio, o núcleo funciona sozinho.
 
 export const PLUGINS = [];
-// Os mods à parte instalados pelo gerenciador (o editor, os de terceiros): o núcleo só lê os nomes.
+// Os plugins de pasta própria instalados pelo gerenciador (o editor, os de terceiros): o núcleo só lê os nomes.
 export const MODS = [];

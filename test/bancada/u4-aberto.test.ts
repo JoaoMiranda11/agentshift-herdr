@@ -14,7 +14,7 @@ import { nucleoIsolado, type NucleoIsolado } from "./nucleo.ts";
 
 const fixtures = join(import.meta.dirname, "../fixtures/u0");
 const P = {
-  guardadasY: 188, guardadaY: 212, apiY: 218, arquivarAgenteY: 162, arquivarX: 183, arquivarY: 248,
+  guardadasY: 188, guardadaY: 212, apiY: 218, arquivarAgenteY: 162, arquivarX: 183, arquivarY: 308,
   ...JSON.parse(process.env.AS_U4 ?? "{}"),
 };
 

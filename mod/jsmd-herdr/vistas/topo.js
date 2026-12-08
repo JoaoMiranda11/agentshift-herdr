@@ -25,6 +25,7 @@ import { agentesDoEscopo, enesimo, itensFora, proximoAgente, proximoEscopo, vizi
 import { contar, destino, ordenar } from "../lib/fila.js";
 import { precisaConfirmar, textoDaConfirmacao } from "../lib/fechar.js";
 import { agenteDaAba, dadosDaAba, estadoDaAba, nomeDaAba, painelDaAba } from "../lib/arvore.js";
+import { fixadasPrimeiro, fixadosDe } from "../lib/fixar.js";
 import { MAX_NOME, nomeComPrograma, nomeCurto } from "../lib/nome.js";
 import { colunasDoLado, filhoAtivo, modsForaDaArea, janelasDoLayout, noDoLayout, todasAsJanelas, visivel } from "../lib/janela.js";
 import { registro } from "../lib/registro.js";
@@ -35,16 +36,16 @@ const centroAtivo = () => filhoAtivo(layout(), "centro") ?? "main";
 
 const alternarGeral = () => run("layout.select", { stack: "centro", child: centroAtivo() === "geral" ? "main" : "geral" });
 
-/** O escritório (M6-e) é mod à parte: o núcleo só sabe que ele está instalado pelo `MODS` do índice gerado. */
+/** O escritório (M6-e) é plugin de pasta própria: o núcleo só sabe que ele está instalado pelo `MODS` do índice gerado. */
 const ESCRITORIO = "jsmd-herdr-escritorio";
-/** O botão só existe com o mod no `MODS` e o bloco dele no `centro` do layout (o layout pode ter sido editado à mão). */
+/** O botão só existe com o plugin no `MODS` e o bloco dele no `centro` do layout (o layout pode ter sido editado à mão). */
 const escritorioNoCentro = () => registro().mods.includes(ESCRITORIO) && (noDoLayout(layout(), "centro")?.children ?? []).some((f) => f?.id === "escritorio");
 /** A tecla que a pessoa tem para abrir o escritório (`keys()` do herdr); sem ela, a dica não promete tecla. */
 const teclaDoEscritorio = () => (keys() ?? []).find((k) => k?.action === "jsmd-herdr.topo.centro:escritorio")?.keys ?? null;
 
 /**
  * Alterna a pilha `centro` entre o filho `id` e o `main` (a tecla de um plugin com bloco no centro, como a
- * do escritório: um mod à parte escondido não recebe comando). Filho que não está na pilha não faz nada.
+ * do escritório: um plugin de pasta própria escondido não recebe comando). Filho que não está na pilha não faz nada.
  */
 export function alternarCentro(id) {
   const filhos = noDoLayout(layout(), "centro")?.children;
@@ -53,7 +54,7 @@ export function alternarCentro(id) {
 }
 
 /**
- * Mostra ou esconde uma coluna do lado (`topo.lado:<id>`, o botão de um mod à parte nas ferramentas): só uma que existe
+ * Mostra ou esconde uma coluna do lado (`topo.lado:<id>`, o botão de um plugin de pasta própria nas ferramentas): só uma que existe
  * na área de trabalho, fora do centro e do painel. O mod dela sabe que está escondido pelo `hidden` do nó (pesquisa 6.19).
  */
 export function alternarLado(id) {
@@ -62,7 +63,7 @@ export function alternarLado(id) {
 }
 
 /**
- * Os botões dos mods à parte (do índice) cuja coluna está no lado do layout (o layout pode ter sido editado à mão). Se o
+ * Os botões dos plugins de pasta própria (do índice) cuja coluna está no lado do layout (o layout pode ter sido editado à mão). Se o
  * layout ainda tem um bloco do mesmo mod fora da área de trabalho (o botão antigo dele num layout editado), o nosso fica
  * de fora: seriam dois botões para a mesma coluna (o instalador avisa para tirá-lo).
  */
@@ -86,14 +87,15 @@ export function mostrarJanela(id) {
   run("layout.select", { stack: "janelas", child: id });
 }
 
-/** Fecha a aba; com agente trabalhando ou bloqueado, pergunta antes (a vista `confirmar`). */
+/** Fecha a aba; fixada, ou com agente trabalhando ou bloqueado, pergunta antes (a vista `confirmar`). */
 export function fecharAba(aba) {
   const ags = agents() ?? [];
   const alvo = { tab: aba.id };
-  if (!precisaConfirmar(ags, alvo)) return run("tab.close", { id: aba.id });
+  if (!aba.fixada && !precisaConfirmar(ags, alvo)) return run("tab.close", { id: aba.id });
+  const texto = aba.fixada ? `"${aba.nome}" está fixada. ${textoDaConfirmacao(ags, alvo)}` : textoDaConfirmacao(ags, alvo, aba.nome);
   openOverlay({
     mod: "jsmd-herdr", kind: "dialog", width: 380, height: 160,
-    props: { view: "confirmar", acao: "tab.close", args: { id: aba.id, confirmed: true }, texto: textoDaConfirmacao(ags, alvo, aba.nome) },
+    props: { view: "confirmar", acao: "tab.close", args: { id: aba.id, confirmed: true }, texto },
   });
 }
 
@@ -208,11 +210,18 @@ export class Topo {
     const itemDe = new Map(fila.itens.map((i) => [i.terminal, i]));
     const tabsVivos = (espaco?.tabs ?? []).filter((a) => !a.settled);
     const paineisAgora = panes() ?? [];
-    const abas = tabsVivos.map((a) => dadosDaAba(a, espaco, paineisAgora, agentesComConfianca(agents(), fila.itens, paineisAgora, terminals()), itemDe));
+    const termsAgora = terminals() ?? [];
+    const fixados = fixadosDe(termsAgora);
+    const ags = agentesComConfianca(agents(), fila.itens, paineisAgora, termsAgora);
+    // as fixadas à esquerda, como no navegador; o `index` do arrasto segue o do herdr (só reordena dentro do grupo)
+    const abas = fixadasPrimeiro(tabsVivos.map((a) => dadosDaAba(a, espaco, paineisAgora, ags, itemDe, fixados)));
     const cenaAbas = {
+      // o `index` é a posição do herdr (conta as abas guardadas), que é a que o `tab.move` entende
       aba: (id) => {
         const i = tabsVivos.findIndex((t) => t.id === id);
-        return i < 0 ? null : { index: i + 1 };
+        if (i < 0) return null;
+        const index = Number.isInteger(tabsVivos[i].index) ? tabsVivos[i].index : i + 1;
+        return { index, fixada: Boolean(abas.find((x) => x.id === id)?.fixada) };
       },
     };
     const realceAba = this.arrasto?.alvo ? realceDoArrasto(this.arrasto, lerAlvo(this.arrasto.alvo), cenaAbas) : null;
@@ -243,6 +252,8 @@ export class Topo {
       soltar: (_e, k) => {
         const a = this.arrasto;
         this.arrasto = null;
+        // o hover não andou durante o arrasto: passa à aba onde soltou (senão a fixada arrastada segue expandida)
+        if (a?.movendo) this.sob = lerAlvo(chaveAlvo)?.id ?? null;
         const efeito = a?.movendo && a.alvo === chaveAlvo ? efeitoDoArrasto(a, lerAlvo(chaveAlvo), cenaAbas) : null;
         if (efeito?.acao === "moverAba") run("tab.move", { id: efeito.id, index: efeito.index });
         if (a) k.notify();
@@ -270,8 +281,10 @@ export class Topo {
       const chave = `aba:${a.id}`;
       const ev = eventosAba(chave);
       const arrastando = Boolean(this.arrasto?.movendo) && this.arrasto?.id === a.id;
+      // A fixada fica só com o ícone (e a marca de estado) e expande com o mouse em cima: nome e ×.
+      const compacta = a.fixada && (this.sob !== a.id || arrastando);
       const mostraX = (a.ativa || this.sob === a.id) && !arrastando;
-      const base = nomeComPrograma(a.nome, a.programa);
+      const base = nomeComPrograma(a.nome, a.programa, a.fixada ? "fixada" : null);
       const dica = a.pasta ? `${base} — ${a.pasta} (arraste para reordenar)` : `${base} (arraste para reordenar)`;
       const linha = realceAba?.tipo === "linha" && realceAba.alvo === chave ? realceAba.lado : null;
       const el = h_flex().id(`aba-${a.id}`).relative().h(28).px(9).gap(6).rounded(14).items_center().flex_none().text_size(12.8).cursor_pointer()
@@ -294,15 +307,20 @@ export class Topo {
         })
         .on_mouse_move(ev.mover)
         .on_mouse_up("left", ev.soltar)
-        .on_click(() => run("tab.select", { id: a.id }))
+        .on_click((e) => {
+          run("tab.select", { id: a.id });
+          // Como a barra de abas do herdr (e a bettr-tabs): o duplo clique renomeia, e o herdr pergunta o nome.
+          if ((e?.click_count ?? 1) === 2) run("tab.rename", { id: a.id });
+        })
         .on_mouse_down("right", (e, k) => {
           k.stop_propagation();
           abrirMenuDaAba({ id: a.id, nome: a.nome, espaco: espaco?.id, folder: espaco?.folder, machine: espaco?.machine ?? null, settled: false });
         })
         .when(Boolean(linha), (e) => e.child(linhaDeQuedaVertical(t, `queda-aba-${a.id}`, linha)))
         .when(Boolean(a.estado), (e) => e.child(marcaDeEstado(t, a.estado)))
-        .child(iconeDoPrograma(t, a.programa, 14))
-        .child(div().max_w(160).truncate().child(nomeCurto(a.nome, MAX_NOME.aba)));
+        .child(iconeDoPrograma(t, a.programa, 14));
+      if (compacta) return el;
+      el.child(div().max_w(160).truncate().child(nomeCurto(a.nome, MAX_NOME.aba)));
       // Reserva o lugar do × para o hover e a seleção não moverem as abas vizinhas.
       return el.child(mostraX ? botao(t, {
         id: `fechar-aba-${a.id}`, icone: "close", dica: "Fechar a aba (ctrl-shift-w)", tamanho: 18, perigo: false,
@@ -375,7 +393,7 @@ export class Topo {
           .when(foraCont.espera > 0, (x) => x.child(contador(t, foraCont.espera, t.ansi3)))
           .when(foraCont.pronto > 0, (x) => x.child(contador(t, foraCont.pronto, t.ansi4)))
           .child(div().child("em outras pastas"))))
-        // Primeiro os adicionais (o botão de cada mod à parte com coluna do lado e o escritório), um separador, e as do mod: visão geral, plugins e mostrar/esconder o painel (usuário, 2026-12-06).
+        // Primeiro os adicionais (o botão de cada plugin de pasta própria com coluna do lado e o escritório), um separador, e as do mod: visão geral, plugins e mostrar/esconder o painel (usuário, 2026-12-06).
         // As configurações moram no cabeçalho da barra lateral.
         .children(adicionais)
         .when(adicionais.length > 0, (el) => el.child(div().id("separador-ferramentas").w(1).h(16).mx(3).flex_none().bg(t.border)))

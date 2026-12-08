@@ -1,4 +1,4 @@
-// M6-e na janela isolada: o escritório (mod à parte) instalado e removido pelos cliques do gerenciador, com dez agentes
+// M6-e na janela isolada: o escritório (plugin de pasta própria) instalado e removido pelos cliques do gerenciador, com dez agentes
 // FALSOS no core isolado (um `claude` de mentira que só informa o estado pelo OSC 7501 e fica parado). Sem o plugin, o
 // topo não tem o botão e o centro não tem o bloco; instalado, passa no `herdr-app check`, o botão e o ctrl-alt-o abrem a
 // sala no centro, ⇱ solta a janela flutuante, a troca de layout a fecha e o `keep` a reabre; remover devolve o layout, a
@@ -136,7 +136,7 @@ describe.skipIf(!temBancadaDeJanela())("o escritório pelo gerenciador, na janel
     await semErro();
   });
 
-  it("o gerenciador mostra o escritório (mod à parte) e o plano antes de gravar", async () => {
+  it("o gerenciador mostra o escritório (plugin de pasta própria) e o plano antes de gravar", async () => {
     await j.fazer("jsmd-herdr.topo.config:plugins");
     await ate(temOverlay, 5000, "as configurações");
     await dorme(2500);

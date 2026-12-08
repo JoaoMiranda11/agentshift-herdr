@@ -1,4 +1,4 @@
-// MP-b: o editor (`jsmd-herdr-editor`) é um item do gerenciador, mod à parte (Q5). Sem ele instalado (o índice não o
+// MP-b: o editor (`jsmd-herdr-editor`) é um item do gerenciador, plugin de pasta própria (Q5). Sem ele instalado (o índice não o
 // lista em MODS), nenhum menu oferece "Abrir no editor" e o arquivo abre no editor externo padrão; nenhuma aba de um mod
 // que não existe é aberta.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

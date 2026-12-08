@@ -39,6 +39,7 @@ export function passouLimiar(arrasto, evento) {
  * Efeitos: `{ acao: "moverPasta", id, indice }`, `{ acao: "atribuir", chave, pasta }` (pasta null = fora de pasta,
  * que vence as regras), `{ acao: "moverEspaco", id, index }` (o `space.move` do herdr, índice a partir de 1),
  * `{ acao: "moverAgente", espaco, chave, ordem }` (a lista inteira do espaço, já na ordem nova) e
+ * `{ acao: "moverParaEspaco", terminal, espaco }` (o chat vai para outro espaço, `moverParaEspaco` da cola),
  * `{ acao: "moverAba", id, index }` (o `tab.move` do herdr) e `{ acao: "moverJanela", ordem }` (a faixa inteira, já na
  * ordem nova). Null quando soltar ali não faz nada: por isso serve
  * também para decidir o realce do alvo.
@@ -51,10 +52,14 @@ export function efeitoDoArrasto(arrasto, alvo, cena) {
     return indice < 0 ? null : { acao: "moverPasta", id: arrasto.id, indice };
   }
   if (arrasto.tipo === "agente") {
-    if (alvo.tipo !== "agente" || alvo.id === arrasto.id) return null;
     const de = cena.agente?.(arrasto.id);
+    if (!de) return null;
+    // Sobre um espaço, ou sobre um agente de outro espaço: o chat muda de espaço (HERDR-115, decisões 8 e 10).
+    if (alvo.tipo === "espaco") return mudarDeEspaco(arrasto.id, de.espaco, alvo.id, cena);
+    if (alvo.tipo !== "agente" || alvo.id === arrasto.id) return null;
     const para = cena.agente?.(alvo.id);
-    if (!de || !para || de.espaco !== para.espaco) return null;
+    if (!para) return null;
+    if (de.espaco !== para.espaco) return mudarDeEspaco(arrasto.id, de.espaco, para.espaco, cena);
     const lista = cena.agentesNoEspaco?.(de.espaco);
     if (!lista) return null;
     const ordem = reordenar(lista, arrasto.id, alvo.id);
@@ -70,6 +75,8 @@ export function efeitoDoArrasto(arrasto, alvo, cena) {
     const de = cena.aba?.(arrasto.id);
     const para = cena.aba?.(alvo.id);
     if (!de || !para) return null;
+    // as fixadas ficam à esquerda: arrastar só reordena dentro do grupo (fixada com fixada, normal com normal)
+    if (Boolean(de.fixada) !== Boolean(para.fixada)) return null;
     return { acao: "moverAba", id: arrasto.id, index: para.index };
   }
   if (arrasto.tipo !== "espaco") return null;
@@ -87,14 +94,27 @@ export function efeitoDoArrasto(arrasto, alvo, cena) {
 }
 
 /**
+ * O chat `terminal` do espaço `de` para o `para`: só entre espaços desta máquina (os rótulos usam o id local; espaço de
+ * outra máquina fica de fora, spec `espaco-do-chat`). Null quando não muda nada ou o espaço não é conhecido.
+ */
+function mudarDeEspaco(terminal, de, para, cena) {
+  if (!para || para === de || typeof cena.espaco !== "function") return null;
+  const destino = cena.espaco(para);
+  if (!destino || destino.maquina || cena.espaco(de)?.maquina) return null;
+  return { acao: "moverParaEspaco", terminal, espaco: para };
+}
+
+/**
  * O que a vista realça enquanto o arrasto está sobre `alvo` (null: soltar ali não faz nada):
  * - `{ tipo: "linha", alvo, lado: "antes" | "depois" }`: linha de 2 px (horizontal na barra, vertical nas abas).
  * - `{ tipo: "pasta", pasta }`: pasta que recebe o espaço (null: fora de pasta).
+ * - `{ tipo: "espaco", espaco }`: espaço que recebe o chat arrastado.
  */
 export function realceDoArrasto(arrasto, alvo, cena) {
   const e = efeitoDoArrasto(arrasto, alvo, cena);
   if (!e) return null;
   if (e.acao === "atribuir") return { tipo: "pasta", pasta: e.pasta };
+  if (e.acao === "moverParaEspaco") return { tipo: "espaco", espaco: e.espaco };
   if (e.acao === "moverEspaco") {
     const de = cena.espaco(arrasto.id);
     const para = cena.espaco(alvo.id);

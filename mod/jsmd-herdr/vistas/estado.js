@@ -1,9 +1,10 @@
 // A cola da M1 entre os módulos puros e o herdr: monta a "cena" (pastas, escopo, repositórios, fila, espaços em ordem
 // desenhada) a partir do `shared` e do que o herdr mantém vivo, e concentra as ações que gravam. As vistas só leem
 // `cena()` e chamam as ações; nenhuma conta de regra mora numa vista.
-import { agents, checking, focused, home, notify, openOverlay, panes, run, shared, spaces, terminals } from "herdr";
+import { agents, checking, focused, hc, home, notify, openOverlay, panes, run, shared, spaces, terminals } from "herdr";
+import { argsDoRotulo, espacoDaPasta, idDeAba, ordemDosEspacos, pedidosProntos } from "../lib/espaco-do-chat.js";
 import {
-  desmarcarPainelNosso, filhosQueEsperam, lerFilhos, limparFilhos, marcarPainelNosso, promoverFilho, temPainel, terminalVivo, voltarAFilho,
+  desmarcarPainelNosso, espacoDoPai, filhosQueEsperam, lerFilhos, limparFilhos, marcarPainelNosso, promoverFilho, temPainel, terminalVivo, voltarAFilho,
 } from "../lib/filhos.js";
 import { publicar } from "../lib/publicar.js";
 import { precisaConfirmar, textoDaConfirmacao } from "../lib/fechar.js";
@@ -20,6 +21,7 @@ import { lerOrdem } from "../lib/ordem.js";
 import { espacoDoTerminal, reconciliar } from "../lib/fila.js";
 import { lerConfiancaDoMod } from "../lib/confianca-do-mod.js";
 import { candidato } from "../lib/confianca.js";
+import { comRemotos } from "../lib/remoto.js";
 import { registro } from "../lib/registro.js";
 import { abrirExterno } from "./abrir-com.js";
 
@@ -120,7 +122,9 @@ export function retomarArquivada(entrada, { espacoId, chaveEspaco, guardado }) {
   const argv = argvDeEntrada(entrada);
   if (!argv) return;
   mudarArquivadas((e) => esquecerArquivada(e, chaveEspaco, entrada.id));
-  if (espacoId) run("tab.new", { space: espacoId, folder: entrada.pasta ?? undefined, argv });
+  // Sem a pasta guardada, a do espaço: o `tab.new` sem `folder` usaria a do terminal em foco, que pode ser de outro
+  // contexto (HERDR-120).
+  if (espacoId) run("tab.new", { space: espacoId, folder: entrada.pasta ?? cena().info.get(espacoId)?.caminho ?? undefined, argv });
   else if (guardado) run("space.new", { name: guardado.nome, folder: guardado.pasta ?? undefined, machine: guardado.maquina ?? undefined, argv });
   else run("space.new", { folder: entrada.pasta ?? undefined, argv });
 }
@@ -178,14 +182,25 @@ export function focarFilho(terminal) {
 }
 
 /**
- * Promove um filho a chat principal. Quem roda sem painel ganha uma aba (`terminal.keep`), e fica anotado que o painel
- * é nosso: é o que o "Voltar a chat filho" devolve ao segundo plano. O `run` não devolve resultado (a falha vira aviso
- * do herdr): se a aba não vier, o filho segue sob o pai, marcado como promovido, e dá para desfazer dali.
+ * Promove um filho a chat principal. Quem roda sem painel ganha uma aba NO ESPAÇO DO PAI (`espacoDoPai`; antes era o
+ * `terminal.keep`, que a punha no espaço à frente: HERDR-115), e fica anotado que o painel é nosso: é o que o "Voltar a
+ * chat filho" devolve ao segundo plano. Sem espaço do pai, ou se a aba não vier, o filho segue sob o pai, marcado como
+ * promovido, e dá para desfazer dali. `cx`: o do clique, quando há (a mudança espera o `hc`); sem ele (o menu, que
+ * fecha antes), a promessa corre solta e o pedido de nome já ficou registrado.
  */
-export function promoverChatFilho(terminal) {
+export function promoverChatFilho(terminal, cx = null) {
+  const terms = terminals() ?? [];
   const semPainel = !temPainel(terminal, panes() ?? []);
+  const espaco = semPainel ? espacoDoPai(terms, agents() ?? [], lerFilhos(shared(CHAVES.filhos)), terminal) : null;
   mudarFilhos((e) => (semPainel ? marcarPainelNosso(promoverFilho(e, terminal), terminal) : promoverFilho(e, terminal)));
-  if (semPainel) run("terminal.keep", { terminal, place: "tab" });
+  if (!espaco) return;
+  const t = terms.find((x) => x?.address === terminal);
+  const mover = async () => {
+    const r = await moverParaEspaco(terminal, espaco, { nome: t?.name || null });
+    if (!r.ok) notify({ title: "Promover a chat principal", body: r.erro, level: "error" });
+  };
+  if (cx) cx.spawn(mover);
+  else mover();
 }
 
 /** Desfaz a promoção. O painel que nós pedimos volta ao segundo plano (`terminal.park`); o que já existia fica. */
@@ -283,6 +298,7 @@ export function reconciliarFila(agora = Date.now()) {
  * Os agentes e, a mais, quem está num painel parado no diálogo de confiança e o herdr ainda não vê como agente (o
  * codex, D77): a fonte é o item da fila (a mesma da "Precisa de você"), então a pílula da aba e a linha da barra marcam
  * como a fila marca. A entrada a mais traz `confianca: true` e o que o painel e o terminal dizem (programa, nome).
+ * Junta também o Remote Control (`claude rc`), que nunca informa estado: entrada com `remoto: true` (lib/remoto.js).
  */
 export function agentesComConfianca(agentes, itens, paineis, terms) {
   const ja = new Set((agentes ?? []).map((a) => a.address));
@@ -294,13 +310,59 @@ export function agentesComConfianca(agentes, itens, paineis, terms) {
     const t = (terms ?? []).find((x) => x?.address === i.terminal);
     extras.push({ address: i.terminal, space: i.espaco, tab: p.tab, program: t?.program ?? p.program ?? null, name: t?.name ?? null, title: p.title ?? null, status: null, confianca: true });
   }
-  return extras.length ? [...(agentes ?? []), ...extras] : agentes ?? [];
+  const comConfianca = extras.length ? [...(agentes ?? []), ...extras] : agentes ?? [];
+  // O Remote Control (claude rc) também não é agente para o herdr, mas tem linha na barra (lib/remoto.js).
+  return comRemotos(comConfianca, terms, paineis, spaces() ?? []);
 }
 
 /** Foca um terminal onde ele estiver: agente por `agent.focus`, os outros por `pane.focus`. */
 export function focarTerminal(terminal) {
   const agente = (agents() ?? []).some((a) => a.address === terminal);
   run(agente ? "agent.focus" : "pane.focus", { terminal });
+}
+
+/** O espaço desta máquina da pasta `pasta` (id), o ativo primeiro, ou null (`lib/espaco-do-chat.js`). */
+export function espacoDaPastaNaCena(pasta, c = cena()) {
+  return espacoDaPasta({ pasta, espacos: c.espacos, info: c.info });
+}
+
+// As abas que `moverParaEspaco` pediu e ainda não apareceram: aba → { terminal, nome, focar, desde }. É do módulo
+// (comum às cópias): a cópia que desenha quando o painel aparece cumpre o pedido (`cumprirPedidosDeAba`).
+const pedidosDeAba = new Map();
+const PRAZO_DO_PEDIDO_MS = 60_000;
+
+/**
+ * Põe o terminal numa aba nova do espaço `espaco` pelos rótulos `herdr.space`/`herdr.tab` (pesquisa 6.29): com painel,
+ * `terminal.park` antes (só o rótulo não move). O foco fica onde está; com `focar`, vai ao terminal quando a aba
+ * aparecer, e `nome` vira o nome da aba (ela nasce com o número). Chame dentro de uma tarefa (`cx.spawn`).
+ * Devolve `{ ok: true, aba }` ou `{ ok: false, erro }`.
+ * @param {string} terminal @param {string | null | undefined} espaco
+ * @param {{ nome?: string | null, focar?: boolean }} [opcoes]
+ * @returns {Promise<{ ok: true, aba: string } | { ok: false, erro: string }>}
+ */
+export async function moverParaEspaco(terminal, espaco, { nome = null, focar = false } = {}) {
+  if (!terminal || !espaco) return { ok: false, erro: "Sem terminal ou sem espaço para onde mover" };
+  const aba = idDeAba(Date.now(), Math.random().toString(36).slice(2, 6));
+  if (temPainel(terminal, panes() ?? [])) run("terminal.park", { terminal });
+  // O pedido vai antes do `hc`: se a cópia que chamou some no meio (o menu que fecha, a recarga que larga a tarefa), o
+  // rótulo já saiu e a barra ainda dá o nome e o foco quando a aba aparecer.
+  pedidosDeAba.set(aba, { terminal, nome, focar, desde: Date.now() });
+  const r = await hc(argsDoRotulo(terminal, espaco, aba)).catch((e) => ({ code: 127, stdout: "", stderr: String(e?.message ?? e) }));
+  if (r.code === 0) return { ok: true, aba };
+  pedidosDeAba.delete(aba);
+  return { ok: false, erro: `Não deu para mover ${nome ?? terminal}: ${(r.stderr || r.stdout || `hc label saiu com ${r.code}`).trim()}` };
+}
+
+/** Dá o nome (e o foco, se pedido) às abas pedidas por `moverParaEspaco` que já apareceram. Chame no `render`. */
+export function cumprirPedidosDeAba(agora = Date.now()) {
+  if (!pedidosDeAba.size) return;
+  const { prontos, vencidos } = pedidosProntos(pedidosDeAba, panes() ?? [], agora, PRAZO_DO_PEDIDO_MS);
+  for (const p of prontos) {
+    pedidosDeAba.delete(p.aba);
+    if (p.nome) run("tab.rename", { id: p.aba, name: p.nome });
+    if (p.focar) focarTerminal(p.terminal);
+  }
+  for (const aba of vencidos) pedidosDeAba.delete(aba);
 }
 
 /** Aplica uma edição de `lib/pastas.js` ao estado atual e publica. Devolve a mensagem de erro, ou null. */
@@ -420,16 +482,16 @@ export const abrirDialogoDaPasta = (id = null) =>
 export const abrirMenuCriar = () =>
   openOverlay({ mod: "jsmd-herdr", kind: "popup", width: 220, height: 88, props: { view: "pasta", modo: "criar" } });
 /** O menu do botão direito de uma linha de agente: ir, arquivar a sessão, guardar a aba, fechar. */
-export const abrirMenuDoAgente = ({ address, nome, tab, espaco, folder, machine, programa, estado }) =>
+export const abrirMenuDoAgente = ({ address, nome, tab, espaco, folder, machine, programa, estado, remoto = false }) =>
   openOverlay({
-    mod: "jsmd-herdr", kind: "popup", width: 240, height: 200,
-    props: { view: "pasta", modo: "agente", agente: { address, nome, tab, espaco, folder, machine, programa, estado } },
+    mod: "jsmd-herdr", kind: "popup", width: 240, height: remoto ? 200 : 230,
+    props: { view: "pasta", modo: "agente", agente: { address, nome, tab, espaco, folder, machine, programa, estado, ...(remoto ? { remoto: true } : {}) } },
   });
 
 /** O menu do botão direito de uma aba do topo. */
 export const abrirMenuDaAba = ({ id, nome, espaco, folder, machine, settled }) =>
   openOverlay({
-    mod: "jsmd-herdr", kind: "popup", width: 240, height: 200,
+    mod: "jsmd-herdr", kind: "popup", width: 240, height: 230,
     props: { view: "pasta", modo: "aba", aba: { id, nome, espaco, folder, machine, settled: Boolean(settled) } },
   });
 
@@ -454,16 +516,43 @@ export const abrirMenuDoFilho = ({ address, nome, nomePai, promovido }) =>
     props: { view: "pasta", modo: "filho", filho: { address, nome }, nomePai, promovido: Boolean(promovido) },
   });
 
-/** Menu do pai com filhos: recolher ou expandir. */
-export const abrirMenuFilhosDoPai = ({ address, n, dobrado, nome }) =>
+/**
+ * O menu "Mover para o espaço…" de um chat (a linha do gestor e do planejador em Épicos, HERDR-115, decisão 12: a
+ * plataforma não arrasta entre vistas). `pasta`: o id da pasta do épico (os espaços dela vêm primeiro).
+ */
+export function abrirMenuMoverChat({ terminal, nome, pasta = null }) {
+  const atual = (agents() ?? []).find((a) => a.address === terminal)?.space ?? null;
+  const n = ordemDosEspacos({ pasta, espacos: spaces() ?? [], info: cena().info, atual }).length;
   openOverlay({
-    mod: "jsmd-herdr", kind: "popup", width: 280, height: 56,
-    props: { view: "pasta", modo: "filhos-pai", pai: { address, nome, n }, dobrado: Boolean(dobrado) },
+    mod: "jsmd-herdr", kind: "popup", width: 280, height: Math.min(360, 56 + Math.max(1, n) * 30),
+    props: { view: "pasta", modo: "mover-chat", chat: { terminal, nome: nome ?? null, pasta, atual } },
   });
+}
+
+/**
+ * Muda o chat de espaço sem `cx` (o menu fecha antes de agir): a promessa corre solta, o pedido de nome já ficou
+ * registrado em `moverParaEspaco` e a falha vira aviso.
+ */
+export function moverChatSemEsperar(terminal, espaco, nome) {
+  moverParaEspaco(terminal, espaco, { nome }).then((r) => {
+    if (!r.ok) notify({ title: "Mover para o espaço", body: r.erro, level: "error" });
+  });
+}
+
+/** Menu do pai com filhos: recolher ou expandir. */
+export const abrirMenuFilhosDoPai = ({ address, n, dobrado, nome, tab = null }) =>
+  openOverlay({
+    mod: "jsmd-herdr", kind: "popup", width: 280, height: tab ? 120 : 56,
+    props: { view: "pasta", modo: "filhos-pai", pai: { address, nome, n, tab }, dobrado: Boolean(dobrado) },
+  });
+
+/** O diálogo do mod para o nome do painel de um agente que divide a aba (o herdr só pergunta o nome da aba). */
+export const abrirDialogoNomeDoPainel = ({ pane, nome }) =>
+  openOverlay({ mod: "jsmd-herdr", kind: "dialog", width: 380, height: 150, props: { view: "pasta", modo: "nome-painel", painel: { pane, nome } } });
 
 // --- editor (o mod `jsmd-herdr-editor`, contrato em mod/jsmd-herdr-editor/README.md) ---
 
-/** O editor é um mod à parte que o gerenciador instala (MP-b): o índice dos plugins diz se ele está na casa. */
+/** O editor é um plugin de pasta própria que o gerenciador instala (MP-b): o índice dos plugins diz se ele está na casa. */
 export const editorInstalado = () => registro().mods.includes("jsmd-herdr-editor");
 /** Sem o editor, um arquivo de outra máquina não tem onde abrir. */
 export const SEM_EDITOR_REMOTO = "Arquivo de outra máquina: sem o editor (plugin, em Configurações › Plugins), não dá para abrir daqui.";

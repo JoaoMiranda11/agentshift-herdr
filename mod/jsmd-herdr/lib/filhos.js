@@ -73,6 +73,17 @@ export function arvoreDeFilhos(terminais, agentes, estado) {
 }
 
 /**
+ * O espaço do pai de um filho: o do ancestral que está na barra (o mesmo de `arvoreDeFilhos`), ou null. É para onde o
+ * filho promovido vai (HERDR-115, decisão 9 da spec `espaco-do-chat`), não para o espaço à frente.
+ * @returns {string | null}
+ */
+export function espacoDoPai(terminais, agentes, estado, terminal) {
+  const { paiDe } = arvoreDeFilhos(terminais, agentes, estado);
+  const pai = paiDe.get(terminal);
+  return (pai && (agentes ?? []).find((a) => a.address === pai)?.space) || null;
+}
+
+/**
  * Agentes que ganham linha própria na barra: os que não estão sob um pai.
  * @param {any[]} agentes
  * @param {Set<string>} aninhados

@@ -242,7 +242,7 @@ describe("correções da revisão (M5)", () => {
     expect(ler(casa, LAYOUT)).not.toContain("skillshare");
   });
 
-  it("4: a ordem de gravação de um mod à parte deixa main.js e version.js por último (a recarga de cada arquivo salvo)", () => {
+  it("4: a ordem de gravação de um plugin de pasta própria deixa main.js e version.js por último (a recarga de cada arquivo salvo)", () => {
     const rels = ["mods/skillshare/version.js", "mods/skillshare/main.js", "mods/skillshare/model.js", "mods/skillshare/icons/a.svg"];
     expect(ordemDeGravacao(rels, "skillshare", "skillshare")).toEqual(["mods/skillshare/icons/a.svg", "mods/skillshare/model.js", "mods/skillshare/main.js", "mods/skillshare/version.js"]);
     // o embutido segue com o plugin.js por último

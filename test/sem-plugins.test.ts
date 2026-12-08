@@ -78,7 +78,7 @@ afterEach(() => {
 });
 
 describe("sem nenhum plugin, com dez agentes", () => {
-  // nenhum plugin embutido e nenhum mod à parte (o editor também fora)
+  // nenhum plugin embutido e nenhum plugin de pasta própria (o editor também fora)
   beforeEach(() => void usarPlugins([], []));
 
   it("10 min com todas as vistas à mostra: nenhuma leitura, escrita, exec, hc ou timer dos provedores retirados", async () => {

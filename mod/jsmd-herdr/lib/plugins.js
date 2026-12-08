@@ -137,7 +137,7 @@ function janelaDe(j, plugin, vistas, erros) {
 
 /**
  * O registro: `{ plugins, erros, provedores, equipe, confianca, esperas, vistas, janelas, barra, mods, botoes }`.
- * `opcoes`: `vistasDoNucleo` e `janelasDoNucleo` (nomes que um plugin não toma), `mods` (os mods à parte instalados,
+ * `opcoes`: `vistasDoNucleo` e `janelasDoNucleo` (nomes que um plugin não toma), `mods` (os plugins de pasta própria instalados,
  * do índice) e `botoes` (os botões deles nas ferramentas do topo, do índice: `{ mod, coluna, icone, dica }`). `provedores` traz o Claude primeiro e os dos plugins pela `posicao`; `equipe` não traz o Claude (é da
  * `lib/equipe.js`). Ids repetidos: vale o primeiro.
  * @param {any} lista
@@ -221,7 +221,7 @@ function botoesValidos(botoes, mods) {
 /**
  * O texto do índice para os plugins `ids` (na ordem dada): um import estático por plugin (D46: sem `import()`
  * dinâmico). Vazio, o núcleo funciona sozinho.
- * `botoes`: os botões dos mods à parte nas ferramentas do topo (`{ mod, coluna, icone, dica }`, o ícone já com o caminho
+ * `botoes`: os botões dos plugins de pasta própria nas ferramentas do topo (`{ mod, coluna, icone, dica }`, o ícone já com o caminho
  * na casa); sem nenhum, a linha não existe.
  * @param {string[]} ids @param {string[]} [mods] @param {any[]} [botoes]
  */
@@ -234,7 +234,7 @@ export function gerarIndice(ids, mods = [], botoes = []) {
     ...validos.map((id) => `import ${nomeJs(id)} from "./${id}/plugin.js";`),
     "",
     `export const PLUGINS = [${validos.map(nomeJs).join(", ")}];`,
-    "// Os mods à parte instalados pelo gerenciador (o editor, os de terceiros): o núcleo só lê os nomes.",
+    "// Os plugins de pasta própria instalados pelo gerenciador (o editor, os de terceiros): o núcleo só lê os nomes.",
     `export const MODS = ${JSON.stringify([...new Set((Array.isArray(mods) ? mods : []).filter((m) => typeof m === "string" && RE_ID.test(m)))].sort())};`,
     ...(Array.isArray(botoes) && botoes.length
       ? ["// Os botões deles nas ferramentas do topo: cada um abre e fecha uma coluna do lado (`jsmd-herdr.topo.lado:<coluna>`).",
@@ -249,7 +249,7 @@ export function gerarIndice(ids, mods = [], botoes = []) {
 /** As pilhas do layout base em que um plugin pode pôr bloco: as abas do painel da direita e o centro. */
 export const PILHAS = Object.freeze(["janelas", "centro"]);
 /**
- * O outro encaixe (M5, para o mod à parte de terceiros com painel próprio): `lado`, colunas na área de trabalho
+ * O outro encaixe (M5, para o plugin de pasta própria de terceiros com painel próprio): `lado`, colunas na área de trabalho
  * (`work-body`), depois do painel da direita. O botão que abre e fecha a coluna é nosso, nas ferramentas do topo
  * (`botoes` no manifesto); o encaixe `topo` (o bloco do botão deles à esquerda da barra de cima) saiu nos ajustes de
  * 2026-12-05, e o `montarLayout` ignora o de um registro antigo.
@@ -282,7 +282,7 @@ export const idsDoLayout = (layout) => idsDe(layout);
 
 /**
  * O que está errado no `layout` de um `plugin.json` (lista vazia: serve). `mod` é o mod que os blocos podem citar
- * (`jsmd-herdr` para o embutido; o próprio mod para o mod à parte); `ids` os nós que já existem.
+ * (`jsmd-herdr` para o embutido; o próprio mod para o plugin de pasta própria); `ids` os nós que já existem.
  * @param {any} layout @param {{ mod: string, ids?: string[] }} opcoes @returns {string[]}
  */
 export function validarLayoutDoPlugin(layout, { mod, ids = [] }) {
@@ -334,9 +334,9 @@ function validarColuna(no, chave, mod, vistos, erros) {
 
 /**
  * O que está errado nas `teclas` de um `plugin.json` (lista vazia: serve). Cada tecla chama um comando do próprio mod
- * (`jsmd-herdr.` para o embutido, `<mod>.` para o mod à parte). O mod à parte que põe bloco no `centro` (o escritório)
+ * (`jsmd-herdr.` para o embutido, `<mod>.` para o plugin de pasta própria). O plugin de pasta própria que põe bloco no `centro` (o escritório)
  * pode também ligar uma tecla a `jsmd-herdr.topo.centro:<id>`, a ação do topo que alterna o centro para aquele bloco: um
- * mod à parte escondido não recebe comando, e quem o mostra é o núcleo. Só para um bloco do próprio plugin.
+ * plugin de pasta própria escondido não recebe comando, e quem o mostra é o núcleo. Só para um bloco do próprio plugin.
  * @param {{ forma?: string, mod?: string, layout?: any, teclas?: unknown }} m @returns {string[]}
  */
 export function validarTeclasDoPlugin(m) {
@@ -358,7 +358,7 @@ export function validarTeclasDoPlugin(m) {
  */
 export function validarBotoesDoPlugin(m) {
   if (m?.botoes === undefined) return [];
-  if (m.forma === "embutido") return ["botoes: só mod à parte (o embutido desenha o que precisa nas vistas dele)"];
+  if (m.forma === "embutido") return ["botoes: só plugin de pasta própria (o embutido desenha o que precisa nas vistas dele)"];
   if (!Array.isArray(m.botoes) || m.botoes.length > 4) return ["botoes: uma lista de até 4"];
   const colunas = new Set([].concat(m.layout?.lado ?? []).map((c) => c?.id).filter((id) => typeof id === "string"));
   const erros = [];

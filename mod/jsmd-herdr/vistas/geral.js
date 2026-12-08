@@ -4,7 +4,8 @@
 // no lugar dos terminais. Só lê o que o herdr já mantém vivo; o relógio da idade anda de 60 s em 60 s e só à mostra.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, panes, run, shared, theme } from "herdr";
+import { agents, panes, run, shared, spaces, terminals, theme } from "herdr";
+import { comRemotos } from "../lib/remoto.js";
 import { nomeDaAba, painelDaAba } from "../lib/arvore.js";
 import { criarPeriodico } from "../lib/periodico.js";
 import { publicar } from "../lib/publicar.js";
@@ -89,8 +90,8 @@ export class Geral {
     const t = theme();
     const c = cena();
     const { por } = lerGeral(shared(CHAVE_GERAL));
-    const agentes = agents() ?? [];
     const paineis = panes() ?? [];
+    const agentes = comRemotos(agents() ?? [], terminals() ?? [], paineis, spaces() ?? []); // o Remote Control também tem cartão
     const abas = abasDoEscopo(c, agentes);
     const n = colunas(this.largura);
     const corDe = (pasta) => (pasta ? t[pasta.cor] ?? t.accent : null);

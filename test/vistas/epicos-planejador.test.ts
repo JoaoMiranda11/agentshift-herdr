@@ -4,7 +4,7 @@
 // orçamento 4.1 com a janela fechada.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import JsmdHerdr from "../../mod/jsmd-herdr/main.js";
-import { achar, clicar, estilo, texto, todos } from "../calco/gpui-kit.js";
+import { achar, clicar, clicarDireito, estilo, texto, todos } from "../calco/gpui-kit.js";
 import { comandar, contagem, fx, zerar } from "../calco/herdr.js";
 import { montar } from "../calco/montar.ts";
 import { aba, espaco } from "./cena.ts";
@@ -18,6 +18,10 @@ const planejador = (extra = {}) => ({ address: "t9", name: "plan-login", state: 
 
 let chamadas: string[][] = [];
 let hcs: string[][] = [];
+// O chat sem painel ganha a aba no espaço da pasta do épico (s1) pelos rótulos (HERDR-115), não pelo `terminal.keep`.
+const rotulos = () => hcs.filter((x) => x[0] === "label");
+const semRotulos = () => hcs.filter((x) => x[0] !== "label");
+const rotulo = (t: string) => ["label", t, "herdr.space=s1", expect.stringMatching(/^herdr\.tab=tbjh[a-z0-9]+$/)];
 let respostaDoHc: (args: string[]) => any = () => ({ code: 0, stdout: "{}", stderr: "" });
 const opcao = (a: string[], nome: string) => a[a.indexOf(nome) + 1];
 function responder() {
@@ -152,13 +156,15 @@ describe("Épicos: o planejador (M7)", () => {
     expect(hcs[2][2]).toContain(`${dir}/planejador.md`);
     expect(hcs[2][2]).not.toContain("Login novo");
     // a janela ainda não conhece o terminal: a aba espera ele aparecer nos `terminals()` (antes, o keep falharia)
-    expect(fx.chamadas.run.some((r: any) => r.nome === "terminal.keep")).toBe(false);
+    expect(rotulos()).toEqual([]);
     expect(texto(achar(m.render(), "ep-aviso"))).toContain("Planejador do épico login iniciado");
     fx.terminais = [planejador()];
     m.render();
-    expect(fx.chamadas.run.filter((r: any) => r.nome === "terminal.keep")).toEqual([{ nome: "terminal.keep", args: { terminal: "t9", place: "tab" } }]);
+    await m.assentar();
+    expect(rotulos()).toEqual([rotulo("t9")]);
     m.render();
-    expect(fx.chamadas.run.filter((r: any) => r.nome === "terminal.keep")).toHaveLength(1); // uma vez só
+    await m.assentar();
+    expect(rotulos()).toHaveLength(1); // uma vez só
   });
 
   it("um por épico: com um vivo, o botão vai a ele (aba se roda em segundo plano, foco se tem painel) e nada é lançado", async () => {
@@ -168,15 +174,23 @@ describe("Épicos: o planejador (M7)", () => {
     expect(() => achar(a, "ep-planejar-login")).toThrow();
     expect(texto(achar(a, "ep-planejador-login"))).toContain("planejador");
     clicar(a, "ep-ir-planejador-login", m.cx);
-    expect(fx.chamadas.run.at(-1)).toEqual({ nome: "terminal.keep", args: { terminal: "t12", place: "tab" } });
+    await m.assentar();
+    expect(rotulos()).toEqual([rotulo("t12")]);
     // o segundo "Planejar" (o comando, de outra cópia ou da paleta): vai ao vivo, sem hc
     fx.paineis = [{ id: "pn1", terminal: "t12" }];
     comandar("epicos.planejar:p-loja|login");
     await m.assentar();
     expect(fx.chamadas.run.at(-1)).toEqual({ nome: "pane.focus", args: { terminal: "t12" } });
-    expect(hcs).toEqual([]);
+    expect(semRotulos()).toEqual([]);
     a = m.render();
     expect(estilo(achar(a, "ep-parar-login"), "tooltip")).toMatch(/o planejador/);
+  });
+
+  it("HERDR-119: botão direito na linha do planejador abre 'Mover para o espaço…' com o terminal e a pasta do épico", async () => {
+    fx.terminais = [planejador({ address: "t51" })];
+    const m = await aparecer();
+    clicarDireito(m.render(), "ep-planejador-login", m.cx);
+    expect(fx.overlays.at(-1).props).toEqual({ view: "pasta", modo: "mover-chat", chat: { terminal: "t51", nome: "plan-login", pasta: "p-loja", atual: null } });
   });
 
   it("o comando planejar com duas cópias à mostra e o planejador vivo sem painel pede UMA aba (revisão)", async () => {
@@ -186,8 +200,8 @@ describe("Épicos: o planejador (M7)", () => {
     comandar("epicos.planejar:p-loja|login");
     await a.assentar();
     await b.assentar();
-    expect(fx.chamadas.run.filter((r: any) => r.nome === "terminal.keep")).toEqual([{ nome: "terminal.keep", args: { terminal: "t21", place: "tab" } }]);
-    expect(hcs).toEqual([]);
+    expect(rotulos()).toEqual([rotulo("t21")]);
+    expect(semRotulos()).toEqual([]);
   });
 
   it("o clique antes de a janela ver o planejador vivo: o core recusa o nome (name_taken) e a janela vai ao vivo, sem erro (revisão)", async () => {
@@ -199,9 +213,9 @@ describe("Épicos: o planejador (M7)", () => {
     const m = await aparecer();
     clicar(m.render(), "ep-planejar-login", m.cx);
     await m.assentar();
-    expect(hcs.map((x) => x[0])).toEqual(["run", "ls"]);
+    expect(hcs.map((x) => x[0])).toEqual(["run", "ls", "label"]);
     expect(hcs[1]).toEqual(["ls", "--json", "--label", "jsmd-herdr.epico=login"]);
-    expect(fx.chamadas.run).toContainEqual({ nome: "terminal.keep", args: { terminal: "t22", place: "tab" } });
+    expect(rotulos()).toEqual([rotulo("t22")]);
     expect(() => achar(m.render(), "ep-aviso")).toThrow();
   });
 
@@ -220,7 +234,7 @@ describe("Épicos: o planejador (M7)", () => {
     fx.terminais = [planejador({ address: "t13", status: "blocked", turn: 0 })];
     let a = m.render();
     await m.assentar();
-    expect(fx.chamadas.run).toContainEqual({ nome: "terminal.keep", args: { terminal: "t13", place: "tab" } }); // a pessoa responde na aba
+    expect(rotulos()).toEqual([rotulo("t13")]); // a pessoa responde na aba
     expect(texto(achar(a, "ep-planejador-login"))).toContain("confiar na pasta");
     expect(hcs.filter((x) => x[0] === "send")).toEqual([]);
     fx.terminais = [planejador({ address: "t13", status: "idle", turn: 0 })];
@@ -244,7 +258,7 @@ describe("Épicos: o planejador (M7)", () => {
     clicar(m.render(), "ep-planejar-login", m.cx);
     await m.assentar();
     expect(texto(achar(m.render(), "ep-aviso"))).toContain("o planejador saiu logo depois de subir");
-    expect(fx.chamadas.run.some((r: any) => r.nome === "terminal.keep")).toBe(false);
+    expect(rotulos()).toEqual([]);
   });
 
   it("parar a árvore alcança o planejador (ele tem o rótulo do épico)", async () => {

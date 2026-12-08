@@ -1,6 +1,6 @@
 # jsmd-herdr-editor
 
-O editor de arquivos do jsmd-herdr: um mod à parte do `jsmd-herdr` porque o `focusable` do `mod.json` vale para o mod
+O editor de arquivos do jsmd-herdr: um plugin de pasta própria do `jsmd-herdr` porque o `focusable` do `mod.json` vale para o mod
 inteiro (D46). Abre como aba central do herdr-app, com os arquivos numa faixa de abas. Adaptado do `file-editor` do
 Herdr Power Tools (D55, D72); o que veio e o que mudou está no `THIRD_PARTY.md` da raiz.
 

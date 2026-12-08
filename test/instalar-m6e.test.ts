@@ -1,4 +1,4 @@
-// M6-e no instalador: o escritório é plugin mod à parte (`mod/jsmd-herdr-escritorio/plugin.json`), fora da instalação
+// M6-e no instalador: o escritório é plugin de pasta própria (`mod/jsmd-herdr-escritorio/plugin.json`), fora da instalação
 // padrão e da migração; instalar põe o bloco na pilha `centro`, a tecla ctrl-alt-o e o nome em `MODS` do índice (é por
 // ali que o núcleo sabe que ele está instalado); remover devolve a casa e o layout byte a byte.
 import { createHash } from "node:crypto";
@@ -39,10 +39,10 @@ afterEach(() => {
 });
 
 describe("o escritório na fonte", () => {
-  it("é plugin mod à parte, com o bloco no centro e a tecla ctrl-alt-o que o topo do núcleo atende; nenhuma recusa", () => {
+  it("é plugin de pasta própria, com o bloco no centro e a tecla ctrl-alt-o que o topo do núcleo atende; nenhuma recusa", () => {
     const e = pluginsDaFonte(FONTE).get("escritorio");
     expect(e?.manifesto).toMatchObject({
-      forma: "mod", mod: "jsmd-herdr-escritorio",
+      forma: "plugin", mod: "jsmd-herdr-escritorio",
       layout: { centro: [{ id: "escritorio", type: "block", content: { mod: "jsmd-herdr-escritorio", props: { modo: "centro" } } }] },
       teclas: { "ctrl-alt-o": "jsmd-herdr.topo.centro:escritorio" },
     });
@@ -62,8 +62,8 @@ describe("o escritório na fonte", () => {
   });
 });
 
-describe("a tecla de um mod à parte (validarTeclasDoPlugin)", () => {
-  const m = { forma: "mod", mod: "jsmd-herdr-escritorio", layout: { centro: [{ id: "escritorio" }] } };
+describe("a tecla de um plugin de pasta própria (validarTeclasDoPlugin)", () => {
+  const m = { forma: "plugin", mod: "jsmd-herdr-escritorio", layout: { centro: [{ id: "escritorio" }] } };
   it("aceita os comandos do próprio mod e o centro do próprio bloco; recusa o resto", () => {
     expect(validarTeclasDoPlugin({ ...m, teclas: { "ctrl-alt-o": "jsmd-herdr.topo.centro:escritorio", "ctrl-alt-p": "jsmd-herdr-escritorio.x" } })).toEqual([]);
     expect(validarTeclasDoPlugin({ ...m, teclas: { "ctrl-alt-o": "jsmd-herdr.topo.centro:main" } })).not.toEqual([]);
@@ -73,7 +73,7 @@ describe("a tecla de um mod à parte (validarTeclasDoPlugin)", () => {
   });
   it("revisão 4: o bloco do centro como objeto único (não lista) vale para a tecla e para o layout, como no validarLayoutDoPlugin", () => {
     const bloco = { id: "escritorio", type: "block", content: { mod: "jsmd-herdr-escritorio" } };
-    expect(validarTeclasDoPlugin({ forma: "mod", mod: "jsmd-herdr-escritorio", layout: { centro: bloco }, teclas: { "ctrl-alt-o": "jsmd-herdr.topo.centro:escritorio" } })).toEqual([]);
+    expect(validarTeclasDoPlugin({ forma: "plugin", mod: "jsmd-herdr-escritorio", layout: { centro: bloco }, teclas: { "ctrl-alt-o": "jsmd-herdr.topo.centro:escritorio" } })).toEqual([]);
     const base = { id: "root", children: [{ id: "centro", type: "stack", children: [{ id: "main" }] }] };
     expect(centro(montarLayout(base, [{ id: "escritorio", layout: { centro: bloco } }]))).toEqual(["main", "escritorio"]);
   });
@@ -87,7 +87,7 @@ describe("instalar e remover o escritório", () => {
     const r = instalar({ casa });
     expect(r.plugins.migrados ?? []).not.toContain("escritorio");
     expect(existsSync(join(casa, "mods/jsmd-herdr-escritorio"))).toBe(false);
-    expect(listarPlugins({ casa, env: { PATH: "", HOME: pasta("home") } }).disponiveis.find((p: any) => p.id === "escritorio")).toMatchObject({ forma: "mod", instalado: false });
+    expect(listarPlugins({ casa, env: { PATH: "", HOME: pasta("home") } }).disponiveis.find((p: any) => p.id === "escritorio")).toMatchObject({ forma: "plugin", instalado: false });
   });
 
   it("o plano mostra os arquivos, o bloco no centro, a tecla e o índice; nada é gravado", () => {

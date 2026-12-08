@@ -19,7 +19,7 @@ it("descarta título vazio, genérico, endereço, caminho e prompt depois da lim
 });
 
 it("o máximo inclui a reticência, conta pontos de código e apara o espaço do corte", () => {
-  expect(MAX_NOME).toEqual({ aba: 20, linha: 24 });
+  expect(MAX_NOME).toEqual({ aba: 20 });
   expect(nomeCurto("ab🔧cd", 4)).toBe("ab🔧…");
   expect(nomeCurto("ab  cd", 4)).toBe("ab…");
   expect(nomeCurto("ab🔧c", 4)).toBe("ab🔧c");
